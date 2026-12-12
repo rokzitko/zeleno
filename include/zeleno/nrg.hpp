@@ -3,8 +3,9 @@
 // tools/broaden/ (Rok Zitko). All energies here are in physical units.
 #pragma once
 
-#include "spectrum.hpp"
+#include "batch.hpp"
 #include <array>
+#include <fstream>
 #include <map>
 #include <numeric>
 #include <string>
@@ -52,6 +53,19 @@ inline double linear_kernel(double u, Convolution kernel) {
   const double a = std::exp(-std::abs(u));
   return a/((1+a)*(1+a));
 }
+
+inline double crossover_kernel(double x, double e, double alpha, double omega0, Crossover crossover, double accumulation) {
+  const double scale = std::abs(crossover == Crossover::peak ? e : x);
+  const double u = scale > 0 ? std::min(0.,log_ratio(scale,omega0)/alpha) :
+                               -std::numeric_limits<double>::infinity();
+  const double h = std::exp(-u*u);
+  double kernel = h == 0 ? 0 : h*nrg_log(x,e,alpha,accumulation);
+  if (u != 0) {
+    const double v = (x-e)/omega0;
+    kernel += -std::expm1(-u*u)*std::exp(-v*v)/std::sqrt(pi)/omega0;
+  }
+  return kernel;
+}
 } // namespace detail
 
 inline std::vector<Complex> nrg_broaden(std::span<const Pole> poles, std::span<const double> omega,
@@ -65,21 +79,45 @@ inline std::vector<Complex> nrg_broaden(std::span<const Pole> poles, std::span<c
   for (double x : omega) {
     detail::require(std::isfinite(x), "Nonfinite frequency");
     detail::Sum sum;
-    for (const auto &[e,w] : poles) {
-      const double scale = std::abs(crossover == Crossover::peak ? e : x);
-      const double u = scale > 0 ? std::min(0.,detail::log_ratio(scale,omega0)/alpha) :
-                                   -std::numeric_limits<double>::infinity();
-      const double h = std::exp(-u*u);
-      double kernel = h == 0 ? 0 : h*detail::nrg_log(x,e,alpha,accumulation);
-      if (u != 0) {
-        const double v = (x-e)/omega0;
-        kernel += -std::expm1(-u*u)*std::exp(-v*v)/std::sqrt(pi)/omega0;
-      }
-      sum += w*kernel;
-    }
+    for (const auto &[e,w] : poles) sum += w*detail::crossover_kernel(x,e,alpha,omega0,crossover,accumulation);
     result.push_back(sum.value());
   }
   return result;
+}
+
+// Native double pairs/triples, as in read_bins. Retain the compensated
+// accumulators across chunks so file blocking never changes the sums.
+inline std::vector<Complex> nrg_broaden_file(const std::string &path, std::span<const double> omega,
+    double alpha, double omega0, Crossover crossover, double accumulation = 0., bool complex_weights = false,
+    size_t chunk_size = 16384, size_t workers = 1) {
+  detail::require(chunk_size && chunk_size <= size_t(std::numeric_limits<std::streamsize>::max())/(3*sizeof(double)) &&
+                  workers, "Invalid chunk size or worker count");
+  nrg_broaden({},omega,alpha,omega0,crossover,accumulation);
+  std::ifstream input(path,std::ios::binary);
+  if (!input) throw std::runtime_error("Cannot open spectral bins");
+  const size_t columns = complex_weights ? 3 : 2;
+  std::vector<double> buffer(chunk_size*columns);
+  std::vector<Pole> lines;
+  std::vector<detail::Sum> sums(omega.size());
+  while (input) {
+    input.read(reinterpret_cast<char *>(buffer.data()),std::streamsize(buffer.size()*sizeof(double)));
+    if (input.bad() || (input.fail() && !input.eof())) throw std::runtime_error("Reading spectral bins failed");
+    const size_t bytes = input.gcount();
+    detail::require(bytes%(columns*sizeof(double)) == 0, "Incomplete spectral record");
+    lines.clear();
+    for (size_t i = 0; i < bytes/sizeof(double); i += columns) {
+      const Complex w(buffer[i+1],complex_weights ? buffer[i+2] : 0.);
+      detail::require(std::isfinite(buffer[i]) && detail::finite(w), "Nonfinite spectral bin");
+      if (w != 0.) lines.push_back({buffer[i],w});
+    }
+    if (lines.empty()) continue;
+    detail::parallel_points(omega.size(),workers,[&](size_t i) {
+      for (auto [e,w] : lines) sums[i] += w*detail::crossover_kernel(omega[i],e,alpha,omega0,crossover,accumulation);
+    });
+  }
+  std::vector<Complex> out;
+  for (const auto &s : sums) out.push_back(s.value());
+  return out;
 }
 
 // NRG Ljubljana fixed-width final pass: interior cell quadrature, no

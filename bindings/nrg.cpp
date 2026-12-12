@@ -23,6 +23,11 @@ void bind_nrg(nb::module_ &m) {
                          Crossover crossover, double accumulation) {
     return nrg_broaden(p,w,alpha,omega0,crossover,accumulation);
   },"poles"_a,"omega"_a,"alpha"_a,"omega0"_a,"crossover"_a,"accumulation"_a=0.,nb::call_guard<nb::gil_scoped_release>());
+  m.def("nrg_broaden_file",[](const std::string &path, const Grid &w, double alpha, double omega0,
+          Crossover crossover, double accumulation, bool complex_weights, size_t chunk, size_t workers) {
+    return nrg_broaden_file(path,w,alpha,omega0,crossover,accumulation,complex_weights,chunk,workers);
+  },"path"_a,"omega"_a,"alpha"_a,"omega0"_a,"crossover"_a,"accumulation"_a=0.,"complex_weights"_a=false,
+    "chunk_size"_a=16384,"workers"_a=1,nb::call_guard<nb::gil_scoped_release>());
   m.def("nrg_convolve",[](const Grid &w, const Data &y, double sigma, Convolution kernel) {
     return nrg_convolve(w,y,sigma,kernel);
   },"omega"_a,"density"_a,"sigma"_a,"kernel"_a,nb::call_guard<nb::gil_scoped_release>());

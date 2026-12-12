@@ -78,7 +78,58 @@ public:
   Matrix imaginary_time(double tau, double beta, double atol = 1e-11) const {
     return apply([=](const Spectrum &s) { return s.imaginary_time(tau,beta,atol); });
   }
+  Matrix boson_time(double tau, double beta, const std::optional<Matrix> &static_weight = {}, double atol = 1e-11) const {
+    Matrix result = apply([=](const Spectrum &s) { return s.boson_time(tau,beta,0.,atol); });
+    if (static_weight) {
+      detail::check_like(result,*static_weight);
+      result -= *static_weight;
+      detail::check_matrix(result);
+    }
+    return result;
+  }
 };
+
+namespace detail {
+template<class Thermal>
+Matrix completed_matrix_thermal(const MatrixSpectrum &s, std::span<const Matrix> coefficients, Thermal thermal) {
+  Matrix result(s.dimension(),s.dimension());
+  for (const auto &m : coefficients) check_like(result,m);
+  std::vector<Complex> c(coefficients.size());
+  for (Eigen::Index j = 0; j < s.dimension(); ++j)
+    for (Eigen::Index i = 0; i < s.dimension(); ++i) {
+      for (size_t k = 0; k < c.size(); ++k) c[k] = coefficients[k](i,j);
+      result(i,j) = thermal(s.element(i,j),c);
+    }
+  return result;
+}
+} // namespace detail
+
+inline Matrix matrix_completed_occupation(const MatrixSpectrum &s, double temperature,
+    std::span<const Matrix> coefficients, double atol = 1e-11) {
+  return detail::completed_matrix_thermal(s,coefficients,[=](const Spectrum &a, const auto &c) {
+    return completed_occupation(a,temperature,c,atol);
+  });
+}
+
+inline Matrix matrix_completed_imaginary_time(const MatrixSpectrum &s, double tau, double beta,
+    std::span<const Matrix> coefficients, double atol = 1e-11) {
+  return detail::completed_matrix_thermal(s,coefficients,[=](const Spectrum &a, const auto &c) {
+    return completed_imaginary_time(a,tau,beta,c,atol);
+  });
+}
+
+inline Matrix matrix_completed_boson_time(const MatrixSpectrum &s, double tau, double beta,
+    std::span<const Matrix> coefficients, const std::optional<Matrix> &static_weight = {}, double atol = 1e-11) {
+  auto result = detail::completed_matrix_thermal(s,coefficients,[=](const Spectrum &a, const auto &c) {
+    return completed_boson_time(a,tau,beta,c,0.,atol);
+  });
+  if (static_weight) {
+    detail::check_like(result,*static_weight);
+    result -= *static_weight;
+    detail::check_matrix(result);
+  }
+  return result;
+}
 
 inline CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, Complex z,
     std::span<const Matrix> coefficients, const std::optional<Matrix> &constant = {}) {

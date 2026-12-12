@@ -148,6 +148,18 @@ With Eigen, `matrix_completed_transform` accepts a `MatrixSpectrum`, coefficient
 
 The coefficients are not moments in a series for $G(z)$. The original `Spectrum`, its compact moments and its thermal integrals are unchanged. In C++ include `<zeleno/completion.hpp>` or `<zeleno/matrix_spectrum.hpp>`.
 
+### Thermal integrals with exterior weight
+
+Use `completed_occupation(s, temperature, coefficients)` or `completed_imaginary_time(s, tau, beta, coefficients)` for a fermion. `completed_boson_time(s, tau, beta, coefficients, static_weight=0)` uses the commutator kernel. Each accepts a final `atol=1e-11`. The corresponding `matrix_completed_` routines take coefficient matrices, and the optional static bosonic weight is a matrix. These integrals require **finite absolute mass**, hence $c_0=c_1=0$. A constant exterior permitted in a symmetrically cut off dispersion integral would give a divergent occupation.
+
+On each side with endpoint $e$, substitute $E=e/u$. After including the Jacobian the density becomes
+
+$$
+\frac{1}{|e|}\sum_{k=2}^{16} c_k(u/e)^{k-2},\qquad 0<u\le1 .
+$$
+
+In particular odd powers change sign between sides. The compact part includes any explicit poles once. For a fermion check that $-G(\beta^-)$ agrees with the completed occupation, and compare the endpoint sum with the **completed** mass.
+
 ## Analytic band edges
 
 `semicircle(z, D=1)` and `chain(z, D=1)` give the Hilbert transforms for normalized densities with half-bandwidth $D>0$:
@@ -158,6 +170,32 @@ $$
 $$
 
 Inside the band the chain has inverse square-root singularities at either end. Both densities vanish outside. With $r=\sqrt{z-D}\sqrt{z+D}$ chosen so $r\sim z$, the results are $2/(z+r)$ and $1/r$ respectively. The former avoids a subtraction for large $z$. The latter diverges at $z=\pm D$. These functions also provide independent checks of calculations using a tabulated density.
+
+### Integrable power laws
+
+For a singular threshold use `PowerBand(edge, end, exponent, weight=1)` from `<zeleno/power_band.hpp>`. With $a$ the threshold, $b$ the opposite end and $t=(E-a)/(b-a)$, the density is
+
+$$
+A(E)=\frac{W(p+1)}{|b-a|}t^p,\qquad 0<t<1,\quad -1<p\le16.
+$$
+
+Either orientation is allowed. The total weight is $W$, which may be complex. For example `PowerBand(1,0,-.5)` diverges at the upper edge. Add contributions from separate bands, regular continua and poles at the level of their integrals. Do not sample a divergent endpoint into a `Spectrum`.
+
+`band.continuum(E)`, `band.moment(n)` through order 32, `band.occupation(T)` and `band.imaginary_time(tau,beta)` follow the scalar conventions. `band(z)` gives the dispersion integral, with the retarded limit on the real axis. At $z=a$ it is finite only for $p>0$, with value $-W(p+1)/[p(b-a)]$; at $z=b$ it diverges for nonzero weight. For thermal and dispersion integrals the final optional `atol` defaults to $10^{-11}$. Quadrature uses a power substitution or, near $p=-1$, $x=-\log t$. Near an interior pole it subtracts the analytic numerator at the pole. Close to a divergent edge it instead integrates the power on the half-line and subtracts the outside by a convergent expansion.
+
+## Repeated dispersion integrals
+
+For a fixed scalar density on an irregular grid, including a Steffen interpolant, construct `plan = TransformPlan(spectrum)` once. Use `plan(z)` for one frequency, `plan.evaluate(z, workers=1)` for a sequence or `plan.evaluate_into(z, out, workers=1)` for preallocated buffers. In C++ include `<zeleno/batch.hpp>` and pass spans. In Python the direct buffers must be contiguous one-dimensional CPU NumPy arrays of type `complex128` and equal length. The output must be writable. Identical buffers are allowed, partial overlap is rejected. An exception during evaluation can leave a partly written output.
+
+For a Kramers–Kronig calculation build a **separate plan from the signed imaginary part**. Use `plan.kk(omega, constant=0, workers=1, endpoint=KKEndpoint.physical)`. A real pole residue $w$ then enters the input as mass $-\pi w$. The endpoint conventions are those of `kramers_kronig`.
+
+The plan stores a copy of the spectrum, panel shapes and 20 moments of each interval block about its center $c$. If its radius $r$ satisfies $r/|z-c|\le1/8$, the first 20 terms of the geometric expansion replace that block. For absolute spectral mass $V$ in the block the truncation error is bounded by
+
+$$
+\frac{V}{|z-c|-r}\left(\frac{r}{|z-c|}\right)^{20}.
+$$
+
+The bound excludes rounding and interpolation errors. Twelve Gauss–Legendre nodes integrate each panel moment exactly in exact arithmetic. Nearby panels retain their analytic logarithms; discrete poles are summed directly. The plan costs extra setup time and storage. Use the direct `Spectrum` as a reference, especially for cancellations. Workers partition output frequencies, retaining the order of each sum. Choose a positive worker count. Rebuild the plan when the spectrum changes.
 
 ## Broadening
 

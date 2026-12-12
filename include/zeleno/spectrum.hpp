@@ -18,6 +18,22 @@ struct TailEstimate {
 };
 
 namespace detail {
+inline double tau_kernel(double e, double tau, double beta, Statistics statistics) {
+  const double exponent = e >= 0 ? -tau*e : (beta-tau)*e;
+  const double x = -beta*std::abs(e);
+  if (statistics == Statistics::fermion) return -std::exp(exponent)/(1+std::exp(x));
+  if (e == 0) throw std::domain_error("Bosonic kernel singular at zero energy");
+  return std::copysign(std::exp(exponent)/(-std::expm1(x)),-e);
+}
+
+inline std::vector<double> tau_cuts(double tau, double beta) {
+  require(beta > 0 && std::isfinite(beta) && tau >= 0 && tau <= beta, "Expected 0 <= tau <= beta");
+  std::vector<double> cuts{-32/beta,0,32/beta};
+  if (tau > 0) cuts.push_back(32/tau);
+  if (tau < beta) cuts.push_back(-32/(beta-tau));
+  return cuts;
+}
+
 // Gauss-Kronrod (7,15), using the embedded difference as an error estimate.
 template<class F>
 Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
@@ -67,13 +83,19 @@ class Spectrum {
   Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol) const {
     detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
     detail::Sum sum;
-    for (const auto &p : poles_) sum += p.weight*kernel(p.energy);
+    for (const auto &p : poles_) if (p.weight != 0.) sum += p.weight*kernel(p.energy);
     std::sort(cuts.begin(), cuts.end());
     const double budget = atol/double(x_.size()+cuts.size()+1);
     for (size_t j = 1; j < x_.size(); ++j) {
       const auto s = detail::shape(derivatives_,j,x_[j]-x_[j-1],density_[j]-density_[j-1]);
       const auto f = [&](double e) {
         const double t = (e-x_[j-1])/(x_[j]-x_[j-1]);
+        if (x_[j] == 0 && density_[j] == 0.) {
+          // Keep the distance to the zero explicit when a Bose factor
+          // compensates the linear zero of the density.
+          const double v = e/x_[j-1];
+          return v*(density_[j-1]+t*(v*s.l+t*s.r))*kernel(e);
+        }
         return detail::interpolate(density_[j-1],density_[j],s,t)*kernel(e);
       };
       double a = x_[j-1];
@@ -167,15 +189,19 @@ public:
 
   // Fermionic G(tau) with one-sided endpoint values at 0+ and beta-.
   Complex imaginary_time(double tau, double beta, double atol = 1e-11) const {
-    detail::require(beta > 0 && std::isfinite(beta) && tau >= 0 && tau <= beta, "Expected 0 <= tau <= beta");
-    const auto kernel = [=](double e) {
-      const double exponent = e >= 0 ? -tau*e : (beta-tau)*e;
-      return -std::exp(exponent)/(1+std::exp(-beta*std::abs(e)));
-    };
-    std::vector<double> cuts{-32/beta,0,32/beta};
-    if (tau > 0) cuts.push_back(32/tau);
-    if (tau < beta) cuts.push_back(-32/(beta-tau));
-    return thermal(kernel,std::move(cuts),atol);
+    const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::fermion); };
+    return thermal(kernel,detail::tau_cuts(tau,beta),atol);
+  }
+
+  // The commutator spectrum omits the degenerate, time-independent
+  // correlation. Its weight is specified separately, before the minus sign.
+  Complex boson_time(double tau, double beta, Complex static_weight = 0., double atol = 1e-11) const {
+    detail::require(detail::finite(static_weight), "Nonfinite static bosonic weight");
+    if (!x_.empty() && x_.front() <= 0 && x_.back() >= 0)
+      detail::require(std::binary_search(x_.begin(),x_.end(),0.) && continuum(0.) == 0.,
+                      "Bosonic continuum needs an explicit zero-density knot at zero");
+    const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::boson); };
+    return detail::checked(thermal(kernel,detail::tau_cuts(tau,beta),atol)-static_weight);
   }
 };
 

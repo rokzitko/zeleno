@@ -14,7 +14,7 @@ args = parser.parse_args()
 for script in sorted(Path(__file__).parent.glob("*/example.py")):
     directory = script.parent
     name = directory.name
-    if name in ("matrix", "matrix-bath", "matrix-coincidence", "matrix-poles") and not args.matrix:
+    if name in ("matrix", "matrix-bath", "matrix-coincidence", "matrix-poles", "matrix-nambu") and not args.matrix:
         continue
     if name == "triqs" and not args.triqs:
         continue

@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <doctest/doctest.h>
-#include <zeleno/matrix_spectrum.hpp>
+#include <zeleno/matrix_reconstruction.hpp>
 
 using namespace zeleno;
+
+TEST_CASE("Nambu particle and hole poles are paired across zero") {
+  const Matrix unit = Matrix::Identity(2,2);
+  Matrix a = unit;
+  a(0,0) = -.2;
+  MatrixSpectrum s({}, {}, {{-1.,a},{1.,unit-a}});
+  const auto fit = reconstruct_matrix_spectrum(s,std::vector<Matrix>{unit},{},true);
+  CHECK((fit.spectrum.moment(0)-unit).norm() < 1e-11);
+  CHECK(std::abs(fit.spectrum.poles()[0].weight(0,0)) < 1e-12);
+  CHECK(std::abs(fit.spectrum.poles()[1].weight(1,1)) < 1e-12);
+}
 
 TEST_CASE("Only one orbital retains a bath pole at a degenerate zero") {
   const Matrix unit = Matrix::Identity(2,2);

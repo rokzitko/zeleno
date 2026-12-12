@@ -13,6 +13,9 @@ c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
 |---|---|---|
 | Integrate a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) | C++, Python |
 | Reconstruct the real part from the imaginary part | [Asymmetric band](kramers-kronig/) | C++, Python |
+| Fit positive residues with two known moments | [Constrained reconstruction](reconstruction/) | C++, Python |
+| Restore paired particle and hole weights | [Singlet projectors](matrix-nambu/) | Python with Eigen |
+| Reuse a transform on a fixed lattice DOS | [Batched propagators](batch/) | Python |
 | Include the unmeasured part of a band explicitly | [Inverse-square tails](spectral-tail/) | Python |
 | Compute an energy-weighted transform at large frequencies | [Cubic band](weighted-band/) | C++, Python |
 | Extract a hybridization without subtracting large terms | [Asymmetric dimer](hybridization/) | C++, Python |
@@ -26,6 +29,8 @@ c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
 | Compare two thermal smoothing prescriptions on a coarse grid | [Triangular density](thermal-mesh/) | Python |
 | Thermally broaden a narrow line and an elastic pole | [Adaptive NRG](nrg-adaptive/) | Python |
 | Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
+| Resolve a singular edge and a static Bose fluctuation | [Thermal kernels](thermal-edge/) | Python |
+| Keep initial correlations in a Dyson equation | [Hubbard interaction quench](contour/) | Python |
 | Calculate a transient spectrum with negative weight | [Two-site quench](quench/) | C++, Python |
 | Separate time-step errors from finite-window effects | [Wigner transform after a quench](wigner/) | Python |
 | Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | Python |

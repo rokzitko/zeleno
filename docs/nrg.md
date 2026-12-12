@@ -21,6 +21,12 @@ a = z.nrg_broaden(poles, omega, alpha=.4, omega0=.1, crossover=z.Crossover.peak)
 
 Binary bins have no twist metadata. Check that the input files represent distinct twists of the same calculation with equal statistical weight. Do not mix individual runs and averages of several runs.
 
+### Streaming native bins
+
+For one large binary file, `nrg_broaden_file(path, omega, alpha, omega0, crossover, accumulation=0, complex_weights=False, chunk_size=16384, workers=1)` applies the fixed kernel below without constructing a `Pole` list for the entire file. Pass a path string. A record is two native doubles (energy and weight), or three (energy, real and imaginary parts of the weight) with `complex_weights=True`. A partial or nonfinite record raises an exception. An empty file contributes zero.
+
+The routine keeps at most one chunk of records and compensated sums on the output mesh. `chunk_size` counts records. The order of the file is retained across chunks and each worker computes separate frequencies. For several equally weighted twists on a common mesh, average their broadened arrays using the same parameters. This uses linearity of the **fixed** kernel; it need not reproduce an adaptive width calculated from all twists together.
+
 ## Fixed logarithmic width and thermal crossover
 
 `nrg_broaden(poles, omega, alpha, omega0, crossover, accumulation=0)` sums $w_i K(\omega,e_i)$. For $\omega$ and $e$ nonzero and of the same sign the logarithmic kernel is

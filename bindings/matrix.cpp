@@ -5,7 +5,7 @@
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
 #include <nanobind/eigen/dense.h>
-#include <zeleno/matrix_spectrum.hpp>
+#include <zeleno/matrix_reconstruction.hpp>
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -28,7 +28,29 @@ void bind_matrix(nb::module_ &m) {
     .def("moment",&MatrixSpectrum::moment,"n"_a)
     .def("moment_about",&MatrixSpectrum::moment_about,"n"_a,"origin"_a)
     .def("occupation",&MatrixSpectrum::occupation,"temperature"_a,"atol"_a=1e-11)
-    .def("imaginary_time",&MatrixSpectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
+    .def("imaginary_time",&MatrixSpectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11)
+    .def("boson_time",&MatrixSpectrum::boson_time,"tau"_a,"beta"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11);
+  m.def("matrix_completed_occupation",[](const MatrixSpectrum &s, double t, const std::vector<Matrix> &c, double tol) {
+    return matrix_completed_occupation(s,t,c,tol);
+  },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11);
+  m.def("matrix_completed_imaginary_time",[](const MatrixSpectrum &s, double t, double b,
+                                             const std::vector<Matrix> &c, double tol) {
+    return matrix_completed_imaginary_time(s,t,b,c,tol);
+  },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"atol"_a=1e-11);
+  m.def("matrix_completed_boson_time",[](const MatrixSpectrum &s, double t, double b,
+             const std::vector<Matrix> &c, const std::optional<Matrix> &w, double tol) {
+    return matrix_completed_boson_time(s,t,b,c,w,tol);
+  },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11);
+  using Repair = Reconstruction<MatrixSpectrum>;
+  nb::class_<Repair>(m,"MatrixReconstruction")
+    .def_ro("spectrum",&Repair::spectrum).def_ro("iterations",&Repair::iterations)
+    .def_ro("chi_square",&Repair::chi_square).def_ro("max_pull",&Repair::max_pull)
+    .def_ro("moment_errors",&Repair::moment_errors);
+  m.def("reconstruct_matrix_spectrum",[](const MatrixSpectrum &s, const std::vector<Matrix> &mom,
+      const std::vector<double> &errors, bool nambu, double tol, size_t limit) {
+    return reconstruct_matrix_spectrum(s,mom,errors,nambu,tol,limit);
+  },"spectrum"_a,"moments"_a,"errors"_a=std::vector<double>{},"nambu"_a=false,"atol"_a=1e-11,"limit"_a=10000,
+    nb::call_guard<nb::gil_scoped_release>());
   nb::class_<CompletedTransform<Matrix>>(m,"MatrixCompletedTransform")
     .def_ro("value",&CompletedTransform<Matrix>::value).def_ro("exterior",&CompletedTransform<Matrix>::exterior);
   m.def("matrix_completed_transform",[](const MatrixSpectrum &s, Complex z, const std::vector<Matrix> &c,

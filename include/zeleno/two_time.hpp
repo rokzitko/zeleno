@@ -63,6 +63,8 @@ public:
     }
   }
 
+  const auto &times() const { return times_; }
+
   Complex operator()(size_t i, size_t j) const {
     if (i >= times_.size() || j >= times_.size()) throw std::out_of_range("Time index outside mesh");
     return i < j ? Complex{} : columns_[j][i-j];

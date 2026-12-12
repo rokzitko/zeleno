@@ -103,4 +103,59 @@ inline CompletedTransform<Complex> completed_transform(const Spectrum &s, Comple
   return {total.value(),edge == 0. ? std::optional{tails.value()} : std::nullopt};
 }
 
+namespace detail {
+// E = edge/u maps each infinite interval to (0,1]. Cancel the Jacobian
+// against the first two inverse powers before evaluating the polynomial.
+template<class Kernel>
+Complex exterior_thermal(const Spectrum &s, std::span<const Complex> c, Kernel kernel,
+                         std::span<const double> rates, double atol) {
+  require(!s.grid().empty() && s.grid().front() < 0 && s.grid().back() > 0, "Completion needs a grid spanning zero");
+  require(!c.empty() && c.size() <= 17 && c[0] == 0. && (c.size() == 1 || c[1] == 0.),
+          "Finite spectral mass requires zero constant and inverse-linear coefficients");
+  for (auto v : c) require(finite(v), "Nonfinite exterior coefficient");
+  Sum total;
+  for (double edge : {s.grid().front(),s.grid().back()}) {
+    const double r = std::abs(edge);
+    std::vector<double> cuts{0.,1.};
+    for (double rate : rates) {
+      const double scale = rate*r;
+      for (double t : {scale/32,scale,32*scale}) if (t > 0 && t < 1) cuts.push_back(t);
+    }
+    std::sort(cuts.begin(),cuts.end());
+    const auto f = [&](double u) {
+      Complex y = 0.;
+      for (size_t j = c.size(); j > 2; --j) y = c[j-1]+(u/edge)*y;
+      return (y/r)*kernel(edge/u);
+    };
+    for (size_t j = 1; j < cuts.size(); ++j)
+      if (cuts[j] > cuts[j-1]) total += integrate(f,cuts[j-1],cuts[j],atol/(2*cuts.size()));
+  }
+  return total.value();
+}
+} // namespace detail
+
+inline Complex completed_occupation(const Spectrum &s, double temperature, std::span<const Complex> coefficients,
+                                     double atol = 1e-11) {
+  const auto compact = s.occupation(temperature,atol/2);
+  const std::array rates{temperature == 0 ? 0. : 1/temperature};
+  const auto kernel = [=](double e) { return fermi(e,temperature); };
+  return detail::checked(compact+detail::exterior_thermal(s,coefficients,kernel,rates,atol/2));
+}
+
+inline Complex completed_imaginary_time(const Spectrum &s, double tau, double beta, std::span<const Complex> coefficients,
+                                         double atol = 1e-11) {
+  const auto compact = s.imaginary_time(tau,beta,atol/2);
+  const std::array rates{beta,tau,beta-tau};
+  const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::fermion); };
+  return detail::checked(compact+detail::exterior_thermal(s,coefficients,kernel,rates,atol/2));
+}
+
+inline Complex completed_boson_time(const Spectrum &s, double tau, double beta, std::span<const Complex> coefficients,
+                                    Complex static_weight = 0., double atol = 1e-11) {
+  const auto compact = s.boson_time(tau,beta,static_weight,atol/2);
+  const std::array rates{beta,tau,beta-tau};
+  const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::boson); };
+  return detail::checked(compact+detail::exterior_thermal(s,coefficients,kernel,rates,atol/2));
+}
+
 } // namespace zeleno

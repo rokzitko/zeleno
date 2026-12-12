@@ -15,6 +15,18 @@ The endpoints denote $0^+$ and $\beta^-$. For negative energies the kernel is ev
 
 For one canonical fermion, $G(0^+)=n-1$, $G(\beta^-)=-n$. In particular the **sum** of the endpoints is $-1$. Do not replace the first point by the last to make a periodic table.
 
+### Commutator spectrum and the zero mode
+
+For a boson use `s.boson_time(tau, beta, static_weight=0, atol=1e-11)` with the commutator density $A$:
+
+$$
+G(\tau)=-C-\int A(E)\frac{e^{-E\tau}}{1-e^{-\beta E}}\thinspace dE .
+$$
+
+The same method on `MatrixSpectrum` takes an optional matrix $C$. A continuum touching or crossing zero must have a knot at zero with exactly zero density. The denominator is evaluated with `expm1` near zero. A finite commutator mass at zero is singular and is rejected. Degenerate transitions can have zero commutator weight yet contribute a constant correlation $C$. Supply that correlation **before** the overall minus sign. It adds $-\beta C$ only to the zero Matsubara frequency. It is not inferred from the retarded function.
+
+For arbitrary operator pairs `diagnose_jump(zero_plus, beta_minus, expected, statistics, atol=1e-8)` compares the absolute complex residual of $-G(0^+)-G(\beta^-)$ for fermions or $-G(0^+)+G(\beta^-)$ for bosons to zero after subtracting `expected`. Supply the appropriate anticommutator or commutator, including for off-diagonal elements. A static bosonic contribution cancels. The default statistics are fermionic.
+
 ## Fourier pair
 
 `tau_to_iw(tau, values, n, statistics)` takes a strictly increasing mesh including zero and $\beta$ and computes
@@ -38,6 +50,18 @@ $$
 Here and in the bosonic case the approximation is truncation of the residual sum. The two analytic terms include the entire tail. For bosons the corresponding terms are $M_0(s-1/2)-\beta M_1(s^2-s+1/6)/2$ with $s=\tau/\beta$. Include $G(i\omega_0)/\beta$ directly. A static contribution from degenerate states can survive at the bosonic zero frequency even when its commutator spectral weight vanishes.
 
 Increase $N$ to test convergence at fixed moments. A constant high-frequency term, for instance a Hartree shift, has a distributional transform; subtract it separately before applying this routine.
+
+### Higher-order subtraction
+
+`iw_to_tau_moments(values, beta, tau, moments, statistics=Statistics.fermion, atol=1e-12)` accepts consecutive complex moments $M_0,\ldots,M_{p-1}$, $p\le17$, in the same full-mesh convention. In C++ include `<zeleno/thermal.hpp>`. It uses the two analytic terms above and adds the omitted pairs of each higher power $M_k/(i\omega)^{k+1}$. Thus higher powers are never evaluated and subtracted at small frequencies.
+
+Write the missing positive frequencies as $\omega=(2\pi/\beta)(a+j)$, with $a=(1+\mathrm{len}(\mathrm{values}))/2$ and $j=0,1,\ldots$. The integral identity
+
+$$
+(a+j)^{-k-1}=\frac{1}{k!}\int_0^\infty x^k e^{-(a+j)x}\thinspace dx
+$$
+
+turns the sum over $j$ into a geometric series. The negative-frequency partner conjugates the phase and inverse frequency factor, **not** $M_k$. `atol` controls the resulting quadrature, not the omitted asymptotic remainder. Increase the cutoff before adding terms if the first omitted frequency is still on the scale of the spectrum. Inverse-power exterior densities need not have finite higher moments.
 
 ## Finite real-time data
 

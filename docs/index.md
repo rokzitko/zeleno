@@ -61,7 +61,7 @@ find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED COMPONENTS matrix)
 target_link_libraries(my_solver PRIVATE zeleno::matrix)
 ```
 
-Include `<zeleno/matrix.hpp>` for matrix operations or `<zeleno/matrix_spectrum.hpp>` for these operations plus matrix spectral measures. All routines without Eigen are accessible with `<zeleno/zeleno.hpp>`.
+Include `<zeleno/matrix.hpp>` for matrix operations, `<zeleno/matrix_spectrum.hpp>` for matrix spectral measures or `<zeleno/matrix_reconstruction.hpp>` for constrained matrix fits. All routines without Eigen are accessible with `<zeleno/zeleno.hpp>`.
 
 ## Python
 
@@ -76,7 +76,7 @@ print(z.format_report(z.diagnose_fermion(
     atom, first_moment=0, temperature=0.125, measured_occupation=0.5)))
 ```
 
-The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. Python arrays are copied into the calculation. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
+The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. Python sequences are normally copied; `TransformPlan.evaluate_into` uses NumPy buffers directly. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
 
 ## Choosing a representation
 

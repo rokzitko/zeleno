@@ -41,6 +41,38 @@ The `raw` samples are preserved. In `corrected` the damping is $\max(\Gamma,\mat
 `nambu_rotate(f, phase)` assumes an even dimension $2N$, particles first, holes second. It applies $UFU^\dagger$ with $U=\mathrm{diag}(1_N,e^{i\phi}1_N)$. The particle-hole block acquires $e^{-i\phi}$. This is a basis change. Specify your spinor and permutation before comparing anomalous entries between solvers.
 For example, Struktura's `nambu_self_energy` converts an input phase $\phi$ **to** its canonical basis. For particle-then-hole input that conversion corresponds to `nambu_rotate(f, -phase)`.
 
+## Constrained spectral reconstruction
+
+Suppose the total weight and several higher moments are known independently, but noisy spectral samples have negative weights. Use `reconstruct_spectrum(spectrum, moments, errors=[], atol=1e-11, limit=10000)` for a scalar measure. With Eigen, `reconstruct_matrix_spectrum` accepts matrix data and adds `nambu=False` before `atol`. In C++ include `<zeleno/reconstruction.hpp>` or `<zeleno/matrix_reconstruction.hpp>`.
+
+The variables $X_j$ are the continuum densities at the knots followed by the integrated pole weights in input order. Knot positions and pole energies are fixed. Let $B_j$ denote the corresponding input and $\phi_j$ the linear hat function or unit point mass. The fit solves
+
+$$
+\min_{X_j\succeq 0}\ \sum_j\frac{\lVert X_j-B_j\rVert_F^2}{\sigma_j^2},
+\qquad \sum_j X_j\int E^k\phi_j(E)\thinspace dE=M_k .
+$$
+
+Supply one to nine consecutive targets starting at $M_0$. For a canonical fermion use $M_0=1$ or the identity matrix in an orthonormal basis. A self-energy generally has a different mass. Match the energy origin and account for any omitted tails before imposing moments. `errors` gives a positive standard deviation per variable, shared by every entry of one matrix. The default assigns unit weights; in particular this assumes a numerical scale for comparing densities with integrated masses. The Frobenius norm is invariant under orbital rotations. The fit uses no inter-frequency covariance.
+
+```python
+fit = z.reconstruct_spectrum(raw, [1.,0.], errors=sd)
+print(fit.chi_square, fit.max_pull, fit.moment_errors)
+retarded = fit.spectrum(.1+.001j)
+```
+
+The input is preserved. `chi_square` is the minimized sum above, `max_pull` the largest individual norm divided by its error, and `moment_errors` the absolute residual norms computed from the returned spectrum. `iterations` counts projections. Positivity holds between knots by convexity. Both quadratures follow from one spectral measure, so the real part is fixed by dispersion up to a separately supplied static term. There is no fit to independent real-part data or analytic continuation from Matsubara data. Use this constraint only for positive measures; it generally fails for mixed operator pairs, commutator spectra and transient spectra.
+
+The algorithm rescales variables by their uncertainties, orthonormalizes the moment rows and updates the moment multipliers using the residual. With scalar normalization alone it uses the slope from the currently positive weights. Each step projects onto the positive cone by discarding anti-Hermitian parts and negative eigenvalues. The final check requires $\lVert\delta M_k\rVert_F\le\mathrm{atol}\max(1,\lVert M_k\rVert_F)$ for every target. Dependent rows and provably incompatible targets raise an error. For example, on lines at $-1,0,1$ a positive measure must have $M_2\ge |M_1|$. Exhausting `limit` also raises an error; slow convergence near a boundary does not by itself prove infeasibility.
+
+For the full redundant spinor $(d_1,\ldots,d_N,d_1^\dagger,\ldots,d_N^\dagger)^T$, `nambu=True` imposes
+
+$$
+A(E)=P A(-E)^T P,\qquad M_k=(-1)^k P M_k^T P,
+\qquad P=\begin{pmatrix}0&I_N\\I_N&0\end{pmatrix}.
+$$
+
+Knots and pole energies must each be exact reflection pairs in reverse index order, with equal errors in a pair. Project the average of each pair in the common basis, then reflect the result. A reduced spinor such as $(d_\uparrow,d_\downarrow^\dagger)^T$ need not obey this relation. Use the full spinor or supply the appropriate convention outside this fit.
+
 ## Extracting moments
 
 With Eigen, `fit_tail(z, values, count, constant=0)` determines complex coefficients in

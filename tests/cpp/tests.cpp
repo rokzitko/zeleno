@@ -5,6 +5,52 @@
 
 using namespace zeleno;
 
+TEST_CASE("One-sided contour jumps are counted once on each integration panel") {
+  const std::vector<double> t{0.,.5,1.};
+  const TimeTable l(3,std::vector<Complex>(3,Complex(0.,.5)));
+  const TimeTable g(3,std::vector<Complex>(3,Complex(0.,-.5)));
+  auto v = g;
+  for (size_t i = 0; i < 3; ++i)
+    for (size_t j = i+1; j < 3; ++j) v[i][j] = l[i][j];
+  const Contour bare(Keldysh(t,l,g),ImaginaryBranch{t,l,g,v,l[0]});
+  const auto k = langreth(bare,bare);
+  CHECK(k.real()(Component::retarded,2,0) == -1.);
+  CHECK(k.real()(Component::retarded,2,2) == 0.);
+  CHECK(k.branch()->vertical[2][0] == Complex(0.,.25));
+  CHECK(k.branch()->vertical[1][1] == Complex(0.,-.25));
+  const auto result = contour_dyson(bare,bare);
+  const auto &m = *result.branch();
+  CHECK(std::abs(m.vertical[1][1]-m.minus[1]+Complex(0.,1.)) < 1e-15);
+  const TwoTime x(t,{{1.,1.,1.},{1.,1.},{1.}});
+  CHECK(volterra(x,x)(1,0).real() == doctest::Approx(5./3));
+}
+
+TEST_CASE("A causal reconstruction fixes both normalization and dispersion") {
+  const Spectrum s({}, {}, {{-1.,-.1},{0.,.7},{1.,.6}});
+  const auto fit = reconstruct_spectrum(s,std::array{1.,0.});
+  CHECK(std::abs(fit.spectrum.moment(0)-1.) < 1e-11);
+  CHECK(std::abs(fit.spectrum.moment(1)) < 1e-11);
+  for (const auto &p : fit.spectrum.poles()) CHECK(p.weight.real() >= 0);
+  CHECK_THROWS(reconstruct_spectrum(s,std::array{1.,2.}));
+  const TransformPlan plan(Spectrum({-1.,0.,1.},{0.,1.,0.}));
+  const std::array<Complex,2> w{0.,Complex(0.,1.)};
+  const auto result = plan.evaluate(w,2);
+  CHECK(std::abs(result[0]-Complex(0.,-pi)) < 1e-15);
+  CHECK(std::abs(result[1]-Complex(0.,std::log(2.)-pi/2)) < 1e-15);
+}
+
+TEST_CASE("Thermal endpoints count the exterior mass, but not static Bose fluctuations") {
+  const Spectrum s({-1.,0.,1.},{0.,0.,0.});
+  const std::array<Complex,3> c{0.,0.,.5};
+  CHECK(std::abs(completed_occupation(s,.2,c)-.5) < 1e-14);
+  CHECK(std::abs(completed_imaginary_time(s,0.,5.,c)+.5) < 1e-14);
+  CHECK(s.boson_time(5.,5.,.3) == -.3);
+  CHECK_THROWS(Spectrum({}, {}, {{0.,1.}}).boson_time(0.,1.));
+  const PowerBand edge(-1.,1.,-.5);
+  CHECK(std::abs(edge.occupation(0.)-std::sqrt(.5)) < 1e-15);
+  CHECK(std::abs(edge(0.).imag()+pi/std::sqrt(8.)) < 1e-14);
+}
+
 TEST_CASE("Delete a whole correlated bin before forming the nonlinear estimate") {
   std::vector<std::vector<Complex>> bins{{1e16,2e16},{1.,2.},{2.,4.},{3.,6.}};
   const auto ratio = [](const auto &m) { return std::vector<Complex>{m[0],m[1]/m[0]}; };

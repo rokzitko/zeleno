@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 #include <nanobind/stl/complex.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -30,6 +31,13 @@ NB_MODULE(_core, m) {
   m.def("matsubara",&matsubara,"n"_a,"beta"_a,"statistics"_a=Statistics::fermion);
   m.def("semicircle",&semicircle,"z"_a,"D"_a=1.);
   m.def("chain",&chain,"z"_a,"D"_a=1.);
+  nb::class_<PowerBand>(m,"PowerBand")
+    .def(nb::init<double,double,double,Complex>(),"edge"_a,"end"_a,"exponent"_a,"weight"_a=1.)
+    .def("__call__",&PowerBand::operator(),"z"_a,"atol"_a=1e-11)
+    .def("continuum",&PowerBand::continuum,"energy"_a)
+    .def("moment",&PowerBand::moment,"n"_a)
+    .def("occupation",&PowerBand::occupation,"temperature"_a,"atol"_a=1e-11)
+    .def("imaginary_time",&PowerBand::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
   m.def("hilbert",[](const Grid &x, const Data &y, Complex z, Interpolation method, unsigned order) {
     return hilbert(x,y,z,method,order);
   },"energy"_a,"density"_a,"z"_a,"interpolation"_a=Interpolation::linear,"order"_a=0);
@@ -61,7 +69,38 @@ NB_MODULE(_core, m) {
     .def("moment",&Spectrum::moment,"n"_a)
     .def("moment_about",&Spectrum::moment_about,"n"_a,"origin"_a)
     .def("occupation",&Spectrum::occupation,"temperature"_a,"atol"_a=1e-11)
-    .def("imaginary_time",&Spectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
+    .def("imaginary_time",&Spectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11)
+    .def("boson_time",&Spectrum::boson_time,"tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11);
+  m.def("completed_occupation",[](const Spectrum &s, double t, const Data &c, double tol) {
+    return completed_occupation(s,t,c,tol);
+  },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11);
+  m.def("completed_imaginary_time",[](const Spectrum &s, double tau, double beta, const Data &c, double tol) {
+    return completed_imaginary_time(s,tau,beta,c,tol);
+  },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"atol"_a=1e-11);
+  m.def("completed_boson_time",[](const Spectrum &s, double tau, double beta, const Data &c, Complex w, double tol) {
+    return completed_boson_time(s,tau,beta,c,w,tol);
+  },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"static_weight"_a=0.,"atol"_a=1e-11);
+  using ComplexArray = nb::ndarray<nb::numpy,Complex,nb::ndim<1>,nb::c_contig,nb::device::cpu>;
+  using ConstArray = nb::ndarray<nb::numpy,const Complex,nb::ndim<1>,nb::c_contig,nb::device::cpu>;
+  nb::class_<TransformPlan>(m,"TransformPlan")
+    .def(nb::init<Spectrum>(),"spectrum"_a)
+    .def("__call__",&TransformPlan::operator(),"z"_a)
+    .def("evaluate",[](const TransformPlan &plan, const Data &z, size_t n) { return plan.evaluate(z,n); },
+         "z"_a,"workers"_a=1,nb::call_guard<nb::gil_scoped_release>())
+    .def("evaluate_into",[](const TransformPlan &plan, ConstArray z, ComplexArray out, size_t n) {
+      plan.evaluate_into({z.data(),z.size()},{out.data(),out.size()},n);
+    },"z"_a.noconvert(),"out"_a.noconvert(),"workers"_a=1,nb::call_guard<nb::gil_scoped_release>())
+    .def("kk",[](const TransformPlan &plan, const Grid &w, double c, size_t n, KKEndpoint edge) {
+      return plan.kk(w,c,n,edge);
+    },"omega"_a,"constant"_a=0.,"workers"_a=1,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>());
+  using Repair = Reconstruction<Spectrum>;
+  nb::class_<Repair>(m,"Reconstruction")
+    .def_ro("spectrum",&Repair::spectrum).def_ro("iterations",&Repair::iterations)
+    .def_ro("chi_square",&Repair::chi_square).def_ro("max_pull",&Repair::max_pull)
+    .def_ro("moment_errors",&Repair::moment_errors);
+  m.def("reconstruct_spectrum",[](const Spectrum &s, const Grid &mom, const Grid &errors, double tol, size_t limit) {
+    return reconstruct_spectrum(s,mom,errors,tol,limit);
+  },"spectrum"_a,"moments"_a,"errors"_a=Grid{},"atol"_a=1e-11,"limit"_a=10000,nb::call_guard<nb::gil_scoped_release>());
   nb::class_<CompletedTransform<Complex>>(m,"CompletedTransform")
     .def_ro("value",&CompletedTransform<Complex>::value).def_ro("exterior",&CompletedTransform<Complex>::exterior);
   m.def("completed_transform",[](const Spectrum &s, Complex z, const Data &c, Complex constant) {
@@ -78,6 +117,9 @@ NB_MODULE(_core, m) {
   m.def("iw_to_tau",[](const Data &v, double beta, double t, Complex m0, Complex m1, Statistics s) {
     return iw_to_tau(v,beta,t,m0,m1,s);
   },"values"_a,"beta"_a,"tau"_a,"m0"_a=0.,"m1"_a=0.,"statistics"_a=Statistics::fermion);
+  m.def("iw_to_tau_moments",[](const Data &v, double beta, double t, const Data &mom, Statistics s, double tol) {
+    return iw_to_tau_moments(v,beta,t,mom,s,tol);
+  },"values"_a,"beta"_a,"tau"_a,"moments"_a,"statistics"_a=Statistics::fermion,"atol"_a=1e-12);
   nb::class_<Transition>(m,"Transition")
     .def(nb::init<double,double,Complex>(),"energy"_a,"omega"_a,"weight"_a)
     .def_ro("energy",&Transition::energy).def_ro("omega",&Transition::omega).def_ro("weight",&Transition::weight);
@@ -105,9 +147,23 @@ NB_MODULE(_core, m) {
     .def("wigner_trace",&Keldysh::wigner_trace,"component"_a,"center"_a);
   nb::class_<TwoTime>(m,"TwoTime")
     .def(nb::init<Grid,std::vector<Data>>(),"times"_a,"columns"_a)
+    .def_prop_ro("times",&TwoTime::times)
     .def("__call__",&TwoTime::operator(),"i"_a,"j"_a)
     .def("transform",&TwoTime::transform,"j"_a,"omega"_a)
     .def("wigner_trace",&TwoTime::wigner_trace,"center"_a);
+  nb::class_<ImaginaryBranch>(m,"ImaginaryBranch")
+    .def(nb::init<Grid,TimeTable,TimeTable,TimeTable,Data>(),"tau"_a,"right"_a,"left"_a,"vertical"_a,"minus"_a)
+    .def_ro("tau",&ImaginaryBranch::tau).def_ro("right",&ImaginaryBranch::right)
+    .def_ro("left",&ImaginaryBranch::left).def_ro("vertical",&ImaginaryBranch::vertical)
+    .def_ro("minus",&ImaginaryBranch::minus);
+  nb::class_<Contour>(m,"Contour")
+    .def(nb::init<Keldysh,std::optional<ImaginaryBranch>>(),"real"_a,"branch"_a=nb::none())
+    .def_prop_ro("real",&Contour::real).def_prop_ro("branch",&Contour::branch);
+  m.def("volterra",&volterra,"source"_a,"kernel"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("langreth",&langreth,"a"_a,"b"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("contour_dyson",&contour_dyson,"bare"_a,"sigma"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("truncate_memory",&truncate_memory,"sigma"_a,"cutoff"_a);
+  m.def("diagnose_memory",&diagnose_memory,"reference"_a,"shorter"_a,"atol"_a);
   nb::class_<DysonResult>(m,"DysonResult")
     .def_ro("value",&DysonResult::value).def_ro("cancellation",&DysonResult::cancellation);
   m.def("dyson",&dyson,"g0"_a,"sigma"_a);
@@ -159,6 +215,8 @@ NB_MODULE(_core, m) {
   m.def("diagnose_fermion",&diagnose_fermion,"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
         "temperature"_a=nb::none(),"measured_occupation"_a=nb::none());
   m.def("diagnose_quench",&diagnose_quench,"quench"_a,"t2"_a,"atol"_a=1e-8);
+  m.def("diagnose_jump",&diagnose_jump,"zero_plus"_a,"beta_minus"_a,"expected"_a,
+        "statistics"_a=Statistics::fermion,"atol"_a=1e-8);
   m.def("diagnose_equal_time",&diagnose_equal_time,"data"_a,"i"_a,"atol"_a=1e-8,"measured_occupation"_a=nb::none());
   m.def("diagnose_window",[](const RelativeTime &trace, const Grid &w, double h, double tol,
                              TimeWindow window, std::optional<double> target) {

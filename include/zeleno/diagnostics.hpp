@@ -88,6 +88,18 @@ inline Report diagnose_fermion(const Spectrum &s, double atol = 1e-8,
   return report;
 }
 
+// One-sided imaginary-time endpoints for arbitrary operator pairs.
+inline Report diagnose_jump(Complex zero_plus, Complex beta_minus, Complex expected,
+                            Statistics statistics = Statistics::fermion, double atol = 1e-8) {
+  detail::require(detail::finite(zero_plus) && detail::finite(beta_minus) && detail::finite(expected) &&
+                  atol >= 0 && std::isfinite(atol), "Invalid equal-time comparison");
+  const bool fermion = statistics == Statistics::fermion;
+  const auto measured = -zero_plus+(fermion ? -beta_minus : beta_minus);
+  const auto residual = detail::checked(std::abs(measured-expected)).real();
+  return {{fermion ? "Anticommutator residual" : "Commutator residual",
+           residual <= atol ? Status::pass : Status::fail,residual,0.,{},"Absolute complex endpoint mismatch"}};
+}
+
 inline Report diagnose_quench(const Quench &q, double t2, double atol = 1e-8) {
   detail::require(atol >= 0 && std::isfinite(atol), "Invalid comparison tolerance");
   return {detail::comparison("Equal-time anticommutator",q.at(t2).moment(0),1,atol),

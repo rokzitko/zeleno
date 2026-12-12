@@ -36,6 +36,8 @@ print(z.format_report(z.diagnose_fermion(
 |---|---|
 | How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
 | How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
+| Can I restore positivity and preserve known moments? | [Weighted spectral fit](examples/reconstruction/) and [Nambu partners](examples/matrix-nambu/) |
+| How do I reuse a transform across DMFT iterations? | [Batched propagators](examples/batch/) and [benchmarks](CONTRIBUTING.md#performance) |
 | How much do unmeasured spectral tails contribute? | [Inverse-square tails](examples/spectral-tail/) |
 | How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
 | How do I reconstruct a matrix self-energy or DMFT bath? | [Dyson equations and hybridization](docs/dyson.md) |
@@ -47,6 +49,8 @@ print(z.format_report(z.diagnose_fermion(
 | How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
 | Does my frequency mesh resolve the thermal kernel? | [Thermal convolution](examples/thermal-mesh/) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
+| What distinguishes a band-edge singularity from a static fluctuation? | [Thermal kernels](examples/thermal-edge/) |
+| How do initial correlations enter the Dyson equation? | [Contour convolution](docs/contour.md) and [interaction quench](examples/contour/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
 | Does a transient spectrum depend on the observation window? | [Wigner transform after an interacting quench](examples/wigner/) |
 | Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |

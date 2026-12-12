@@ -47,6 +47,12 @@ ZELENO_NRG_TOOLS=/path/to/nrg/tools ZELENO_STRUKTURA=1 \
 
 The inputs and all external calls are in the test. The tolerances allow double-precision rounding on these small grids, not a change of endpoint convention, damping normalization or tail model. The fixed and adaptive `broaden` comparisons above also cover binary HDF5 input.
 
+## Performance
+
+Run `python tools/benchmark.py --points 6310 --bins 100000 --workers 4` after installing the Python package. For a quick check use `--points 400 --bins 2000`. The benchmark generates a deterministic two-sided logarithmic frequency grid, a smooth narrow resonance tabulated with Steffen interpolation, and native binary bins in a temporary directory. It compares all complex output points to direct panel integration, checks identical serial and parallel results, and measures wall times and peak process memory. Streaming uses at most 513 output frequencies. No solver files are needed.
+
+One macOS arm64 run with the default sizes took 4.74 s for direct integration, 0.166 s for plan construction, then 0.253 s for one cached evaluation or 0.063 s with four workers. The largest absolute difference from direct integration was $1.08\times10^{-15}$. Streaming broadening took 3.10 s with one worker and 0.62 s with four. Peak resident memory for the Python process was 39.6 MiB, including NumPy. These single-run timings illustrate the setup cost and depend on compiler, hardware and mesh. Check accuracy independently of speed. CI tests numerical agreement without timing thresholds.
+
 ## Numerical changes
 
 First establish a reference independent of the implementation. For example, integrate an analytic density using high precision, use an exact identity or evolve a small Hamiltonian by diagonalization. Test both sides of branch cuts, negative energies, complex mixed correlators, nonuniform grids and the expected failures. State the origin of each tolerance. A transform followed by its inverse alone cannot check a sign convention shared by both.
