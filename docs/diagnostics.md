@@ -53,8 +53,8 @@ Pass only the desired high-frequency window and nonzero complex frequencies. The
 `low_energy(omega, sigma, half_width)` uses an unweighted fit on $|\omega|\leq h$ to the retarded self-energy:
 
 $$
-\mathrm{Re}\,\Sigma=a+b\omega,\qquad
--\mathrm{Im}\,\Sigma=c+d\omega^2 .
+\mathrm{Re}\thinspace\Sigma=a+b\omega,\qquad
+-\mathrm{Im}\thinspace\Sigma=c+d\omega^2 .
 $$
 
 The returned `z` is $Z=1/(1-b)$, `damping` is $c$, and `rms_residual` refers to the complex fit. The quasiparticle half-width in the linearized propagator is $Zc$, not $c$. The ansatz assumes a regular low-energy expansion with negligible odd damping term; avoid it at a self-energy pole. At least three samples spanning zero are required. On an irregular mesh dense regions have greater weight.

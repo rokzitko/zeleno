@@ -8,7 +8,7 @@ The following Python routines handle common output files. Check the operator ord
 - `read_bins(path, complex_weights=False)` reads native double pairs of energy and integrated weight. For triples of energy, real weight and imaginary weight set `complex_weights=True`. These files carry no layout tag. Set the option from the calculation settings, not the file length. This reader is for ordinary native binary records on a machine with matching byte order.
 - `read_tdnrg(path)` reads the six-column **text** file `tdnrg_spec_<name>.bin` as a `Quench`. The input columns are $x,|\Omega|,a_c,a_s,b_s,b_c$. With $a=a_c\cos|\Omega|t+a_s\sin|\Omega|t$ and $b=b_s\sin|\Omega|t+b_c\cos|\Omega|t$, the complex residue is $a-ib$. Two transitions with opposite frequencies reproduce both quadratures.
 
-In a broadened density file the third column is the imaginary part of the spectral density, not the imaginary part of the retarded Green function. By contrast a Matsubara table often has columns $\omega_n,\mathrm{Re}\,G,\mathrm{Im}\,G$. For the latter, combine the last two columns into complex values; do not use `read_density`. Check whether the solver wrote only nonnegative indices before passing values to the inverse Fourier transform.
+In a broadened density file the third column is the imaginary part of the spectral density, not the imaginary part of the retarded Green function. By contrast a Matsubara table often has columns $\omega_n,\mathrm{Re}\thinspace G,\mathrm{Im}\thinspace G$. For the latter, combine the last two columns into complex values; do not use `read_density`. Check whether the solver wrote only nonnegative indices before passing values to the inverse Fourier transform.
 
 ## TRIQS and HDF5
 

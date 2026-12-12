@@ -7,7 +7,7 @@ At inverse temperature $\beta>0$, `matsubara(n, beta, statistics)` gives the rea
 For a fermionic spectral measure use `s.imaginary_time(tau, beta, atol=1e-11)`:
 
 $$
-G(\tau)=-\int A(E)\frac{e^{-E\tau}}{1+e^{-\beta E}}\,dE,\qquad
+G(\tau)=-\int A(E)\frac{e^{-E\tau}}{1+e^{-\beta E}}\thinspace dE,\qquad
 0\leq\tau\leq\beta .
 $$
 
@@ -20,7 +20,7 @@ For one canonical fermion, $G(0^+)=n-1$, $G(\beta^-)=-n$. In particular the **su
 `tau_to_iw(tau, values, n, statistics)` takes a strictly increasing mesh including zero and $\beta$ and computes
 
 $$
-G(i\omega_n)=\int_0^\beta e^{i\omega_n\tau}G(\tau)\,d\tau.
+G(i\omega_n)=\int_0^\beta e^{i\omega_n\tau}G(\tau)\thinspace d\tau.
 $$
 
 Each panel of the linear interpolant is transformed analytically. For a constant panel the transform is proportional to $\sin u/u$ with $u=\omega_n\Delta\tau/2$; the slope contributes its derivative. Near zero a series avoids loss of precision. The integration of the interpolant is exact up to roundoff, but curved data still require mesh refinement. For smooth data halving the mesh spacing usually reduces the leading interpolation error by a factor of four.
@@ -56,11 +56,11 @@ $$
 
 `q.retarded(t1,t2)` evaluates the first expression, returning zero for $t_1<t_2$. `q.at(t2)(z)` evaluates the second. This convention differs from a Wigner transform at fixed center time. `q.time_average()` retains precisely the terms with $\Omega=0$, including degenerate coherences. This is a time average, not necessarily a thermal state.
 
-Write $R=W e^{-i\Omega t_2}$. The contribution to $-\mathrm{Im}\,G^R/\pi$ is
+Write $R=W e^{-i\Omega t_2}$. The contribution to $-\mathrm{Im}\thinspace G^R/\pi$ is
 
 $$
-\mathrm{Re}\,R\,\delta(\omega-x)
--\frac{\mathrm{Im}\,R}{\pi}\mathrm{PV}\frac{1}{\omega-x}.
+\mathrm{Re}\thinspace R\thinspace\delta(\omega-x)
+-\frac{\mathrm{Im}\thinspace R}{\pi}\mathrm{PV}\frac{1}{\omega-x}.
 $$
 
 A plot of the broadened real weights alone misses the second term. For a Lorentzian plot evaluate `-q.at(t)(w+1j*eta).imag/np.pi` directly. Do not apply a thermal occupation formula to this fixed-time function.

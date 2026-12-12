@@ -34,7 +34,7 @@ inline Projection project_damping(const Matrix &f, double floor = 0) {
   if (eigen.info() != Eigen::Success) throw std::runtime_error("Damping eigensystem failed");
   const double minimum = eigen.eigenvalues().minCoeff();
   if (minimum >= floor) return {f, minimum, 0};
-  const Eigen::VectorXd shift = (floor-eigen.eigenvalues().array()).max(0);
+  const Eigen::VectorXd shift = (floor-eigen.eigenvalues().array()).max(0.0);
   const Matrix correction = eigen.eigenvectors()*shift.asDiagonal()*eigen.eigenvectors().adjoint();
   Matrix value = f - Complex(0,1)*correction;
   detail::check_matrix(value);

@@ -6,17 +6,17 @@ For a retarded one-particle Green function use the Fourier convention $e^{+i\ome
 
 $$
 G(z)=\sum_j\frac{w_j}{z-e_j}+
-\int_a^b\frac{A_c(E)}{z-E}\,dE .
+\int_a^b\frac{A_c(E)}{z-E}\thinspace dE .
 $$
 
-For a diagonal equilibrium fermion $A=-\mathrm{Im}\,G^R/\pi$. For a mixed pair of operators the spectral density can be complex. Then the imaginary part of a single matrix element does not determine its spectral density. Use the full matrix discontinuity.
+For a diagonal equilibrium fermion $A=-\mathrm{Im}\thinspace G^R/\pi$. For a mixed pair of operators the spectral density can be complex. Then the imaginary part of a single matrix element does not determine its spectral density. Use the full matrix discontinuity.
 
 The vectors `grid`, `density`, `poles` are available as properties in Python and const accessors in C++. The mesh is finite and strictly increasing. At least two points are required for a continuum. Zeleno joins adjacent densities by straight lines and takes the continuum to vanish outside $[a,b]$. A pole on this interval is additional weight. Subtract a pole already included in the continuum before declaring it separately.
 
 `s.moment(n)` returns
 
 $$
-M_n=\sum_j w_j e_j^n+\int_a^b E^n A_c(E)\,dE,\qquad
+M_n=\sum_j w_j e_j^n+\int_a^b E^n A_c(E)\thinspace dE,\qquad
 G(z)=\sum_{n=0}^{\infty}\frac{M_n}{z^{n+1}} .
 $$
 
@@ -28,7 +28,7 @@ Large powers can overflow: express energies in bandwidth units first. A vanishin
 `s.occupation(temperature, atol=1e-11)` includes discrete weights and interpolated density multiplied by `fermi(energy, temperature)`. For a spin-resolved spectrum,
 
 $$
-n_\sigma=\int A_\sigma(E)f(E)\,dE,\qquad
+n_\sigma=\int A_\sigma(E)f(E)\thinspace dE,\qquad
 f(E)=\frac{1}{e^{E/T}+1}.
 $$
 
@@ -40,7 +40,7 @@ For finite temperature we evaluate the exponential with nonpositive argument, sp
 `hilbert(energy, density, z)` evaluates the continuum term above. The same energy grid need not be used for the arguments $z$. For a linear panel $A(E)=A_l+m(E-a)$ the exact integral is
 
 $$
-\int_a^b\frac{A(E)}{z-E}\,dE
+\int_a^b\frac{A(E)}{z-E}\thinspace dE
 = [A_l+m(z-a)]\left[\log(z-a)-\log(z-b)\right]-m(b-a).
 $$
 
@@ -53,11 +53,11 @@ Far from a panel, the logarithmic expression loses precision by subtraction. Zel
 `kramers_kronig(energy, imaginary, omega, constant=0)` takes a **signed imaginary part** $S$, a sequence of target frequencies, and a real high-frequency constant. Each returned value is
 
 $$
-\mathrm{Re}\,F^R(\omega)=F_\infty+
-\frac{1}{\pi}\mathrm{PV}\int_a^b\frac{S(E)}{E-\omega}\,dE .
+\mathrm{Re}\thinspace F^R(\omega)=F_\infty+
+\frac{1}{\pi}\mathrm{PV}\int_a^b\frac{S(E)}{E-\omega}\thinspace dE .
 $$
 
-For a diagonal propagator use $S=-\pi A$. For a scalar hybridization stored as $\Gamma=-\mathrm{Im}\,\Delta^R$, use $S=-\Gamma$. For a self-energy the constant can be the Hartree contribution. Missing high-energy tails or undisclosed poles change this reconstruction, even at low frequencies.
+For a diagonal propagator use $S=-\pi A$. For a scalar hybridization stored as $\Gamma=-\mathrm{Im}\thinspace\Delta^R$, use $S=-\Gamma$. For a self-energy the constant can be the Hartree contribution. Missing high-energy tails or undisclosed poles change this reconstruction, even at low frequencies.
 
 ```python
 import numpy as np
@@ -86,7 +86,7 @@ Writing $u=(\omega-e)/b$, a Gaussian is $e^{-u^2}/(b\sqrt{\pi})$ and a Lorentzia
 For logarithmic broadening $b$ is dimensionless. On the same half-axis as the pole,
 
 $$
-K(\omega,e)=\frac{\exp[-(\log|\omega/e|/b)^2]}{b\sqrt{\pi}\,|\omega|}.
+K(\omega,e)=\frac{\exp[-(\log|\omega/e|/b)^2]}{b\sqrt{\pi}\thinspace|\omega|}.
 $$
 
 On the other half-axis the kernel vanishes. A zero-energy pole requires another prescription. These kernels integrate to one on their full domains, but a finite sampled mesh need not capture the full area. Broadening can shift moments and obscure nearby lines. Compare widths before interpreting a satellite.
