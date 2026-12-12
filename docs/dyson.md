@@ -16,7 +16,7 @@ $$
 G_0\Sigma G=G-G_0 .
 $$
 
-First solve $G_0 X=G-G_0$, then solve $G^{\mathsf{T}}\Sigma^{\mathsf{T}}=X^{\mathsf{T}}$. Reversing the matrix order gives a different result. Subtracting nearly equal measured propagators can still amplify their errors.
+First solve $G_0 X=G-G_0$, then solve $G^{\mathsf{T}}\Sigma^{\mathsf{T}}=X^{\mathsf{T}}$. Reversing the matrix order gives a different result. For scalars with $|G-G_0|\le |G_0|/2$ we likewise subtract the propagators before dividing successively by $G_0$ and $G$. This avoids rounding away the difference in the two reciprocals. The cancellation diagnostic still measures sensitivity to the original input errors.
 
 ### A solvable inversion and its error
 

@@ -10,6 +10,24 @@ import zeleno as z
 matrix = pytest.mark.skipif(not hasattr(z, "matrix_dyson"), reason="requires Eigen")
 
 
+def test_nearly_equal_propagators_preserve_the_represented_difference():
+    # Two distinct doubles can have the same rounded reciprocal. Compare
+    # with the exact difference for these inputs, not for unrounded data.
+    for a, b in [(.1, np.nextafter(.1, 0.)),
+                 (.1, np.nextafter(.1, 1.)), (1e-100, 1.00000000001e-100),
+                 (1e100, 1.00000000001e100), (.25+.1j, .25+.10000000000001j)]:
+        g0, g = complex(-1j*a), complex(-1j*b)
+        with mp.workdps(70):
+            exact = complex(1/mp.mpc(g0)-1/mp.mpc(g))
+        r = z.self_energy(g0,g)
+        assert abs(r.value/exact-1.) < 2e-15
+        assert r.cancellation > 1e10
+    assert z.self_energy(.25j,.25j).value == 0.
+    assert np.isinf(z.self_energy(.25j,.25j).cancellation)
+    with pytest.raises(ValueError):
+        z.self_energy(0.,1.)
+
+
 def test_estimator_comparison_retains_pre_projection_information():
     # Atomic G, F and C with U=2 and equal populations. Perturb one of
     # the two F samples only, leaving the other independently supplied.

@@ -39,7 +39,12 @@ inline DysonResult dyson(Complex g0, Complex sigma) {
 
 inline DysonResult self_energy(Complex g0, Complex g) {
   const Complex a = detail::inverse(g0), b = detail::inverse(g);
-  return {detail::checked(a-b),detail::cancellation(a,b,a-b)};
+  // Nearby inputs can have identical rounded inverses. Subtract first,
+  // then divide twice to avoid overflow or underflow of the product.
+  const Complex delta = g-g0;
+  const auto value = detail::finite(delta) && std::abs(delta) <= .5*std::abs(g0)
+                   ? (delta/g0)/g : a-b;
+  return {detail::checked(value),detail::cancellation(a,b,value)};
 }
 
 inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex irreducible) {
