@@ -13,6 +13,7 @@ curves = {
     "read-spectrum": ("T", "Occupation per spin", {1: "n"}),
     "resonant-level": (r"$\omega$", "Inverse energy", {1:"A", 2:"Re G", 3:"Im G"}),
     "retarded": (r"$\omega$", "Inverse energy", {1:"A", 2:r"Re $G^R$", 3:r"Im $G^R$"}),
+    "kk-grid": (r"$\omega$", "Re G minus exact", {3:"Cut at 1", 4:"Cut at 4"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
