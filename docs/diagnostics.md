@@ -99,3 +99,35 @@ $$
 
 where $\bar\theta$ is the average of the replicas. For complex outputs this combines real and imaginary variances. `covariance()` gives the real covariance matrix in flattened order, all real parts followed by all imaginary parts. For long spectra this matrix can be large; it is calculated only on request.
 The estimate does not include grid, truncation or broadening errors. Successive correlated Monte Carlo measurements need blocking. A sweep of discretization parameters is not automatically an ensemble of independent samples.
+
+### Following the same bins through a calculation
+
+`jackknife_mean(bins)` gives a `Jackknife` for the mean itself. Use `propagate(function, *inputs)` to apply another operation to the central values and then to each matched set of replicas. Ordinary numbers and arrays are held fixed. The function must return finite numerical values of a common shape and leave its arguments intact. An error in any replica, for example a singular Dyson solve, stops the calculation.
+
+```python
+# g0 is a fixed bare propagator; measured has shape (bins, frequencies).
+g = z.jackknife_mean(measured)
+sigma = z.propagate_dyson(g0, g, inverse=True)
+fit = z.propagate_low_energy(omega, sigma, half_width=.05)
+print(fit.value, fit.error, fit.covariance())
+```
+
+The central self-energy here is $G_0^{-1}-\langle G\rangle^{-1}$, not the average of self-energies computed in individual bins. `inverse=False` instead computes $G$ given $G_0,\Sigma$. Both arguments may fluctuate. Use matching shapes: one scalar or a vector of frequencies; with Eigen and `matrix=True`, one square matrix or an array of shape $(N_\omega,d,d)$. The entire matrix enters each solve. For a different operation, e.g. a projection onto a **fixed** orbital $v$, use `propagate(lambda a: v.conj() @ a @ v, result)`.
+
+`propagate_transform(energy, density, frequencies)` builds the scalar continuum anew for every sample. The density, the optional exterior `coefficients` and the static `constant` may be paired results. The energy grid, evaluation frequencies and `interpolation` are fixed. To include moving lines or use a matrix measure, build the corresponding spectrum inside the estimator. `propagate_low_energy` returns $[Z,c]$ with a fixed window and optional `fit`. Its covariance includes the effect of correlated fluctuations across frequencies. Choosing a different fit window for each replica can instead mix different physical estimates.
+
+Pair only results from **the same bins in the same order**. Equal bin counts are checked but cannot establish this correspondence. Do not feed replicas back into `jackknife` as independent measurements. Near singularities inspect the individual replicas: linear error bars may be misleading for a distribution dominated by one sample.
+
+In C++ `<zeleno/uncertainty.hpp>` provides `jackknife(estimator, bins)`. Each row is a `std::vector<Complex>` holding one complete bin. The estimator takes the vector of means and returns a vector of observables. For example, with $G_0,G$ in columns zero and one:
+
+```cpp
+auto sigma = zeleno::jackknife([](const auto &m) {
+  return std::vector{zeleno::self_energy(m[0],m[1]).value};
+}, bins);
+```
+
+### Numerical resolution at fixed data
+
+`resolution_scan(reference, **variants)` compares named alternatives on the same observable grid. For each it returns `shift` (alternative minus reference), `maximum` (largest absolute shift) and the corresponding array `index`. With paired `Jackknife` inputs, `error` is the statistical standard error of **the difference**, with cancellations retained. For fixed data `error` is absent. Vary one choice at a time; the individual shifts are not independent random errors to be added in quadrature.
+
+For spectral binning, `bin_poles(poles, grid)` distributes a line of weight $W$ at $e\in[a,b]$ between adjacent grid points with weights $W(b-e)/(b-a)$ and $W(e-a)/(b-a)$. The grid must cover all lines. The result is a discrete measure conserving $M_0,M_1$ up to roundoff. For this line the change in $M_2$ is $W(e-a)(b-e)$. Compare the same observable before and after binning. Starting from already binned data measures only **additional** coarsening. Separately vary the interpolation at fixed knots, the broadening at fixed lines and the exterior density at fixed interior data. A small shift tests sensitivity to the specified variation only.

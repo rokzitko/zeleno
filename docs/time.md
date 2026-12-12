@@ -70,3 +70,58 @@ A plot of the broadened real weights alone misses the second term. For a Lorentz
 Two spinless sites, hopping $J$, interaction $4J$, initially one particle on site 1. Both curves have total weight one. The orange region at $t=\pi/(4J)$ has negative spectral weight despite exact retarded evolution. The figure uses $\eta=0.1J$. The worked example gives the unbroadened result at zero frequency.
 
 For the earlier-time convention in time-dependent NRG see H. T. M. Nghiem and T. A. Costi, [Phys. Rev. B **101**, 075118 (2020)](https://doi.org/10.1103/PhysRevB.101.075118).
+
+## Lesser, greater and Keldysh components
+
+Set $\eta=+1$ for fermions and $\eta=-1$ for bosons. For an annihilation operator $d$ the conventions are
+
+$$
+G^<(t_1,t_2)=i\eta\langle d^\dagger(t_2)d(t_1)\rangle,\qquad
+G^>(t_1,t_2)=-i\langle d(t_1)d^\dagger(t_2)\rangle .
+$$
+
+`Keldysh(times, lesser, greater, statistics=Statistics.fermion)` accepts two full square arrays on one strictly increasing mesh, with **row** $i$ for $t_1=t_i$ and **column** $j$ for $t_2=t_j$. Each entry is complex. Store both triangles, also for mixed correlators; no conjugation symmetry is imposed. In C++ include `<zeleno/wigner.hpp>`.
+
+Use `data(component, i, j)` with `Component.lesser`, `greater`, `keldysh`, `retarded` or `advanced`. With $s=t_1-t_2$ and $D=G^>-G^<$,
+
+$$
+G^K=G^>+G^<,\qquad G^R=\theta(s)D,\qquad G^A=-\theta(-s)D .
+$$
+
+The stored diagonal of $G^R$ is its right limit and that of $G^A$ its left limit. Thus $G^R-G^A=D$ off the diagonal; do not subtract the two one-sided limits at the same sample to get the equal-time jump. For one canonical orbital, $iD(t,t)=1$ and `data.occupation(i)` gives $n(t_i)=-i\eta G^<(t_i,t_i)$. A retarded function alone does not determine the occupation after a quench.
+
+`diagnose_equal_time(data, i, atol=1e-8, measured_occupation=None)` checks the canonical anticommutator or commutator, the reality of the occupation, its lower bound zero and, for fermions, its upper bound one. Supply an independent measurement to check the occupation itself. These diagonal checks do not apply to a general operator pair.
+
+## Wigner transforms at fixed center time
+
+For times observed on $[t_0,t_f]$, choose a center $t_0<T<t_f$. The available relative times satisfy $|s|\le L=2\min(T-t_0,t_f-T)$. For any component $X$ the finite-window Wigner transform is
+
+$$
+G^X(T,\omega)=\int_{-L}^L e^{i\omega s}W(s)
+G^X(T+s/2,T-s/2)\thinspace ds .
+$$
+
+Only $s\ge0$ contributes for the retarded function, only $s\le0$ for the advanced function. For a `Keldysh` table use `data.wigner_trace(component, center)`. For a retarded `TwoTime` triangle use `data.wigner_trace(center)`. Both return `RelativeTime` with `lag`, `values` and `max_lag`. The original `TwoTime.transform` fixes $t_2$, so the two transforms generally differ even at equal observation length.
+
+```python
+trace = data.wigner_trace(z.Component.retarded, center=.75)
+shorter = trace.truncated(1.)
+g_box = shorter.transform(.37)
+g_hann = shorter.transform(.37, z.TimeWindow.hann)
+```
+
+The center need not be a knot. Each mesh rectangle is split along its increasing diagonal. Zeleno linearly interpolates on each triangle and intersects the resulting surface with $t_1+t_2=2T$. This keeps the causal boundary on a mesh edge. For stationary data on a uniform grid it gives linear interpolation in $s$. For nonstationary data it also interpolates in center time; refine the original time mesh to check this error.
+
+`RelativeTime(lag, values)` can also be supplied directly, with an explicit knot at zero and a one-sided or symmetric interval. `truncated(cutoff)` inserts interpolated endpoints as needed. The default `TimeWindow.rectangular` uses $W=1$. `TimeWindow.hann` uses $W=(1+\cos(\pi s/L))/2$ with the current maximum lag $L$. It evaluates three rectangular transforms at $\omega,\omega\pm\pi/L$ with weights $1/2,1/4,1/4$. Thus the taper acts on the entire interpolant, without rescaling its amplitude.
+
+`diagnose_window(trace, omega, shorter, atol, window=TimeWindow.rectangular, target_spacing=None)` compares the supplied trace and a shorter one using the same window type. It reports the largest absolute complex change and its frequency, with `inconclusive` for a drift exceeding `atol`. The second finding gives `box_spacing`, $2\pi$ divided by the full lag span ($L$ for a causal trace, $2L$ for a symmetric trace). It is inconclusive unless a supplied upper limit is met. This nominal rectangular scale is not a bound on resolvable peak separations. A taper reduces sidelobes at the cost of a wider main peak. Compare different centers at a common cutoff.
+
+## Equilibrium fluctuation–dissipation check
+
+`diagnose_fdt(omega, retarded, lesser, greater, temperature, statistics=Statistics.fermion, atol=1e-8)` takes **stationary frequency-domain** samples for one diagonal element at positive temperature $T_{\mathrm{bath}}$. Frequencies are relative to the chemical potential. It checks $G^>-G^<=D_R=2i\thinspace\mathrm{Im}\thinspace G^R$, $\mathrm{Re}\thinspace G^K=0$, and, with $u=\tanh[\omega/(2T_{\mathrm{bath}})]$,
+
+$$
+G^K=uD_R\quad\text{(fermions)},\qquad D_R=uG^K\quad\text{(bosons)} .
+$$
+
+The inverse bosonic relation avoids dividing by zero. At zero frequency it tests only $D_R=0$ and cannot determine a static fluctuation. Each finding reports the largest absolute residual and its frequency. Use a common normalization, including any $2\pi$ factors. Time truncation convolves the spectra in frequency and does not commute with the thermal factor. Even equilibrium data can therefore fail this test after windowing. It is not a causality test for a transient state.

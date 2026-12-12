@@ -1,7 +1,8 @@
 """Green's functions for quantum many-body physics."""
 from ._core import (
     DysonResult, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
-    Transition, TwoTime, broaden, chain, diagnose_fermion, diagnose_quench,
+    Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
+    Component, Keldysh, RelativeTime, TimeWindow, diagnose_equal_time, diagnose_fdt, diagnose_window,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
     SelfEnergyScan, EstimatorComparison, scan_self_energy, compare_self_energy, spectral_self_energy,
     diagnose_cancellation, hybridization, lattice_hybridization, bath_pole, bath_poles,
@@ -15,7 +16,10 @@ from ._core import (
 )
 from . import _core
 from .io import NRGSpectrum, read_nrg_h5, read_tdnrg, read_bins, read_density, report_dict, format_report
-from .uncertainty import Jackknife, jackknife, jackknife_bath_pole
+from .uncertainty import (
+    Jackknife, jackknife, jackknife_mean, jackknife_bath_pole, propagate, propagate_dyson,
+    propagate_transform, propagate_low_energy, ResolutionShift, resolution_scan,
+)
 
 if hasattr(_core, "damping"):
     from ._core import (

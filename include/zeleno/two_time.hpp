@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "fourier.hpp"
+#include "wigner.hpp"
 #include "spectrum.hpp"
 
 namespace zeleno {
@@ -71,6 +71,10 @@ public:
   Complex transform(size_t j, double omega) const {
     detail::require(j < times_.size()-1, "Need a nonzero interval after the reference time");
     return detail::fourier_sum(std::span(times_).subspan(j),columns_[j],omega,times_[j]);
+  }
+
+  RelativeTime wigner_trace(double center) const {
+    return detail::center_trace(times_,center,[&](size_t i, size_t j) { return (*this)(i,j); },true,false);
   }
 };
 

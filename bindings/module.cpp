@@ -42,6 +42,9 @@ NB_MODULE(_core, m) {
   nb::class_<Pole>(m,"Pole")
     .def(nb::init<double,Complex>(),"energy"_a,"weight"_a)
     .def_ro("energy",&Pole::energy).def_ro("weight",&Pole::weight);
+  m.def("bin_poles",[](const std::vector<Pole> &p, const Grid &grid) {
+    return bin_poles(p,grid);
+  },"poles"_a,"grid"_a);
   nb::class_<TailEstimate>(m,"TailEstimate")
     .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
   nb::class_<Spectrum>(m,"Spectrum")
@@ -82,10 +85,29 @@ NB_MODULE(_core, m) {
     .def(nb::init<std::vector<Transition>>(),"terms"_a)
     .def("at",&Quench::at,"t2"_a).def("time_average",&Quench::time_average)
     .def("retarded",&Quench::retarded,"t1"_a,"t2"_a);
+  nb::enum_<TimeWindow>(m,"TimeWindow")
+    .value("rectangular",TimeWindow::rectangular).value("hann",TimeWindow::hann);
+  nb::class_<RelativeTime>(m,"RelativeTime")
+    .def(nb::init<Grid,Data>(),"lag"_a,"values"_a)
+    .def_prop_ro("lag",&RelativeTime::lag).def_prop_ro("values",&RelativeTime::values)
+    .def_prop_ro("max_lag",&RelativeTime::max_lag).def_prop_ro("box_spacing",&RelativeTime::box_spacing)
+    .def("truncated",&RelativeTime::truncated,"cutoff"_a)
+    .def("transform",&RelativeTime::transform,"omega"_a,"window"_a=TimeWindow::rectangular);
+  nb::enum_<Component>(m,"Component")
+    .value("lesser",Component::lesser).value("greater",Component::greater)
+    .value("keldysh",Component::keldysh).value("retarded",Component::retarded).value("advanced",Component::advanced);
+  nb::class_<Keldysh>(m,"Keldysh")
+    .def(nb::init<Grid,std::vector<Data>,std::vector<Data>,Statistics>(),
+         "times"_a,"lesser"_a,"greater"_a,"statistics"_a=Statistics::fermion)
+    .def_prop_ro("times",&Keldysh::times).def_prop_ro("statistics",&Keldysh::statistics)
+    .def("__call__",&Keldysh::operator(),"component"_a,"i"_a,"j"_a)
+    .def("occupation",&Keldysh::occupation,"i"_a)
+    .def("wigner_trace",&Keldysh::wigner_trace,"component"_a,"center"_a);
   nb::class_<TwoTime>(m,"TwoTime")
     .def(nb::init<Grid,std::vector<Data>>(),"times"_a,"columns"_a)
     .def("__call__",&TwoTime::operator(),"i"_a,"j"_a)
-    .def("transform",&TwoTime::transform,"j"_a,"omega"_a);
+    .def("transform",&TwoTime::transform,"j"_a,"omega"_a)
+    .def("wigner_trace",&TwoTime::wigner_trace,"center"_a);
   nb::class_<DysonResult>(m,"DysonResult")
     .def_ro("value",&DysonResult::value).def_ro("cancellation",&DysonResult::cancellation);
   m.def("dyson",&dyson,"g0"_a,"sigma"_a);
@@ -137,6 +159,15 @@ NB_MODULE(_core, m) {
   m.def("diagnose_fermion",&diagnose_fermion,"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
         "temperature"_a=nb::none(),"measured_occupation"_a=nb::none());
   m.def("diagnose_quench",&diagnose_quench,"quench"_a,"t2"_a,"atol"_a=1e-8);
+  m.def("diagnose_equal_time",&diagnose_equal_time,"data"_a,"i"_a,"atol"_a=1e-8,"measured_occupation"_a=nb::none());
+  m.def("diagnose_window",[](const RelativeTime &trace, const Grid &w, double h, double tol,
+                             TimeWindow window, std::optional<double> target) {
+    return diagnose_window(trace,w,h,tol,window,target);
+  },"trace"_a,"omega"_a,"shorter"_a,"atol"_a,"window"_a=TimeWindow::rectangular,"target_spacing"_a=nb::none(),
+    nb::call_guard<nb::gil_scoped_release>());
+  m.def("diagnose_fdt",[](const Grid &w, const Data &r, const Data &l, const Data &g, double t, Statistics s, double tol) {
+    return diagnose_fdt(w,r,l,g,t,s,tol);
+  },"omega"_a,"retarded"_a,"lesser"_a,"greater"_a,"temperature"_a,"statistics"_a=Statistics::fermion,"atol"_a=1e-8);
   m.def("diagnose_thermal_mesh",[](const Grid &w, double s, double h, double limit) {
     return diagnose_thermal_mesh(w,s,h,limit);
   },"omega"_a,"sigma"_a,"half_width"_a,"max_step_ratio"_a=1.);

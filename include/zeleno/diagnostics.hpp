@@ -95,6 +95,67 @@ inline Report diagnose_quench(const Quench &q, double t2, double atol = 1e-8) {
            "A negative transient spectrum at fixed earlier time need not violate causality"}};
 }
 
+// Canonical diagonal element only. A mixed correlator need not have a
+// unit jump or a real occupation in the physical range.
+inline Report diagnose_equal_time(const Keldysh &data, size_t i, double atol = 1e-8,
+                                  std::optional<double> measured_occupation = {}) {
+  detail::require(atol >= 0 && std::isfinite(atol), "Invalid comparison tolerance");
+  const bool fermion = data.statistics() == Statistics::fermion;
+  const auto jump = Complex(0,1)*data(Component::retarded,i,i);
+  const auto n = data.occupation(i);
+  const double allowed = fermion ? std::clamp(n.real(),0.,1.) : std::max(n.real(),0.);
+  Report result{detail::comparison(fermion ? "Equal-time anticommutator" : "Equal-time commutator",jump,1,atol),
+                detail::comparison("Imaginary occupation",n.imag(),0,atol),
+                detail::comparison("Occupation bounds",n.real(),allowed,atol)};
+  if (measured_occupation) result.push_back(detail::comparison("Occupation",n,*measured_occupation,atol));
+  return result;
+}
+
+inline Report diagnose_window(const RelativeTime &trace, std::span<const double> omega, double shorter,
+                              double atol, TimeWindow window = TimeWindow::rectangular,
+                              std::optional<double> target_spacing = {}) {
+  detail::require(!omega.empty() && shorter < trace.max_lag() && atol >= 0 && std::isfinite(atol),
+                  "Expected frequencies, a shorter cutoff and a nonnegative tolerance");
+  detail::require(!target_spacing || (*target_spacing > 0 && std::isfinite(*target_spacing)), "Invalid spacing limit");
+  const auto restricted = trace.truncated(shorter);
+  double drift = 0., where = omega.front();
+  for (auto w : omega) {
+    const double d = detail::checked(std::abs(trace.transform(w,window)-restricted.transform(w,window))).real();
+    if (d > drift) { drift = d; where = w; }
+  }
+  const double spacing = trace.box_spacing();
+  return {{"Window drift",drift <= atol ? Status::pass : Status::inconclusive,drift,atol,where,
+           "Largest change on shortening the relative-time interval"},
+          {"Rectangular frequency spacing",target_spacing && spacing <= *target_spacing ? Status::pass : Status::inconclusive,
+           spacing,target_spacing,{},"2 pi divided by the full lag span, before tapering"}};
+}
+
+// For a stationary diagonal component D=G^>-G^<=2i Im G^R. Use the
+// bounded inverse form D=tanh(omega/2T) G^K for bosons, even at zero.
+inline Report diagnose_fdt(std::span<const double> omega, std::span<const Complex> retarded,
+                           std::span<const Complex> lesser, std::span<const Complex> greater,
+                           double temperature, Statistics statistics = Statistics::fermion, double atol = 1e-8) {
+  detail::require(temperature > 0 && std::isfinite(temperature) && atol >= 0 && std::isfinite(atol),
+                  "Expected positive temperature and a nonnegative tolerance");
+  for (auto values : {retarded,lesser,greater}) detail::check_table(omega,values);
+  auto residual = [&](const char *name, auto evaluate) {
+    double worst = 0., where = omega.front();
+    for (size_t j = 0; j < omega.size(); ++j) {
+      const auto d = Complex(0,2*retarded[j].imag());
+      const auto k = detail::checked(greater[j]+lesser[j]);
+      const double r = detail::checked(std::abs(evaluate(j,d,k))).real();
+      if (r > worst) { worst = r; where = omega[j]; }
+    }
+    return Finding{name,worst <= atol ? Status::pass : Status::fail,worst,0.,where,"Largest absolute residual"};
+  };
+  return {residual("Spectral identity",[&](size_t j, Complex d, Complex) { return greater[j]-lesser[j]-d; }),
+          residual("Real part of Keldysh component",[](size_t, Complex, Complex k) { return k.real(); }),
+          residual("Fluctuation-dissipation relation",[&](size_t j, Complex d, Complex k) {
+            const double t = std::tanh((omega[j]/temperature)*.5);
+            return statistics == Statistics::fermion ? k-t*d : d-t*k;
+          })};
+}
+
 // Check the panels intersecting a specified energy window, including a
 // possible large central interval on a logarithmic grid without zero.
 inline Report diagnose_thermal_mesh(std::span<const double> omega, double sigma, double half_width,

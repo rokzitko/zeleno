@@ -48,7 +48,10 @@ print(z.format_report(z.diagnose_fermion(
 | Does my frequency mesh resolve the thermal kernel? | [Thermal convolution](examples/thermal-mesh/) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
+| Does a transient spectrum depend on the observation window? | [Wigner transform after an interacting quench](examples/wigner/) |
 | Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |
+| How do measurement errors propagate to $Z$ and damping? | [Paired Dyson inversion and fitting](examples/fit-errors/) |
+| How sensitive is a transform to binning or broadening? | [Resolution checks](examples/resolution/) |
 | Are the off-diagonal elements compatible with causality? | [Matrix example](examples/matrix/) |
 | How do I use existing numerical results? | [NRG and TRIQS](docs/exchange.md) |
 

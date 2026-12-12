@@ -27,9 +27,12 @@ c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
 | Thermally broaden a narrow line and an elastic pole | [Adaptive NRG](nrg-adaptive/) | Python |
 | Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
 | Calculate a transient spectrum with negative weight | [Two-site quench](quench/) | C++, Python |
+| Separate time-step errors from finite-window effects | [Wigner transform after a quench](wigner/) | Python |
 | Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | Python |
 | Locate noncausal damping before clipping | [Self-energy estimators](estimator-comparison/) | Python |
-| Propagate correlated errors through a ratio | [Paired bins](jackknife/) | Python |
+| Propagate correlated errors through a ratio | [Paired bins](jackknife/) | C++, Python |
+| Propagate Green's function errors through Dyson inversion and fitting | [Quasiparticle errors](fit-errors/) | Python |
+| Separate binning, interpolation, width and tail sensitivity | [Spectral resolution](resolution/) | Python |
 | Detect a negative damping eigenvalue | [Matrix causality](matrix/) | Python with Eigen |
 | Exchange a nonuniform mesh through HDF5 | [TRIQS archive](triqs/) | Python with TRIQS 4 |
 

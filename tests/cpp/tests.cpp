@@ -5,6 +5,25 @@
 
 using namespace zeleno;
 
+TEST_CASE("Delete a whole correlated bin before forming the nonlinear estimate") {
+  std::vector<std::vector<Complex>> bins{{1e16,2e16},{1.,2.},{2.,4.},{3.,6.}};
+  const auto ratio = [](const auto &m) { return std::vector<Complex>{m[0],m[1]/m[0]}; };
+  auto r = jackknife(ratio,bins);
+  CHECK(r.replicas[0][0] == 2.);
+  CHECK(r.value[1] == 2.);
+  CHECK(r.error[1] == 0.);
+  bins = {{1.,1.},{3.,9.}};
+  r = jackknife(ratio,bins);
+  CHECK(r.value[1] == 2.5);
+  CHECK(r.error[1] == doctest::Approx(1.));
+  bins.back().pop_back();
+  CHECK_THROWS(jackknife(ratio,bins));
+  const auto p = bin_poles(std::vector<Pole>{{.25,1.}},std::vector{0.,1.});
+  REQUIRE(p.size() == 2);
+  CHECK(p.front().weight == .75);
+  CHECK(p.back().weight == .25);
+}
+
 TEST_CASE("A matched inverse-square exterior has a finite value at the join") {
   const Spectrum s({-1.,1.},{1.,1.});
   const std::vector<Complex> c{0.,0.,1.};
@@ -138,6 +157,26 @@ TEST_CASE("Two-time retarded data and analytic quench") {
   CHECK_THROWS(data.transform(2,0));
   CHECK_THROWS(TwoTime({0.,1.},{{1.},{2.}}));
   CHECK(diagnose_quench(q,2.)[1].status == Status::not_applicable);
+}
+
+TEST_CASE("A stationary zero mode has one-sided retarded and two-sided Keldysh windows") {
+  const std::vector<double> t{0.,.25,1.};
+  using Table = std::vector<std::vector<Complex>>;
+  const Keldysh g(t,Table(3,std::vector<Complex>(3,{0,.25})),Table(3,std::vector<Complex>(3,{0,-.75})));
+  CHECK(g.occupation(0) == .25);
+  CHECK(g(Component::retarded,0,1) == 0.);
+  CHECK(g(Component::advanced,0,1) == Complex(0,1));
+  CHECK(diagnose_equal_time(g,1,1e-14,.25).back().status == Status::pass);
+  const auto trace = g.wigner_trace(Component::keldysh,.5);
+  CHECK(trace.max_lag() == 1.);
+  CHECK(trace.transform(0.) == Complex(0,-1));
+  CHECK(std::abs(trace.transform(0.,TimeWindow::hann)-Complex(0,-.5)) < 1e-15);
+  CHECK(g.wigner_trace(Component::retarded,.5).transform(0.) == Complex(0,-1));
+  CHECK(diagnose_window(trace,std::vector{0.},.5,.1)[0].status == Status::inconclusive);
+  CHECK_THROWS(trace.truncated(2.));
+  CHECK_THROWS(g.wigner_trace(Component::lesser,1.));
+  const std::vector<Complex> r{{0,-1},{0,-1}}, l{{0,1},{0,.5}}, h{{0,-1},{0,-1.5}};
+  CHECK(diagnose_fdt(std::vector{0.,std::log(3.)},r,l,h,1.).back().status == Status::pass);
 }
 
 TEST_CASE("Diagnostics distinguish normalization, positivity, and loss of precision") {
