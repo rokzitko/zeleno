@@ -48,7 +48,7 @@ $$
 
 For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](https://doi.org/10.1103/PhysRevB.105.245132). Include the interaction coefficients in $q_i$ exactly once. For example, for $U n_\uparrow n_\downarrow$ one has $q_\uparrow=U n_\downarrow d_\uparrow$ and a spin-up Hartree shift $U\langle n_\downarrow\rangle$.
 
-`improved_self_energy(hartree, g, left, right, irreducible)` returns a scalar complex number. Its last argument is the **full** correlator $C$, before subtraction.
+`improved_self_energy(hartree, g, left, right, composite)` returns a scalar complex number. Its last argument is the **full** correlator $C$, before subtraction. Python also accepts the old keyword `irreducible` for the same input.
 
 `matrix_improved_self_energy(hartree, g, left, right, composite)` solves $GX=F_r$ and subtracts $F_lX$. At a fixed retarded frequency $F_r$ need not equal $F_l$ or $F_l^\dagger$. Keep both correlators. The static and dynamic contributions are summed with compensation, which cannot restore precision already lost in a measured correlator.
 

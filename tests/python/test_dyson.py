@@ -28,6 +28,14 @@ def test_nearly_equal_propagators_preserve_the_represented_difference():
         z.self_energy(0.,1.)
 
 
+def test_composite_is_the_full_correlator():
+    args = dict(hartree=.4, g=-2j, left=1., right=2.)
+    assert z.improved_self_energy(**args, composite=-3j) == .4-4j
+    assert z.improved_self_energy(**args, irreducible=-3j) == .4-4j
+    with pytest.raises(TypeError):
+        z.improved_self_energy(**args, composite=-3j, irreducible=-3j)
+
+
 def test_estimator_comparison_retains_pre_projection_information():
     # Atomic G, F and C with U=2 and equal populations. Perturb one of
     # the two F samples only, leaving the other independently supplied.

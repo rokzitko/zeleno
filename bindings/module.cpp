@@ -183,7 +183,8 @@ NB_MODULE(_core, m) {
     .def_ro("value",&DysonResult::value).def_ro("cancellation",&DysonResult::cancellation);
   m.def("dyson",&dyson,"g0"_a,"sigma"_a);
   m.def("self_energy",&self_energy,"g0"_a,"g"_a);
-  m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"irreducible"_a);
+  m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"composite"_a);
+  m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,nb::kw_only(),"irreducible"_a);
   nb::class_<SelfEnergyScan>(m,"SelfEnergyScan")
     .def_ro("raw",&SelfEnergyScan::raw).def_ro("corrected",&SelfEnergyScan::corrected)
     .def_ro("violations",&SelfEnergyScan::violations).def_ro("clipped",&SelfEnergyScan::clipped)

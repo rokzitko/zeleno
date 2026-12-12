@@ -47,10 +47,10 @@ inline DysonResult self_energy(Complex g0, Complex g) {
   return {detail::checked(value),detail::cancellation(a,b,value)};
 }
 
-inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex irreducible) {
+inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex composite) {
   detail::Sum sum;
   sum += hartree;
-  sum += irreducible;
+  sum += composite;
   sum += -left*detail::inverse(g)*right;
   return sum.value();
 }
