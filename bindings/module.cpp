@@ -12,7 +12,6 @@
 namespace nb = nanobind;
 using namespace nb::literals;
 using namespace zeleno;
-using Grid = std::vector<double>;
 using Data = std::vector<Complex>;
 
 void bind_nrg(nb::module_ &);
@@ -67,6 +66,13 @@ NB_MODULE(_core, m) {
   nb::class_<Spectrum>(m,"Spectrum")
     .def(nb::init<Grid,Data,std::vector<Pole>,Interpolation>(),"energy"_a=Grid{},"density"_a=Data{},
          "poles"_a=std::vector<Pole>{},"interpolation"_a=Interpolation::linear)
+    .def_static("from_poles",&Spectrum::from_poles,"poles"_a)
+    .def_static("from_density",[](const Grid &x, const Data &y, Interpolation method) {
+      return Spectrum::from_density(x,y,method);
+    },"energy"_a,"density"_a,"interpolation"_a=Interpolation::linear)
+    .def_static("from_imaginary_part",[](const Grid &x, const Grid &y, Interpolation method) {
+      return Spectrum::from_imaginary_part(x,y,method);
+    },"energy"_a,"imaginary"_a,"interpolation"_a=Interpolation::linear)
     .def_prop_ro("grid",&Spectrum::grid).def_prop_ro("density",&Spectrum::density)
     .def_prop_ro("poles",&Spectrum::poles)
     .def_prop_ro("interpolation",&Spectrum::interpolation)

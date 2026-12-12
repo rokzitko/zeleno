@@ -22,6 +22,8 @@ Multiplying a fermionic line at $E=K_n-K_m$ by $f(E,T)$ replaces $p_m+p_n$ by $p
 
 ## Poles, continua and moments
 
+For a single representation use `Spectrum.from_poles(poles)` or `Spectrum.from_density(energy, density, interpolation=Interpolation.linear)`. For a diagonal retarded function, `Spectrum.from_imaginary_part(energy, imaginary, interpolation=Interpolation.linear)` converts the signed imaginary part to $A=-\mathrm{Im}\thinspace G^R/\pi$. This presumes a real spectral measure; it does not recover complex off-diagonal weights, an unmeasured pole or a static constant. In C++ use `Spectrum::from_density` and so on. Real and complex density vectors are accepted by `Spectrum` and `hilbert`. Real-only table inputs, including `suppression` and `spectral_distance`, reject nonzero imaginary components.
+
 For a retarded one-particle Green function use the Fourier convention $e^{+i\omega t}$ and approach the real axis from above. In `s = Spectrum(energy, density, poles)`, the first two arguments specify the regular part $A_c$. Each `Pole(e,w)` represents a discrete transition with energy $e$ and integrated weight $w$. Either contribution may be empty. The result `s(z)` is
 
 $$

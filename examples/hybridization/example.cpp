@@ -6,7 +6,7 @@
 int main() {
   std::vector<zeleno::Pole> poles;
   for (const auto &[e,p] : zeleno::read_table<double,double>("input.dat")) poles.push_back({e,p});
-  const zeleno::Spectrum dos({}, {}, poles);
+  const zeleno::Spectrum dos = zeleno::Spectrum::from_poles(poles);
   const std::vector<double> omega{1.,10.,1e12};
   std::vector<zeleno::DysonResult> direct;
   for (double w : omega) {

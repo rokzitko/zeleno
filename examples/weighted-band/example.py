@@ -2,7 +2,7 @@ import numpy as np
 from zeleno import Interpolation, Spectrum
 
 e, a = np.loadtxt("input.dat").T
-s = Spectrum(e, a, interpolation=Interpolation.steffen)
+s = Spectrum.from_density(e, a, interpolation=Interpolation.steffen)
 z = 1e14
 tail = s.tail(5j, 8)
 print(s.moment(0).real, s.moment(2).real, (z*z*s.weighted(z, 1)).real)

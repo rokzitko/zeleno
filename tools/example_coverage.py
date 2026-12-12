@@ -57,7 +57,7 @@ def cpp_operations():
             if kind == "class":
                 body = body.partition("public:")[2]
             body = body.partition("\nprivate:")[0]
-            for name in re.findall(r"^  (?:const )?[\w:<>]+ &?(\w+)\(", body, re.M):
+            for name in re.findall(r"^  (?:static )?(?:const )?[\w:<>]+ &?(\w+)\(", body, re.M):
                 if name == cls or isinstance(getattr(getattr(z, cls, None), name, None), property):
                     continue
                 methods.add(cls+"."+("__call__" if name == "operator" else name))
@@ -68,6 +68,8 @@ def native_calls(source):
     """Index explicit calls on named, typed objects; no C++ type inference."""
     text = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', "", source.read_text(), flags=re.S)
     calls = set(re.findall(r"\bzeleno::(\w+)(?:<[\w, ]+>)?\s*\(", text)) & cpp
+    calls.update(f"{cls}.{m}" for cls,m in re.findall(r"\bzeleno::(\w+)::(\w+)\(", text)
+                 if f"{cls}.{m}" in cpp_methods)
     for decl in re.finditer(r"\bzeleno::(\w+)\s+&?(\w+)\b", text):
         cls, variable = decl.groups()
         # Skip the declaration itself so Type x(...) is not a call to x().

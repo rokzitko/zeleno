@@ -135,9 +135,12 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `Quench.time_average` | [quench](quench/) | [quench](quench/) |
 | `RelativeTime.transform` | [wigner](wigner/) | [memory](memory/), [wigner](wigner/) |
 | `RelativeTime.truncated` | [wigner](wigner/) | [wigner](wigner/) |
-| `Spectrum()` | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
+| `Spectrum()` | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [kramers-kronig](kramers-kronig/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
 | `Spectrum.boson_time` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
 | `Spectrum.continuum` | [mixed-spectrum](mixed-spectrum/) | [mixed-spectrum](mixed-spectrum/) |
+| `Spectrum.from_density` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `Spectrum.from_imaginary_part` | [kramers-kronig](kramers-kronig/) | [kramers-kronig](kramers-kronig/) |
+| `Spectrum.from_poles` | [hybridization](hybridization/) | [hybridization](hybridization/) |
 | `Spectrum.imaginary_time` | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
 | `Spectrum.moment` | [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [quench](quench/), [weighted-band](weighted-band/) | [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [quench](quench/), [weighted-band](weighted-band/) |
 | `Spectrum.moment_about` | [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |

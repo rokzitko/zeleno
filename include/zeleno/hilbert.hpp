@@ -101,6 +101,11 @@ inline Complex hilbert(std::span<const double> x, std::span<const Complex> densi
   return detail::transform(x,density,detail::slopes(x,density,interpolation),z,order);
 }
 
+inline Complex hilbert(std::span<const double> x, std::span<const double> density, Complex z,
+                       Interpolation interpolation = Interpolation::linear, unsigned order = 0) {
+  return hilbert(x,std::vector<Complex>(density.begin(),density.end()),z,interpolation,order);
+}
+
 enum class KKEndpoint { physical, subtracted };
 
 // Input: signed imaginary part, not -Im G/pi. Output: Re G on a separate mesh.

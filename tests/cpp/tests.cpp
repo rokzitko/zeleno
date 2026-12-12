@@ -5,6 +5,21 @@
 
 using namespace zeleno;
 
+TEST_CASE("Real densities compose with diagnostics and grid transforms") {
+  const std::vector<double> e{-1.,0.,1.}, a{0.,1.,0.};
+  const Spectrum s(e,a);
+  CHECK(s(0.) == hilbert(e,a,0.));
+  CHECK(s(e)[1] == Complex(0.,-pi));
+  CHECK(spectral_distance(e,s.density(),s.density()) == 0.);
+  CHECK_FALSE(suppression(e,s.density(),.1).suppressed);
+  CHECK_THROWS(suppression(e,std::vector<Complex>{0.,Complex(1.,.1),0.},.1));
+  const auto iw = matsubara_grid(4,8.);
+  const auto g = s(iw);
+  const auto r = self_energy(g,g);
+  CHECK(r.value == std::vector<Complex>(4));
+  CHECK(diagnose_cancellation(e,self_energy(s(e),s(e)),1e6)[0].status == Status::inconclusive);
+}
+
 TEST_CASE("One-sided contour jumps are counted once on each integration panel") {
   const std::vector<double> t{0.,.5,1.};
   const TimeTable l(3,std::vector<Complex>(3,Complex(0.,.5)));

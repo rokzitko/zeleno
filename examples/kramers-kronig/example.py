@@ -1,5 +1,8 @@
 import numpy as np
-from zeleno import kramers_kronig
+from zeleno import Spectrum, kramers_kronig
 
 energy, imaginary = np.loadtxt("input.dat").T
-print(kramers_kronig(energy, imaginary, [0.0])[0])
+re = kramers_kronig(energy, imaginary, [0.0])[0]
+s = Spectrum.from_imaginary_part(energy, imaginary)
+np.testing.assert_allclose(s(0.).real, re, atol=1e-14)
+print(re)

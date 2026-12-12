@@ -6,6 +6,7 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/eigen/dense.h>
 #include <zeleno/matrix_reconstruction.hpp>
+#include "arrays.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -16,8 +17,8 @@ void bind_matrix(nb::module_ &m) {
     .def(nb::init<double,Matrix>(),"energy"_a,"weight"_a)
     .def_ro("energy",&MatrixPole::energy).def_ro("weight",&MatrixPole::weight);
   nb::class_<MatrixSpectrum>(m,"MatrixSpectrum")
-    .def(nb::init<std::vector<double>,std::vector<Matrix>,std::vector<MatrixPole>>(),
-         "energy"_a=std::vector<double>{},"density"_a=std::vector<Matrix>{},"poles"_a=std::vector<MatrixPole>{})
+    .def(nb::init<Grid,std::vector<Matrix>,std::vector<MatrixPole>>(),
+         "energy"_a=Grid{},"density"_a=std::vector<Matrix>{},"poles"_a=std::vector<MatrixPole>{})
     .def_prop_ro("dimension",&MatrixSpectrum::dimension)
     .def_prop_ro("grid",&MatrixSpectrum::grid)
     .def_prop_ro("density",[](const MatrixSpectrum &s) { return s.density(); })
@@ -47,9 +48,9 @@ void bind_matrix(nb::module_ &m) {
     .def_ro("chi_square",&Repair::chi_square).def_ro("max_pull",&Repair::max_pull)
     .def_ro("moment_errors",&Repair::moment_errors);
   m.def("reconstruct_matrix_spectrum",[](const MatrixSpectrum &s, const std::vector<Matrix> &mom,
-      const std::vector<double> &errors, bool nambu, double tol, size_t limit) {
+      const Grid &errors, bool nambu, double tol, size_t limit) {
     return reconstruct_matrix_spectrum(s,mom,errors,nambu,tol,limit);
-  },"spectrum"_a,"moments"_a,"errors"_a=std::vector<double>{},"nambu"_a=false,"atol"_a=1e-11,"limit"_a=10000,
+  },"spectrum"_a,"moments"_a,"errors"_a=Grid{},"nambu"_a=false,"atol"_a=1e-11,"limit"_a=10000,
     nb::call_guard<nb::gil_scoped_release>());
   nb::class_<CompletedTransform<Matrix>>(m,"MatrixCompletedTransform")
     .def_ro("value",&CompletedTransform<Matrix>::value).def_ro("exterior",&CompletedTransform<Matrix>::exterior);
@@ -83,11 +84,11 @@ void bind_matrix(nb::module_ &m) {
   m.def("matrix_improved_self_energy",&matrix_improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"composite"_a);
   m.def("matrix_hybridization",&matrix_hybridization,"zeta"_a,"g"_a);
   m.def("matrix_lattice_hybridization",&matrix_lattice_hybridization,"g"_a,"left"_a,"right"_a,"second"_a);
-  m.def("diagnose_conditioning",[](const std::vector<double> &w, const std::vector<MatrixDysonResult> &r,
+  m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixDysonResult> &r,
                                   double condition, double residual) {
     return diagnose_conditioning(w,r,condition,residual);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a);
-  m.def("diagnose_conditioning",[](const std::vector<double> &w, const std::vector<MatrixEstimate> &r,
+  m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixEstimate> &r,
                                   double condition, double residual, double cancellation) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a);

@@ -8,6 +8,25 @@
 
 namespace nb = nanobind;
 
+// NumPy scalars can convert to double by dropping the imaginary part with
+// a warning. Inspect both components first, also for Python lists of complex.
+struct Grid : std::vector<double> {};
+namespace nanobind::detail {
+template<> struct type_caster<Grid> : list_caster<Grid,double> {
+  bool from_python(handle src, uint32_t flags, cleanup_list *cleanup) noexcept {
+    make_caster<std::vector<std::complex<double>>> samples;
+    if (!samples.from_python(src,flags,cleanup)) return false;
+    value.clear();
+    value.reserve(samples.value.size());
+    for (auto v : samples.value) {
+      if (v.imag() != 0.) return false;
+      value.push_back(v.real());
+    }
+    return true;
+  }
+};
+} // namespace nanobind::detail
+
 // Transfer new numerical results to NumPy without a list of boxed scalars.
 template<class T>
 auto array_result(std::vector<T> data) {

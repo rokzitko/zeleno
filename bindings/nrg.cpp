@@ -9,7 +9,6 @@
 namespace nb = nanobind;
 using namespace nb::literals;
 using namespace zeleno;
-using Grid = std::vector<double>;
 using Data = std::vector<Complex>;
 using Runs = std::vector<AdaptiveRun>;
 

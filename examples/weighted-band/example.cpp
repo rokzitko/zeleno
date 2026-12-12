@@ -5,12 +5,12 @@
 
 int main() {
   std::vector<double> energy;
-  std::vector<zeleno::Complex> density;
+  std::vector<double> density;
   for (const auto &[e,a] : zeleno::read_table<double,double>("input.dat")) {
     energy.push_back(e);
     density.push_back(a);
   }
-  zeleno::Spectrum s(energy, density, {}, zeleno::Interpolation::steffen);
+  zeleno::Spectrum s = zeleno::Spectrum::from_density(energy,density,zeleno::Interpolation::steffen);
   const double z = 1e14;
   const auto tail = s.tail({0.,5.}, 8);
   std::cout << std::setprecision(16) << s.moment(0).real() << ' ' << s.moment(2).real()

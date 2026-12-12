@@ -200,4 +200,24 @@ inline Suppression suppression(std::span<const double> x, std::span<const double
   return result;
 }
 
+namespace detail {
+inline std::vector<double> real_density(std::span<const Complex> density) {
+  std::vector<double> y;
+  y.reserve(density.size());
+  for (auto a : density) {
+    require(a.imag() == 0., "Expected a real density");
+    y.push_back(a.real());
+  }
+  return y;
+}
+} // namespace detail
+
+inline Suppression suppression(std::span<const double> x, std::span<const Complex> a, double cutoff) {
+  return suppression(x,detail::real_density(a),cutoff);
+}
+
+inline double spectral_distance(std::span<const double> x, std::span<const Complex> a, std::span<const Complex> b) {
+  return spectral_distance(x,detail::real_density(a),detail::real_density(b));
+}
+
 } // namespace zeleno

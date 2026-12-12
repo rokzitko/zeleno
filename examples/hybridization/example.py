@@ -1,7 +1,7 @@
 import numpy as np
 import zeleno as z
 
-dos = z.Spectrum(poles=[z.Pole(e, p) for e, p in np.loadtxt("input.dat")])
+dos = z.Spectrum.from_poles([z.Pole(e, p) for e, p in np.loadtxt("input.dat")])
 omega = [1., 10., 1e12]
 direct = []
 for w in omega:

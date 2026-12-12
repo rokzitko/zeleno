@@ -2,6 +2,7 @@
 #pragma once
 
 #include "hilbert.hpp"
+#include <concepts>
 #include <numeric>
 #include <utility>
 
@@ -117,6 +118,29 @@ public:
     for (const auto &p : poles_)
       detail::require(std::isfinite(p.energy) && detail::finite(p.weight), "Nonfinite pole");
   }
+  // Constrain the real overload so brace-initialized densities and {} still
+  // select the original complex constructor without ambiguity.
+  template<std::same_as<double> T>
+  Spectrum(std::vector<double> x, const std::vector<T> &density, std::vector<Pole> poles = {},
+           Interpolation interpolation = Interpolation::linear)
+      : Spectrum(std::move(x),std::vector<Complex>(density.begin(),density.end()),std::move(poles),interpolation) {}
+
+  static Spectrum from_poles(std::vector<Pole> poles) { return Spectrum({}, {}, std::move(poles)); }
+  static Spectrum from_density(std::vector<double> energy, std::vector<Complex> density,
+                               Interpolation interpolation = Interpolation::linear) {
+    return Spectrum(std::move(energy),std::move(density),{},interpolation);
+  }
+  template<std::same_as<double> T>
+  static Spectrum from_density(std::vector<double> energy, const std::vector<T> &density,
+                               Interpolation interpolation = Interpolation::linear) {
+    return Spectrum(std::move(energy),density,{},interpolation);
+  }
+  static Spectrum from_imaginary_part(std::vector<double> energy, std::vector<double> imaginary,
+                                      Interpolation interpolation = Interpolation::linear) {
+    for (auto &v : imaginary) v /= -pi;
+    return Spectrum(std::move(energy),imaginary,{},interpolation);
+  }
+
   const auto &grid() const { return x_; }
   const auto &density() const { return density_; }
   const auto &poles() const { return poles_; }
