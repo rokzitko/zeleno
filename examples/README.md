@@ -31,6 +31,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Predict a resonance width and occupation | [Resonant level](resonant-level/) | C++, Python |
 | Compute both retarded components from a density | [Retarded propagator](retarded/) | C++, Python |
 | Quantify missing tails on an entire KK grid | [Finite-window dispersion](kk-grid/) | C++, Python |
+| Sample an asymmetric band at imaginary frequencies | [Density to Matsubara](density-iw/) | C++, Python |
 
 ## Further calculations
 

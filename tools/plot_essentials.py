@@ -14,6 +14,7 @@ curves = {
     "resonant-level": (r"$\omega$", "Inverse energy", {1:"A", 2:"Re G", 3:"Im G"}),
     "retarded": (r"$\omega$", "Inverse energy", {1:"A", 2:r"Re $G^R$", 3:r"Im $G^R$"}),
     "kk-grid": (r"$\omega$", "Re G minus exact", {3:"Cut at 1", 4:"Cut at 4"}),
+    "density-iw": (r"$\omega_n$", "Inverse energy", {1:"Re G", 2:"Im G"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
