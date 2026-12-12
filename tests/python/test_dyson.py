@@ -10,6 +10,61 @@ import zeleno as z
 matrix = pytest.mark.skipif(not hasattr(z, "matrix_dyson"), reason="requires Eigen")
 
 
+def test_estimator_comparison_retains_pre_projection_information():
+    # Atomic G, F and C with U=2 and equal populations. Perturb one of
+    # the two F samples only, leaving the other independently supplied.
+    w = np.array([-1.,0.,1.])
+    q = w+.1j
+    g = q/(q*q-1)
+    f = 1/(q-1)
+    a = z.compare_self_energy(w,1.,g,f,f,2*f)
+    np.testing.assert_allclose(a.ratio.raw,1+1/q,rtol=3e-15)
+    assert a.max_difference < 4e-15 and not a.symmetric.violations
+    left = f.copy()
+    left[1] = (.2+.1j)*g[1]
+    r = z.compare_self_energy(w,1.,g,left,f,2*f,floor=.2)
+    assert r.frequency == 0 and r.ratio.frequency == 0
+    assert r.ratio.violations == 1 and r.ratio.clipped == 3
+    assert r.ratio.minimum_damping == pytest.approx(-.1)
+    assert r.ratio.corrected[1] == pytest.approx(.2-.2j)
+    np.testing.assert_allclose(r.symmetric.raw,1+2*f-left*f/g,atol=2e-15)
+    raw = np.array([.5-.2j,1+.2j,1-.1j])
+    scan = z.scan_self_energy(w,raw,.15)
+    np.testing.assert_array_equal(raw,scan.raw)
+    assert scan.clipped == 2 and scan.violations == 1
+    for bad in ([0.,np.nan,1.],[0.,1.]):
+        with pytest.raises(ValueError):
+            z.compare_self_energy(w,1.,g,f,f,bad)
+    with pytest.raises(ValueError):
+        z.scan_self_energy(w,raw,-.1)
+
+
+def test_spectral_estimator_reconstructs_dispersion_after_clipping():
+    w = np.array([-4.,-1.,-.25,0.,.25,1.,4.])
+    g = np.full(len(w),-1j)
+    f = np.full(len(w),1-.5j)
+    c = np.full(len(w),-.125j)
+    edge = z.KKEndpoint.subtracted
+    pure = z.spectral_self_energy(w,2.,g,f,c,endpoint=edge)
+    np.testing.assert_allclose(np.imag(pure.raw),.125)
+    np.testing.assert_array_equal(pure.corrected,[2.]*len(w))
+    # The crossover weight is 1/2 at the geometric midpoint.
+    r = z.spectral_self_energy(w,2.,g,f,c,crossover=(.25,4.),floor=.01,endpoint=edge)
+    im = np.array([-.875,-.375,.125,.125,.125,-.375,-.875])
+    assert r.violations == r.clipped == 3
+    np.testing.assert_allclose(np.imag(r.raw),im,atol=1e-15)
+    expected = np.minimum(im,-.01)
+    np.testing.assert_allclose(np.imag(r.corrected),expected,atol=1e-15)
+    np.testing.assert_allclose(np.real(r.corrected),z.kramers_kronig(w,expected,w,2.,endpoint=edge))
+    with pytest.raises(ValueError,match="edge"):
+        z.spectral_self_energy(w,2.,g,f,c)
+    g[0] = 1.
+    with pytest.raises(ValueError,match="imaginary"):
+        z.spectral_self_energy(w,2.,g,f,c,endpoint=edge)
+    # On a pure symmetric branch no division by Im G is needed.
+    assert np.isfinite(z.spectral_self_energy(w,2.,g,f,c,crossover=(.1,.2),endpoint=edge).raw[0])
+
+
 def test_two_level_bath_and_cancellation():
     # Equal masses at m +/- t are the bonding and antibonding states
     # of a dimer. Eliminating the second site gives Delta=t^2/(z-m).

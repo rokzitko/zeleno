@@ -26,6 +26,12 @@ Use `diagnose_conditioning(omega, results, min_rcond, max_residual)` for matrix 
 
 A small residual alone does not establish accuracy. For example, subtracting two nearly equal scalar multiples of the identity can lose a bath signal even when the solve has condition number one.
 
+### Damping before and after clipping
+
+`scan_self_energy(omega, sigma, floor=0)` takes scalar retarded samples on an increasing real mesh. The `SelfEnergyScan` records `minimum_damping` and its `frequency` for the supplied $\Gamma=-\mathrm{Im}\thinspace\Sigma^R$. `violations` counts strictly negative damping, while `clipped` counts samples with $\Gamma$ below the nonnegative `floor`. A positive floor can change perfectly causal data.
+
+The `raw` samples are preserved. In `corrected` the damping is $\max(\Gamma,\mathrm{floor})$; the real part is unchanged. The two scans from `compare_self_energy` use this same pointwise prescription. Inspect the signs before correction: a plot after clipping can conceal a systematic bias in the estimator. Use `spectral_self_energy` for a dispersion reconstruction from the spectral estimate.
+
 ## Matrix causality and Nambu convention
 
 `damping(f)` returns the Hermitian matrix $\Gamma=-(F-F^\dagger)/(2i)$. For a retarded equilibrium fermionic propagator in an orthonormal basis, $\Gamma/\pi$ is the spectral matrix. A negative eigenvalue means a negative spectral weight for some linear combination of orbitals. Looking only at diagonal elements can miss this. An off-diagonal entry need not be positive.
@@ -33,6 +39,7 @@ A small residual alone does not establish accuracy. For example, subtracting two
 `project_damping(f, floor=0)` returns a **new** matrix, `minimum_eigenvalue` before correction, and `correction_norm`. It holds the Hermitian part fixed and raises eigenvalues below `floor` to that value. This minimizes the Frobenius norm of the change under this pointwise bound. The input is preserved. A positive floor introduces damping. In either case verify dispersion relations and spectral moments again; an independent projection at each frequency does not enforce analyticity.
 
 `nambu_rotate(f, phase)` assumes an even dimension $2N$, particles first, holes second. It applies $UFU^\dagger$ with $U=\mathrm{diag}(1_N,e^{i\phi}1_N)$. The particle-hole block acquires $e^{-i\phi}$. This is a basis change. Specify your spinor and permutation before comparing anomalous entries between solvers.
+For example, Struktura's `nambu_self_energy` converts an input phase $\phi$ **to** its canonical basis. For particle-then-hole input that conversion corresponds to `nambu_rotate(f, -phase)`.
 
 ## Extracting moments
 
@@ -56,7 +63,27 @@ $$
 
 The returned `z` is $Z=1/(1-b)$, `damping` is $c$, and `rms_residual` refers to the complex fit. The quasiparticle half-width in the linearized propagator is $Zc$, not $c$. The ansatz assumes a regular low-energy expansion with negligible odd damping term; avoid it at a self-energy pole. At least three samples spanning zero are required. On an irregular mesh dense regions have greater weight.
 
+For `fit=SlopeFit.cubic` include independent quadratic and cubic terms in the **real** part. The damping model is unchanged. The numerical fit subtracts a common ordinate and uses QR factorization in $\omega/h$. A cubic requires at least four distinct samples spanning zero. A numerically singular fit raises an exception. Neither fit rejects outliers. The default is `SlopeFit.linear`.
+
+`low_energy_secant(omega, sigma)` instead uses the nearest strictly negative and positive frequencies (`lower`, `upper`) for the slope. Its `damping` is the sample at zero, or a linear interpolation to zero if absent. For $\Gamma=c+d\omega^2$ the latter gives $c-d\omega_-\omega_+$, not $c$. These estimates at the supplied temperature need not equal the zero-temperature limits.
+
 `diagnose_low_energy(omega, sigma, inner, outer, z_tolerance, resolution)` compares two windows with distinct point counts. The first result is the inner fit and the reference is the outer fit. A change in $Z$ larger than `z_tolerance` is inconclusive. The damping is unresolved when its magnitude does not exceed the larger of the supplied energy resolution and the window drift. This checks stability, not the existence of a Fermi liquid.
+
+For a sequence of candidate windows use `scan_low_energy(omega, sigma, half_widths, z_tolerance)`. Give at least three strictly increasing half-widths, each selecting more samples than the previous one. The result retains all `fits`. Among consecutive triples whose maximum and minimum $Z$ differ by at most `z_tolerance`, `selected` is the fit with the largest half-width. It is absent if none qualify. Restrict the candidate widths to the physical low-energy regime: broad windows can form a second plateau. Both window diagnostics accept the optional final argument `fit`.
+
+```python
+import numpy as np
+import zeleno as z
+
+w = np.arange(-8, 9)/32
+s = .3 - 3*w + 4*w**3 - 1j*(.01+w*w)
+for model in (z.SlopeFit.linear, z.SlopeFit.cubic):
+    scan = z.scan_low_energy(w, s, [.0625, .125, .25], .001, model)
+    print([fit.z for fit in scan.fits])
+    print(scan.selected.z if scan.selected else "no stable window")
+```
+
+Here only the cubic fits recover the common slope $-3$ and hence $Z=1/4$.
 
 `suppression(energy, density, cutoff)` finds the connected region about zero where the linear interpolant is at most the cutoff. Inspect `suppressed` and the optional `left` and `right` crossings. A missing edge means the threshold was not crossed within the supplied interval. Repeat for decreasing thresholds and broadening widths before distinguishing a gap from a pseudogap.
 

@@ -81,6 +81,19 @@ The final Gaussian width is its standard deviation. The primary Gaussian has sta
 
 **Fixed-width data.** `nrg_convolve(omega, density, sigma, kernel)` reproduces the discrete final pass on a strictly increasing mesh of at least three points. For interior outputs with $|\omega|<100\sigma$, sum over interior source points $E_j$ with cell widths $(E_{j+1}-E_{j-1})/2$. All other outputs retain their input values. There is no renormalization. Resolve both the line and the kernel on the mesh. If applying both passes, use Gaussian first, then Fermi derivative.
 
+**FDM matrix workflow.** `thermal_convolve(omega, density, sigma)` integrates the linear interpolant against $C_{\mathrm F}$ at every knot, including both endpoints. Outside the table it continues the nearest endpoint value. Apply it to each spectral matrix element before Kramers–Kronig reconstruction. The input may be complex. The same positive weights act on every component. A constant density is preserved even if the kernel is narrower than one panel.
+
+For a panel on either side of the output, let $a$ and $b$ be the nearer and farther distances in units of $\sigma$. With $f(u)=1/(1+e^u)$ the respective nodal weights are
+
+$$
+f(a)-\bar f,\qquad \bar f-f(b),\qquad
+\bar f=\frac{\log(1+e^{-a})-\log(1+e^{-b})}{b-a}.
+$$
+
+These follow by integration by parts. For $b-a<1/16$ Zeleno instead uses four-point Gauss–Legendre quadrature to avoid subtracting nearly equal occupations. Integrating a represented line accurately does not resolve structure missing between the knots.
+
+`diagnose_thermal_mesh(omega, sigma, half_width, max_step_ratio=1)` reports the largest panel width divided by $\sigma$ among panels overlapping the interior of the specified symmetric window. The mesh must cover the window. The reported frequency is the midpoint of the widest panel. A ratio above the limit is inconclusive. This is a mesh check, not an integration error bound.
+
 **Adaptive data.** `adaptive_convolve(runs, omega, alpha, sigma, kernel, refinement=1)` starts from the original runs and returns the final density, including $W_0 C(\omega)$ once. It samples the log pass on a separate mesh with logarithmic step $\min(\log 1.01,\min_i b_i/4)$ divided by the positive integer `refinement`. The mesh extends to $\max|\omega|+(c+1)\sigma$ with $c=8$ for the Gaussian and $38$ for the Fermi derivative. Each interpolated linear segment within $|v|\le c\sigma$ is integrated by four-point Gauss–Legendre quadrature on pieces no wider than $\sigma$. Grids requiring more than four million points per half-axis are rejected.
 
 Use `refinement=2` and compare at fixed output frequencies to estimate the effect of this internal discretization. Refining only the output grid can leave a convolution error unchanged.

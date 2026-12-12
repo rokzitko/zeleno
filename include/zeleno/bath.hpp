@@ -184,4 +184,75 @@ inline std::vector<Pole> bath_poles(const Spectrum &spectrum, double normalizati
   return result;
 }
 
+enum class PoleStatus { resolved, cancelled, unresolved, inconsistent };
+
+template<class P, class Weight>
+struct PoleSeparation {
+  P inverse;
+  std::optional<P> self_energy;
+  Weight difference;
+  PoleStatus status;
+  std::optional<P> bath;
+};
+using BathSeparation = PoleSeparation<Pole,double>;
+
+namespace detail {
+// Match in the physical frequency variable, never in the DOS argument.
+// Each list contains one total residue per energy. Reject ambiguous matches
+// in either direction rather than assigning a nearby level by proximity.
+template<class P>
+std::vector<const P *> match_poles(std::span<const P> inverse, std::span<const P> sigma,
+                                   double tolerance, double resolution) {
+  require(tolerance >= 0 && std::isfinite(tolerance) && resolution >= 0 && std::isfinite(resolution),
+          "Invalid energy tolerance or residue resolution");
+  std::vector<const P *> matches(inverse.size());
+  for (size_t i = 0; i < inverse.size(); ++i)
+    require(std::isfinite(inverse[i].energy) && (!i || inverse[i-1].energy < inverse[i].energy),
+            "Inverse poles must have strictly increasing finite energies");
+  for (const auto &p : sigma) {
+    require(std::isfinite(p.energy), "Nonfinite self-energy pole");
+    const auto it = std::lower_bound(inverse.begin(),inverse.end(),p.energy,
+      [=](const P &q, double e) { return e-q.energy > tolerance; });
+    require(it != inverse.end() && std::abs(it->energy-p.energy) <= tolerance, "Unmatched self-energy pole");
+    auto &match = matches[it-inverse.begin()];
+    require(!match && (it+1 == inverse.end() || (it+1)->energy-p.energy > tolerance),
+            "Ambiguous pole match");
+    match = &p;
+  }
+  return matches;
+}
+
+inline PoleStatus classify_residue(std::span<const double> eigenvalues, double roundoff, double resolution) {
+  auto status = PoleStatus::cancelled;
+  for (double w : eigenvalues) {
+    if (std::abs(w) <= roundoff) continue;
+    if (std::abs(w) <= resolution) status = PoleStatus::unresolved;
+    else if (w < 0) return PoleStatus::inconsistent;
+    else if (status == PoleStatus::cancelled) status = PoleStatus::resolved;
+  }
+  return status;
+}
+} // namespace detail
+
+inline std::vector<BathSeparation> separate_bath_poles(std::span<const Pole> inverse,
+    std::span<const Pole> self_energy, double energy_tolerance = 0, double resolution = 0) {
+  const auto matches = detail::match_poles(inverse,self_energy,energy_tolerance,resolution);
+  const auto weight = [](const Pole &p) {
+    detail::require(detail::finite(p.weight) && p.weight.imag() == 0 && p.weight.real() > 0,
+                    "Expected a positive real residue");
+    return p.weight.real();
+  };
+  std::vector<BathSeparation> result;
+  for (size_t i = 0; i < inverse.size(); ++i) {
+    const double a = weight(inverse[i]), b = matches[i] ? weight(*matches[i]) : 0.;
+    const double tol = 64*std::numeric_limits<double>::epsilon()*std::max(a,b);
+    const double w = a-b;
+    const auto status = detail::classify_residue({&w,1},tol,resolution);
+    auto &row = result.emplace_back(BathSeparation{inverse[i],{},w,status,{}});
+    if (matches[i]) row.self_energy = *matches[i];
+    if (status == PoleStatus::resolved) row.bath = Pole{inverse[i].energy,w};
+  }
+  return result;
+}
+
 } // namespace zeleno

@@ -4,6 +4,17 @@
 
 using namespace zeleno;
 
+TEST_CASE("Only one orbital retains a bath pole at a degenerate zero") {
+  const Matrix unit = Matrix::Identity(2,2);
+  Matrix s = unit;
+  s(0,0) = 0.;
+  const auto rows = separate_matrix_bath_poles(std::vector<MatrixPole>{{0.,unit}},
+                                               std::vector<MatrixPole>{{0.,s}});
+  REQUIRE(rows.size() == 1);
+  REQUIRE(rows[0].bath.has_value());
+  CHECK((rows[0].bath->weight+s-unit).norm() < 1e-15);
+}
+
 TEST_CASE("Two ordered eigenvalues can cross in one gap without a determinant sign change") {
   const Matrix unit = Matrix::Identity(2,2);
   Matrix a(2,2);

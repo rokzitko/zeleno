@@ -1,6 +1,6 @@
 # Dyson equations and hybridization
 
-Use one orthonormal basis for all propagators and correlators. At each frequency the scalar routines take complex numbers; the Eigen routines take square matrices of the same size. No routine clips a damping rate or changes the input data.
+Use one orthonormal basis for all propagators and correlators. At each frequency the scalar routines take complex numbers; the Eigen routines take square matrices of the same size. Pointwise estimators return the original result. Mesh diagnostics can also provide a separate copy with a damping floor.
 
 ## Extracting the self-energy
 
@@ -38,6 +38,33 @@ For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](ht
 `improved_self_energy(hartree, g, left, right, irreducible)` returns a scalar complex number. Its last argument is the **full** correlator $C$, before subtraction.
 
 `matrix_improved_self_energy(hartree, g, left, right, composite)` solves $GX=F_r$ and subtracts $F_lX$. At a fixed retarded frequency $F_r$ need not equal $F_l$ or $F_l^\dagger$. Keep both correlators. The static and dynamic contributions are summed with compensation, which cannot restore precision already lost in a measured correlator.
+
+### Comparing estimators on the same grid
+
+For scalar retarded data, `compare_self_energy(omega, hartree, g, left, right, composite, floor=0)` evaluates $F_l/G$ and the symmetric estimator on a common increasing grid. Supply a real Hartree term and complex correlators, including the full $C$. The returned `ratio` and `symmetric` scans retain both `raw` and `corrected` samples. `max_difference` is the maximum absolute difference **before** clipping; `frequency` locates it. A zero of $G$ is an error. For exact data satisfying the equations of motion these estimates agree. Broadening and taking a ratio need not commute.
+
+### Reconstructing from the spectral matrix
+
+For reciprocal scalar correlators $F_l=F_r=F$ the spectral matrix of $d,q$ is real symmetric. Its Schur complement gives a different estimate of the signed imaginary part:
+
+$$
+S_{\mathrm{sp}}=\mathrm{Im}\thinspace C-
+\frac{(\mathrm{Im}\thinspace F)^2}{\mathrm{Im}\thinspace G}.
+$$
+
+A positive semidefinite spectral matrix with $-\mathrm{Im}\thinspace G>0$ implies $S_{\mathrm{sp}}\le 0$. This estimate discards information in the real parts. In general it is **not** the imaginary part of the symmetric complex expression.
+
+`spectral_self_energy(omega, hartree, g, f, composite)` uses $S_{\mathrm{sp}}$ throughout. To use it only at low energies, supply `crossover=(lo,hi)` with $0<l<h$. For $l<|\omega|<h$ form
+
+$$
+t=\frac{\log(|\omega|/l)}{\log(h/l)},\qquad
+p=t^3(10-15t+6t^2),\qquad
+S=(1-p)S_{\mathrm{sp}}+p\thinspace\mathrm{Im}\thinspace\Sigma_{\mathrm{sym}} .
+$$
+
+Below the interval $p=0$, above it $p=1$. A vanishing $\mathrm{Im}\thinspace G$ is an error wherever the spectral estimate is used. This prescription assumes a regular continuum; it does not recover isolated poles from gaps.
+
+The routine returns a `SelfEnergyScan`. It reconstructs the real part from $S$ by Kramers–Kronig with the supplied Hartree term, repeating the reconstruction for $S$ capped at `-floor` if any points changed. Optional arguments after `crossover` are `floor=0`, `interpolation=Interpolation.linear`, `endpoint=KKEndpoint.physical`. A nonzero edge value, including one caused by a positive floor, requires an explicit endpoint prescription. Use `KKEndpoint.subtracted` to reproduce the NRG endpoint convention. The C++ mesh estimators are in `<zeleno/estimators.hpp>`.
 
 ## From a local Green function to a bath
 
@@ -123,6 +150,33 @@ For a purely discrete spectrum with $N$ distinct levels of positive weight there
 Zeleno bisects the gap and integrates the derivative on the same linear or Steffen panels as the propagator. It retains the displacement from the nearer endpoint when calculating $R$. If the reported energy would round to an endpoint or a boundary sign is unresolved, the search raises an exception. The sign check flags nonzero boundary values no larger in magnitude than $32\epsilon$ times the sum of absolute contributions, where $\epsilon$ is double-precision machine epsilon. At a band edge where the density vanishes, a computed zero is also inconclusive. A rounding error there can mimic an isolated pole.
 
 **Which frequency is the pole in?** For a lattice DOS these are poles in the Hilbert-transform argument $z$. If $z=z(\nu)$ is analytic and $z(\nu_0)=x_0$ with $z'(\nu_0)\ne0$, the residue in $\nu$ is $R/z'(\nu_0)$. For a measured impurity spectrum the pole of $-1/G$ belongs entirely to the bath only when $\zeta$ is regular there. For example, the half-filled Hubbard atom with $U=2$ has $G(z)=z/(z^2-1)$ and $\zeta=z-1/z$. The pole of $-1/G$ at zero cancels against the self-energy contribution in $\zeta$: the atom has no bath.
+
+### Separating bath and self-energy poles
+
+At a common pole in the physical frequency $\nu$, Dyson's equation gives
+
+$$
+R_\Delta=R_{-G^{-1}}-R_\Sigma .
+$$
+
+Use the **local** self-energy of the retained orbitals. Do not subtract poles of an eliminated orbital or poles expressed in a different frequency variable. In a matrix calculation subtract the two matrices in the same basis before finding the surviving eigenmodes.
+
+```python
+atom = z.Spectrum(poles=[z.Pole(-1, .5), z.Pole(1, .5)])
+row, = z.separate_bath_poles(z.bath_poles(atom), [z.Pole(0, 1)])
+assert row.status == z.PoleStatus.cancelled and row.bath is None
+```
+
+`separate_bath_poles(inverse, self_energy, energy_tolerance=0, resolution=0)` takes a strictly energy-ordered list of inverse poles and the declared self-energy poles in the same search region. With Eigen, `separate_matrix_bath_poles` takes `MatrixPole` lists. Supply one nonzero positive (matrix: positive semidefinite) total residue per energy. Each declaration must match exactly one inverse pole within the absolute `energy_tolerance`, in energy units. Ambiguous or missing matches raise an exception. Choose this tolerance from the uncertainty in a known common position; proximity alone does not establish a shared pole.
+
+Each result retains `inverse`, the optional matched `self_energy`, the unmodified `difference` of weights and a `status`. An undeclared self-energy residue is taken as zero. Only `resolved` gives a `bath` pole, at the inverse pole's energy.
+
+- `cancelled`: all directions vanish to roundoff.
+- `resolved`: the remainder has positive weight, possibly in only part of the original subspace.
+- `unresolved`: at least one nonzero direction lies within the specified absolute residue `resolution` (energy squared).
+- `inconsistent`: a negative direction exceeds both tolerances. This takes precedence over unresolved directions.
+
+The numerical zero threshold is $64d\epsilon$ times the larger input Frobenius norm ($d=1$ for scalars). For matrices the test applies to eigenvalues of the Hermitian part of the difference. Only numerical null modes are removed when assembling a resolved bath. A numerical cancellation is not a bound on errors in the declared residues.
 
 ### Tracking a pole across samples
 

@@ -5,6 +5,47 @@
 
 using namespace zeleno;
 
+TEST_CASE("A matched inverse-square exterior has a finite value at the join") {
+  const Spectrum s({-1.,1.},{1.,1.});
+  const std::vector<Complex> c{0.,0.,1.};
+  const auto r = completed_transform(s,1.,c);
+  CHECK_FALSE(r.exterior);
+  CHECK(std::abs(r.value-Complex(2.,-pi)) < 1e-15);
+  CHECK(std::abs(completed_transform(s,0.,c).value-Complex(0.,-pi)) < 1e-15);
+}
+
+TEST_CASE("A static self-energy is stable across cubic windows") {
+  const std::vector<double> w{-4.,-3.,-2.,-1.,1.,2.,3.,4.};
+  const std::vector<Complex> g(w.size(),Complex(0,-1)), f(w.size(),Complex(0,-.5)), c(w.size(),Complex(0,-.25));
+  const auto r = compare_self_energy(w,.5,g,f,f,c,1e-6);
+  CHECK(r.max_difference == 0.);
+  CHECK(r.symmetric.violations == 0);
+  CHECK(r.symmetric.clipped == w.size());
+  const auto scan = scan_low_energy(w,r.symmetric.raw,std::vector{2.,3.,4.},0.,SlopeFit::cubic);
+  REQUIRE(scan.selected.has_value());
+  CHECK(scan.selected->z == 1.);
+  CHECK(scan.selected->damping == 0.);
+}
+
+TEST_CASE("Only the residual inverse weight belongs to the bath") {
+  const Spectrum s({}, {}, {{-1.,.5},{1.,.5}});
+  const auto inverse = bath_poles(s);
+  const auto rows = separate_bath_poles(inverse,std::vector<Pole>{{0.,.75}});
+  REQUIRE(rows.size() == 1);
+  REQUIRE(rows[0].bath.has_value());
+  CHECK(rows[0].bath->weight == .25);
+  CHECK(separate_bath_poles(inverse,inverse)[0].status == PoleStatus::cancelled);
+}
+
+TEST_CASE("The subtracted endpoint convention omits only the divergent constant") {
+  const std::vector<double> x{-1.,0.,2.}, y{2.,3.,5.};
+  CHECK_THROWS(kramers_kronig(x,y,x));
+  const auto r = kramers_kronig(x,y,x,1.,Interpolation::steffen,KKEndpoint::subtracted);
+  CHECK(std::abs(r[0]-1.-3./pi) < 1e-15);
+  CHECK(std::abs(r[2]-r[0]) < 1e-15);
+  CHECK(std::abs(r[1]-1.-3.*(1+std::log(2.))/pi) < 1e-15);
+}
+
 TEST_CASE("A mixed measure has independent continuum and discrete contributions") {
   Spectrum s({-2.,0.,2.},{0.,0.25,0.},{{-1.,0.25},{3.,0.25}});
   CHECK(s.moment(0) == 1.);

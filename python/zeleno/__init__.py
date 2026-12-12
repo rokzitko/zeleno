@@ -3,11 +3,15 @@ from ._core import (
     DysonResult, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Transition, TwoTime, broaden, chain, diagnose_fermion, diagnose_quench,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
+    SelfEnergyScan, EstimatorComparison, scan_self_energy, compare_self_energy, spectral_self_energy,
     diagnose_cancellation, hybridization, lattice_hybridization, bath_pole, bath_poles,
-    kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
+    PoleStatus, BathSeparation, separate_bath_poles,
+    CompletedTransform, completed_transform,
+    KKEndpoint, kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
+    SlopeFit, LowEnergyScan, LowEnergySecant, scan_low_energy, low_energy_secant,
     AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
-    adaptive_convolve, nrg_broaden, nrg_convolve, z_average,
+    adaptive_convolve, nrg_broaden, nrg_convolve, thermal_convolve, diagnose_thermal_mesh, z_average,
 )
 from . import _core
 from .io import NRGSpectrum, read_nrg_h5, read_tdnrg, read_bins, read_density, report_dict, format_report
@@ -16,6 +20,8 @@ from .uncertainty import Jackknife, jackknife, jackknife_bath_pole
 if hasattr(_core, "damping"):
     from ._core import (
         MatrixPole, MatrixSpectrum, matrix_bath_poles,
+        MatrixBathSeparation, separate_matrix_bath_poles,
+        MatrixCompletedTransform, matrix_completed_transform,
         damping, matrix_dyson, project_damping, fit_tail, nambu_rotate,
         diagnose_conditioning, matrix_self_energy, matrix_improved_self_energy,
         matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,

@@ -26,6 +26,9 @@ void bind_nrg(nb::module_ &m) {
   m.def("nrg_convolve",[](const Grid &w, const Data &y, double sigma, Convolution kernel) {
     return nrg_convolve(w,y,sigma,kernel);
   },"omega"_a,"density"_a,"sigma"_a,"kernel"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("thermal_convolve",[](const Grid &w, const Data &y, double sigma) {
+    return thermal_convolve(w,y,sigma);
+  },"omega"_a,"density"_a,"sigma"_a,nb::call_guard<nb::gil_scoped_release>());
   nb::class_<AdaptivePole>(m,"AdaptivePole")
     .def(nb::init<double,double,Complex>(),"energy"_a,"sensitivity"_a,"weight"_a)
     .def_ro("energy",&AdaptivePole::energy).def_ro("sensitivity",&AdaptivePole::sensitivity)

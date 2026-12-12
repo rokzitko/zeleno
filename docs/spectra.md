@@ -113,6 +113,41 @@ re = z.kramers_kronig([-1, 0, 2], [0, -np.pi, 0], [0])
 print(re[0])  # -log(2)
 ```
 
+At a nonzero endpoint the physical hard-cut transform diverges. For comparison with NRG Ljubljana, `endpoint=KKEndpoint.subtracted` evaluates the integral at each outer knot $e$ with $S(E)$ replaced by $S(E)-S(e)$. The static term stays in place. Interior and exterior arguments are unaffected. This finite diagnostic is not the physical limit from inside the band. The default is `KKEndpoint.physical`.
+
+## Completing the spectrum outside a table
+
+`completed_transform(spectrum, z, coefficients, constant=0)` takes a `Spectrum` whose grid spans zero, $a<0<b$. It adds a static term $F_0$ and the Cauchy transform of a specified exterior **density**:
+
+$$
+A_{\mathrm{out}}(E)=\sum_{n=0}^{p} c_n E^{-n},\qquad
+E<a\ \text{or}\ E>b,\qquad 0\le p\le 16 .
+$$
+
+Pass `[c0, c1, ..., cp]` including zeros. Use the signed energy, not its magnitude. For example, for damping $\Gamma(E)=0.3+0.4/E^2$ outside the measured interval use `[0.3/pi, 0, 0.4/pi]` and supply $\Gamma/\pi$ inside. Let $G_s$ denote the transform of the original spectrum, including each explicit pole once, and $D=(-\infty,a)\cup(b,\infty)$. The result gives
+
+$$
+\mathrm{value}=F_0+G_s(z)+\mathrm{exterior},\qquad
+\mathrm{exterior}=\int_D
+\frac{A_{\mathrm{out}}(E)}{z-E}\thinspace dE .
+$$
+
+Real arguments use the retarded rim. A constant exterior uses a symmetric cutoff at infinity. Equivalently, integrate the constant over the full line, giving $-i\pi c_0$ in the upper half-plane and $+i\pi c_0$ below, then subtract its integral over the table. The static term is distinct from this damping. For a finite-mass positive spectral measure both $c_0$ and $c_1$ must vanish.
+
+For $n\ge 1$ each exterior side beginning at $e=a$ or $b$ contributes $\mathrm{sgn}(e)c_n e^{-n}J_n(z/e)$. Substituting $u=e/E$ gives
+
+$$
+J_n(q)=\int_0^1\frac{u^{n-1}}{qu-1}\thinspace du,\qquad
+J_1(q)=\frac{\log(1-q)}{q},\qquad
+J_{n+1}(q)=\frac{J_n(q)+1/n}{q}.
+$$
+
+Near zero we sum $J_n(q)=-\sum_{k\ge0}q^k/(n+k)$ instead. At a continuous join the two logarithms cancel before evaluation. When the common density there is nonzero only `value` exists; `exterior` is absent. A density jump gives a logarithmic divergence at the join and raises an exception. Matching is tested to $32\epsilon$ times the larger endpoint magnitude.
+
+With Eigen, `matrix_completed_transform` accepts a `MatrixSpectrum`, coefficient matrices and an optional constant matrix. The integral acts on each complex entry. For a physical equilibrium fermion check positivity of the **whole** spectral matrix, including the exterior, and Hermiticity of the static term. The routines impose a dispersion relation for the specified data; they do not infer missing coefficients or guarantee positivity.
+
+The coefficients are not moments in a series for $G(z)$. The original `Spectrum`, its compact moments and its thermal integrals are unchanged. In C++ include `<zeleno/completion.hpp>` or `<zeleno/matrix_spectrum.hpp>`.
+
 ## Analytic band edges
 
 `semicircle(z, D=1)` and `chain(z, D=1)` give the Hilbert transforms for normalized densities with half-bandwidth $D>0$:

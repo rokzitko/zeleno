@@ -95,4 +95,23 @@ inline Report diagnose_quench(const Quench &q, double t2, double atol = 1e-8) {
            "A negative transient spectrum at fixed earlier time need not violate causality"}};
 }
 
+// Check the panels intersecting a specified energy window, including a
+// possible large central interval on a logarithmic grid without zero.
+inline Report diagnose_thermal_mesh(std::span<const double> omega, double sigma, double half_width,
+                                    double max_step_ratio = 1.) {
+  detail::check_grid(omega);
+  detail::require(sigma > 0 && std::isfinite(sigma) && half_width > 0 &&
+                  omega.front() <= -half_width && omega.back() >= half_width &&
+                  max_step_ratio > 0 && std::isfinite(max_step_ratio), "Invalid width, mesh coverage or step limit");
+  double h = 0., center = 0.;
+  for (size_t j = 1; j < omega.size(); ++j)
+    if (omega[j-1] < half_width && omega[j] > -half_width && omega[j]-omega[j-1] > h) {
+      h = omega[j]-omega[j-1];
+      center = std::midpoint(omega[j-1],omega[j]);
+    }
+  const double ratio = detail::checked(h/sigma).real();
+  return {{"Thermal mesh spacing",ratio <= max_step_ratio ? Status::pass : Status::inconclusive,
+           ratio,max_step_ratio,center,"Widest intersecting panel in units of the thermal width"}};
+}
+
 } // namespace zeleno

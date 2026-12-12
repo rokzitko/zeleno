@@ -36,12 +36,16 @@ print(z.format_report(z.diagnose_fermion(
 |---|---|
 | How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
 | How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
+| How much do unmeasured spectral tails contribute? | [Inverse-square tails](examples/spectral-tail/) |
 | How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
 | How do I reconstruct a matrix self-energy or DMFT bath? | [Dyson equations and hybridization](docs/dyson.md) |
+| Does clipping hide a noncausal self-energy? | [Estimator comparison](examples/estimator-comparison/) |
+| Does every zero of an impurity propagator imply a bath pole? | [Pole separation](examples/pole-separation/) |
 | Does a gap in the DOS give a pole in the hybridization? | [Gapped bands](examples/gapped-bands/) and [pole uncertainties](examples/bath-pole/) |
 | Can two bath orbitals give a single matrix pole? | [Degenerate bath levels](examples/matrix-poles/) |
 | Can the bath and the impurity both have a pole at zero? | [Coincident pole and zero](examples/matrix-coincidence/) |
 | How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
+| Does my frequency mesh resolve the thermal kernel? | [Thermal convolution](examples/thermal-mesh/) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
 | Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |

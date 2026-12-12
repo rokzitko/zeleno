@@ -102,6 +102,53 @@ inline std::vector<Complex> nrg_convolve(std::span<const double> omega, std::spa
   return result;
 }
 
+// FDM workflow: convolve the linear interpolant with -f', continuing the
+// two endpoint values to infinity. Integrate outwards from each output
+// knot, so every panel is on one side of the kernel maximum.
+inline std::vector<Complex> thermal_convolve(std::span<const double> omega, std::span<const Complex> density,
+                                             double sigma) {
+  detail::check_table(omega,density);
+  detail::require(sigma > 0 && std::isfinite(sigma), "Invalid thermal width");
+  std::vector<Complex> result;
+  result.reserve(omega.size());
+  for (size_t i = 0; i < omega.size(); ++i) {
+    detail::Sum sum;
+    for (bool right : {false,true}) {
+      size_t j = i;
+      double tail = 0.5;
+      while (right ? j+1 < omega.size() : j > 0) {
+        const size_t k = right ? j+1 : j-1;
+        const double h = std::abs(omega[k]-omega[j]), t = h/sigma;
+        const double next = fermi(std::abs(omega[k]-omega[i]),sigma);
+        if (t < 0.0625) {
+          // Avoid cancellation of nearly equal Fermi values. Four-point
+          // Gauss-Legendre on this short panel is accurate to roundoff.
+          constexpr double nodes[] = {0.06943184420297371,0.33000947820757187,0.6699905217924281,0.9305681557970262};
+          constexpr double weights[] = {0.17392742256872693,0.32607257743127305,0.32607257743127305,0.17392742256872693};
+          const double a = std::abs(omega[j]-omega[i])/sigma;
+          for (int p = 0; p < 4; ++p) {
+            const double u = nodes[p];
+            sum += ((1-u)*density[j]+u*density[k])*
+                   (t*weights[p]*detail::linear_kernel(a+u*t,Convolution::fermi_derivative));
+          }
+        } else {
+          // Integration by parts: nodal weights are differences between
+          // the endpoint occupations and their panel average.
+          const double mean = -(sigma/h)*std::log1p(tail*std::expm1(-t));
+          sum += (tail-mean)*density[j];
+          sum += (mean-next)*density[k];
+        }
+        j = k;
+        tail = next;
+        if (!tail) break;
+      }
+      sum += tail*density[j];
+    }
+    result.push_back(sum.value());
+  }
+  return result;
+}
+
 struct AdaptivePole {
   double energy, sensitivity;
   Complex weight;

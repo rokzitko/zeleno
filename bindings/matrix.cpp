@@ -29,8 +29,22 @@ void bind_matrix(nb::module_ &m) {
     .def("moment_about",&MatrixSpectrum::moment_about,"n"_a,"origin"_a)
     .def("occupation",&MatrixSpectrum::occupation,"temperature"_a,"atol"_a=1e-11)
     .def("imaginary_time",&MatrixSpectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
+  nb::class_<CompletedTransform<Matrix>>(m,"MatrixCompletedTransform")
+    .def_ro("value",&CompletedTransform<Matrix>::value).def_ro("exterior",&CompletedTransform<Matrix>::exterior);
+  m.def("matrix_completed_transform",[](const MatrixSpectrum &s, Complex z, const std::vector<Matrix> &c,
+                                        const std::optional<Matrix> &constant) {
+    return matrix_completed_transform(s,z,c,constant);
+  },"spectrum"_a,"z"_a,"coefficients"_a,"constant"_a=nb::none());
   m.def("matrix_bath_poles",&matrix_bath_poles,"spectrum"_a,"gap"_a=nb::none(),
         "normalization_tolerance"_a=1e-10,nb::call_guard<nb::gil_scoped_release>());
+  nb::class_<MatrixBathSeparation>(m,"MatrixBathSeparation")
+    .def_ro("inverse",&MatrixBathSeparation::inverse).def_ro("self_energy",&MatrixBathSeparation::self_energy)
+    .def_ro("difference",&MatrixBathSeparation::difference).def_ro("status",&MatrixBathSeparation::status)
+    .def_ro("bath",&MatrixBathSeparation::bath);
+  m.def("separate_matrix_bath_poles",[](const std::vector<MatrixPole> &inv, const std::vector<MatrixPole> &s,
+                                        double tol, double res) {
+    return separate_matrix_bath_poles(inv,s,tol,res);
+  },"inverse"_a,"self_energy"_a,"energy_tolerance"_a=0.,"resolution"_a=0.);
   m.def("damping",&damping,"f"_a);
   nb::class_<Projection>(m,"Projection")
     .def_ro("value",&Projection::value).def_ro("minimum_eigenvalue",&Projection::minimum_eigenvalue)

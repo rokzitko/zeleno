@@ -5,6 +5,8 @@
 
 namespace zeleno {
 
+enum class SlopeFit { linear, cubic };
+
 struct LowEnergy {
   double half_width;
   size_t points;
@@ -26,10 +28,48 @@ inline std::pair<double,double> line(std::span<const double> x, std::span<const 
   if (!(xx > 0)) throw std::domain_error("Singular low-energy fit");
   return {my-mx*(xy/xx),xy/xx};
 }
+
+// Four-column QR by Givens rotations. Subtract a common ordinate before
+// fitting so that the static self-energy does not obscure a small slope.
+inline std::array<double,4> cubic(std::span<const double> x, std::span<const double> y) {
+  double r[4][5]{};
+  for (size_t i = 0; i < x.size(); ++i) {
+    const double u = x[i];
+    double row[]{1.,u,u*u,u*u*u,y[i]-y.front()};
+    for (int j = 0; j < 4; ++j) {
+      const double norm = std::hypot(r[j][j],row[j]);
+      if (norm == 0) continue;
+      const double c = r[j][j]/norm, s = row[j]/norm;
+      r[j][j] = norm;
+      for (int k = j+1; k < 5; ++k) {
+        const double old = r[j][k];
+        r[j][k] = c*old+s*row[k];
+        row[k] = c*row[k]-s*old;
+      }
+    }
+  }
+  std::array<double,4> p{};
+  for (int j = 3; j >= 0; --j) {
+    if (r[j][j] <= 64*std::numeric_limits<double>::epsilon()*r[0][0])
+      throw std::domain_error("Singular cubic low-energy fit");
+    double v = r[j][4];
+    for (int k = j+1; k < 4; ++k) v -= r[j][k]*p[k];
+    p[j] = checked(v/r[j][j]).real();
+  }
+  p[0] += y.front();
+  return p;
+}
+
+inline double residue(double slope) {
+  require(std::isfinite(slope), "Nonfinite self-energy slope");
+  if (slope == 1) throw std::domain_error("Undefined quasiparticle residue");
+  return checked(1./(1-slope)).real();
+}
 } // namespace detail
 
-// Local retarded self-energy, Re Sigma = a+b*w, -Im Sigma = c+d*w^2.
-inline LowEnergy low_energy(std::span<const double> omega, std::span<const Complex> sigma, double half_width) {
+// The optional cubic changes only the fit of Re Sigma.
+inline LowEnergy low_energy(std::span<const double> omega, std::span<const Complex> sigma, double half_width,
+                            SlopeFit fit = SlopeFit::linear) {
   detail::check_table(omega,sigma);
   detail::require(half_width > 0 && std::isfinite(half_width), "Invalid fit width");
   std::vector<double> x, x2, re, gamma;
@@ -41,23 +81,71 @@ inline LowEnergy low_energy(std::span<const double> omega, std::span<const Compl
     gamma.push_back(-sigma[j].imag());
   }
   detail::require(x.size() >= 3 && x.front() < 0 && x.back() > 0, "Fit needs at least three points spanning zero");
-  const auto [a,b] = detail::line(x,re);
+  std::array<double,4> p{};
+  if (fit == SlopeFit::cubic) {
+    detail::require(x.size() >= 4, "Cubic fit needs at least four points");
+    p = detail::cubic(x,re);
+  } else {
+    const auto [a,b] = detail::line(x,re);
+    p = {a,b,0.,0.};
+  }
   const auto [c,d] = detail::line(x2,gamma);
-  const double denom = 1-b/half_width;
-  if (denom == 0) throw std::domain_error("Undefined quasiparticle residue");
+  const double z = detail::residue(p[1]/half_width);
   double error = 0;
   for (size_t j = 0; j < x.size(); ++j)
-    error += std::norm(Complex(re[j]-a-b*x[j], gamma[j]-c-d*x2[j]));
-  return {half_width,x.size(),detail::checked(1./denom).real(),detail::checked(c).real(),
+    error += std::norm(Complex(re[j]-p[0]-x[j]*(p[1]+x[j]*(p[2]+x[j]*p[3])), gamma[j]-c-d*x2[j]));
+  return {half_width,x.size(),z,detail::checked(c).real(),
           detail::checked(std::sqrt(error/x.size())).real()};
+}
+
+struct LowEnergySecant {
+  double lower, upper, z, damping;
+};
+
+inline LowEnergySecant low_energy_secant(std::span<const double> omega, std::span<const Complex> sigma) {
+  detail::check_table(omega,sigma);
+  detail::require(omega.front() < 0 && omega.back() > 0, "Secant requires samples on both sides of zero");
+  const size_t k = std::lower_bound(omega.begin(),omega.end(),0.)-omega.begin();
+  const size_t l = k-1, r = omega[k] == 0. ? k+1 : k;
+  const double h = omega[r]-omega[l];
+  const double z = detail::residue((sigma[r].real()-sigma[l].real())/h);
+  const double im = k == r ? std::lerp(sigma[l].imag(),sigma[r].imag(),-omega[l]/h) : sigma[k].imag();
+  return {omega[l],omega[r],z,-im};
+}
+
+struct LowEnergyScan {
+  std::vector<LowEnergy> fits;
+  std::optional<LowEnergy> selected;
+};
+
+// Select the widest window ending a stable triple. Keep every estimate,
+// including when no three consecutive windows agree.
+inline LowEnergyScan scan_low_energy(std::span<const double> omega, std::span<const Complex> sigma,
+    std::span<const double> half_widths, double z_tolerance, SlopeFit fit = SlopeFit::linear) {
+  detail::check_grid(half_widths);
+  detail::require(half_widths.size() >= 3 && z_tolerance >= 0 && std::isfinite(z_tolerance),
+                  "Expected at least three widths and a finite nonnegative Z tolerance");
+  LowEnergyScan scan;
+  for (double width : half_widths) {
+    const auto f = low_energy(omega,sigma,width,fit);
+    const auto n = scan.fits.size();
+    detail::require(!n || scan.fits.back().points < f.points, "Fit windows select identical samples");
+    if (n >= 2) {
+      const auto [lo,hi] = std::minmax({scan.fits[n-2].z,scan.fits[n-1].z,f.z});
+      if (hi-lo <= z_tolerance) scan.selected = f;
+    }
+    scan.fits.push_back(f);
+  }
+  return scan;
 }
 
 // Compare two explicitly selected windows, without certifying a Fermi liquid.
 inline Report diagnose_low_energy(std::span<const double> omega, std::span<const Complex> sigma,
-                                  double inner, double outer, double z_tolerance, double resolution) {
+                                  double inner, double outer, double z_tolerance, double resolution,
+                                  SlopeFit fit = SlopeFit::linear) {
   detail::require(inner < outer && z_tolerance >= 0 && std::isfinite(z_tolerance) &&
                   resolution >= 0 && std::isfinite(resolution), "Invalid fit comparison settings");
-  const auto a = low_energy(omega,sigma,inner), b = low_energy(omega,sigma,outer);
+  const auto a = low_energy(omega,sigma,inner,fit), b = low_energy(omega,sigma,outer,fit);
   detail::require(a.points < b.points, "Fit windows select identical samples");
   const bool stable = std::abs(a.z-b.z) <= z_tolerance;
   const bool unresolved = std::abs(a.damping) <= std::max(resolution,std::abs(a.damping-b.damping));

@@ -35,3 +35,44 @@ def test_crossings_and_resolution():
     assert z.suppression([-1.,1.],[0.,0.],.01).right is None
     assert not z.suppression([-1.,1.],[0.,1.],.01).suppressed
     assert z.spectral_distance([-1.,1.],[1.,0.],[0.,1.]) == 1.
+
+
+def test_cubic_and_interval_scan():
+    # Distinct signed knots on a log-like mesh; separate a large static
+    # term from the small slope signal. Compare to scaled SVD fits.
+    x = np.array([-.8,-.4,-.17,-.05,-.001,.002,.07,.14,.3,.81])
+    w = 1e-5*x
+    s = .7+1e-5*(-2*x+.2*x*x+.7*x**3)-1j*(.01+.003*x**2)
+    widths = 1e-5*np.array([.08,.18,.4,.82])
+    for method,order in [(z.SlopeFit.linear,1),(z.SlopeFit.cubic,3)]:
+        scan = z.scan_low_energy(w,s,widths,1e-8,method)
+        assert [f.points for f in scan.fits] == [4,6,8,10]
+        for fit,h in zip(scan.fits,widths):
+            use = abs(w)<=h
+            c = np.polynomial.polynomial.polyfit(w[use]/h,s[use].real-.7,order)
+            assert abs(fit.z-1/(1-c[1]/h)) < 2e-14
+            assert abs(fit.damping-.01) < 1e-15
+        if order == 3:
+            assert scan.selected.half_width == widths[-1]
+            assert abs(scan.selected.z-1/3) < 1e-11
+            assert scan.selected.rms_residual < 3e-16
+        else:
+            assert scan.selected is None
+    with pytest.raises(ValueError):
+        z.scan_low_energy(w,s,[1e-6,1.1e-6,2e-6],.1)
+    with pytest.raises(ValueError):
+        z.low_energy([-1,0,1],[0.,0.,0.],1,z.SlopeFit.cubic)
+    with pytest.raises(ValueError,match="Singular"):
+        z.low_energy([-1,-1e-20,1e-20,1],[0.]*4,1,z.SlopeFit.cubic)
+
+
+def test_secant_and_damping_are_distinct_proxies():
+    w = np.array([-.2,-.08,-.03,.04,.11,.23])
+    s = .2-w+.07*w*w-1j*(.02+.3*w*w+.01*w)
+    r = z.low_energy_secant(w,s)
+    assert (r.lower,r.upper) == (-.03,.04)
+    assert abs(r.z-1/(2-.07*.01)) < 1e-15
+    assert abs(r.damping-.02036) < 1e-15
+    assert z.low_energy_secant([-1,0,1],[-1j,-.2j,-1j]).damping == .2
+    with pytest.raises(ValueError):
+        z.low_energy_secant([1,2],[-1j,-1j])

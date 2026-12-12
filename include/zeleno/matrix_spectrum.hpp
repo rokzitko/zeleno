@@ -2,6 +2,7 @@
 #pragma once
 
 #include "bath.hpp"
+#include "completion.hpp"
 #include "matrix.hpp"
 
 namespace zeleno {
@@ -78,6 +79,25 @@ public:
     return apply([=](const Spectrum &s) { return s.imaginary_time(tau,beta,atol); });
   }
 };
+
+inline CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, Complex z,
+    std::span<const Matrix> coefficients, const std::optional<Matrix> &constant = {}) {
+  const auto n = s.dimension();
+  Matrix value(n,n), exterior(n,n);
+  for (const auto &c : coefficients) detail::check_like(value,c);
+  if (constant) detail::check_like(value,*constant);
+  bool separate = true;
+  std::vector<Complex> c(coefficients.size());
+  for (Eigen::Index j = 0; j < n; ++j)
+    for (Eigen::Index i = 0; i < n; ++i) {
+      for (size_t k = 0; k < c.size(); ++k) c[k] = coefficients[k](i,j);
+      const auto r = completed_transform(s.element(i,j),z,c,constant ? (*constant)(i,j) : Complex{});
+      value(i,j) = r.value;
+      if (r.exterior) exterior(i,j) = *r.exterior;
+      else separate = false;
+    }
+  return {std::move(value),separate ? std::optional{std::move(exterior)} : std::nullopt};
+}
 
 namespace detail {
 inline Matrix hermitian_part(const Matrix &a) { return 0.5*a+0.5*a.adjoint(); }
@@ -368,6 +388,47 @@ inline std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s,
     search(lower,upper);
   } else {
     detail::each_gap(std::move(support),search);
+  }
+  return result;
+}
+
+using MatrixBathSeparation = PoleSeparation<MatrixPole,Matrix>;
+
+inline std::vector<MatrixBathSeparation> separate_matrix_bath_poles(std::span<const MatrixPole> inverse,
+    std::span<const MatrixPole> self_energy, double energy_tolerance = 0, double resolution = 0) {
+  const auto matches = detail::match_poles(inverse,self_energy,energy_tolerance,resolution);
+  std::vector<MatrixBathSeparation> result;
+  if (inverse.empty()) return result;
+  const auto &first = inverse.front().weight;
+  const double eps = 64*first.rows()*std::numeric_limits<double>::epsilon();
+  const auto scale = [&](const Matrix &a) {
+    detail::check_like(first,a);
+    const double norm = a.stableNorm();
+    detail::require(norm > 0 && std::isfinite(norm) && (a-a.adjoint()).stableNorm() <= eps*norm &&
+                    detail::gap_eigen(a,Eigen::EigenvaluesOnly).eigenvalues().minCoeff() >= -eps*norm,
+                    "Expected a nonzero Hermitian positive semidefinite residue");
+    return norm;
+  };
+  for (size_t i = 0; i < inverse.size(); ++i) {
+    Matrix w = inverse[i].weight;
+    double norm = scale(w);
+    if (matches[i]) {
+      norm = std::max(norm,scale(matches[i]->weight));
+      w -= matches[i]->weight;
+    }
+    const auto eig = detail::gap_eigen(w);
+    const auto &d = eig.eigenvalues();
+    const double tol = eps*norm;
+    const auto status = detail::classify_residue({d.data(),size_t(d.size())},tol,resolution);
+    auto &row = result.emplace_back(MatrixBathSeparation{inverse[i],{},std::move(w),status,{}});
+    if (matches[i]) row.self_energy = *matches[i];
+    if (status == PoleStatus::resolved) {
+      // Remove only numerical null modes. Never clip a resolved negative
+      // direction, even when the remaining trace would be positive.
+      const auto rank = (d.array() > tol).count();
+      const auto u = eig.eigenvectors().rightCols(rank);
+      row.bath = MatrixPole{inverse[i].energy,u*d.tail(rank).asDiagonal()*u.adjoint()};
+    }
   }
   return result;
 }

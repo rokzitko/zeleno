@@ -4,6 +4,16 @@
 
 using namespace zeleno;
 
+TEST_CASE("Thermally smeared ramp with constant continuation") {
+  const std::vector<double> x{-1.,1.};
+  const std::vector<Complex> y{0.,Complex(2.,-4.)};
+  const auto a = thermal_convolve(x,y,.5);
+  const double left = .5*(std::log(2.)-std::log1p(std::exp(-4.)));
+  CHECK(std::abs(a[0]-Complex(left,-2*left)) < 1e-15);
+  CHECK(std::abs(a[0]+a[1]-y[1]) < 1e-15);
+  CHECK_THROWS(thermal_convolve(x,y,0.));
+}
+
 TEST_CASE("Twist averaging preserves signed moments, including empty runs") {
   const std::vector<std::vector<Pole>> runs{{{2.,1e16},{2.,Complex(1.,-2.)},{2.,-1e16},{-1.,-0.5}},{}};
   const auto poles = z_average(runs);

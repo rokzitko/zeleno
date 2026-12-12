@@ -10,6 +10,36 @@ import pytest
 import zeleno as z
 
 
+@pytest.mark.parametrize("sigma", [.006,.2,1e6])
+def test_thermal_continuation_irregular_complex_mesh(sigma):
+    w = np.array([-1.,-.2,-.05,-1e-16,0.,1e-16,.05,.6,1.])
+    y = np.array([3j,2.,-.3,1.,2j,.7j,2.1,-.4,-1.])
+    # Independent high-precision ramp expansion. Double precision slope
+    # jumps on either side of the central knots would lose the answer.
+    with mp.workdps(55):
+        x = list(map(mp.mpf,w))
+        f = list(map(mp.mpc,y))
+        slopes = [0]+[(b-a)/(r-l) for a,b,l,r in zip(f,f[1:],x,x[1:])]+[0]
+        ref = [complex(v+sum((b-a)*sigma*mp.log1p(mp.exp(-abs(u-t)/sigma))
+                             for a,b,t in zip(slopes,slopes[1:],x))) for u,v in zip(x,f)]
+    np.testing.assert_allclose(z.thermal_convolve(w,y,sigma),ref,atol=2e-15,rtol=2e-15)
+    np.testing.assert_allclose(z.thermal_convolve(w,np.ones(len(w)),sigma),1,atol=3e-16,rtol=0)
+
+
+def test_thermal_mesh_and_cell_quadrature():
+    w = [-1.,-.05,.05,1.]
+    y = np.ones(4)
+    assert z.nrg_convolve(w,y,.006,z.Convolution.fermi_derivative)[1].real > 20
+    r, = z.diagnose_thermal_mesh(w,.006,.04)
+    assert r.status == z.Status.inconclusive and r.frequency == 0
+    assert r.value == pytest.approx(.1/.006)
+    assert z.diagnose_thermal_mesh(w,.1,.04)[0].status == z.Status.passed
+    with pytest.raises(ValueError):
+        z.diagnose_thermal_mesh(w,.1,2)
+    with pytest.raises(ValueError):
+        z.thermal_convolve(w,y[:-1],.1)
+
+
 def test_hybrid_area_and_zero_mode():
     # Integrate the output-frequency crossover for a line precisely at zero.
     # In units of omega0 its entire support is [-1, 1].

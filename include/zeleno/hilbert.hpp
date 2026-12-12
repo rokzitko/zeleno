@@ -101,17 +101,29 @@ inline Complex hilbert(std::span<const double> x, std::span<const Complex> densi
   return detail::transform(x,density,detail::slopes(x,density,interpolation),z,order);
 }
 
+enum class KKEndpoint { physical, subtracted };
+
 // Input: signed imaginary part, not -Im G/pi. Output: Re G on a separate mesh.
 inline std::vector<double> kramers_kronig(std::span<const double> x, std::span<const double> imaginary,
                                         std::span<const double> omega, double constant = 0,
-                                        Interpolation interpolation = Interpolation::linear) {
+                                        Interpolation interpolation = Interpolation::linear,
+                                        KKEndpoint endpoint = KKEndpoint::physical) {
   std::vector<Complex> y(imaginary.begin(), imaginary.end());
   detail::check_table(x, y);
   detail::require(std::isfinite(constant), "Nonfinite static term");
   const auto d = detail::slopes(x,y,interpolation);
   std::vector<double> out;
   out.reserve(omega.size());
-  for (double w : omega) out.push_back(detail::checked(constant-detail::transform(x,y,d,w).real()/pi).real());
+  for (double w : omega) {
+    if (endpoint == KKEndpoint::subtracted && (w == x.front() || w == x.back())) {
+      // The NRG endpoint diagnostic drops the entire constant part.
+      // Translation leaves all Steffen slopes unchanged.
+      const auto edge = w == x.front() ? y.front() : y.back();
+      auto shifted = y;
+      for (auto &v : shifted) v -= edge;
+      out.push_back(detail::checked(constant-detail::transform(x,shifted,d,w).real()/pi).real());
+    } else out.push_back(detail::checked(constant-detail::transform(x,y,d,w).real()/pi).real());
+  }
   return out;
 }
 

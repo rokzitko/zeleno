@@ -11,6 +11,30 @@ def rotate(a, u):
     return u@a@u.conj().T
 
 
+def test_shared_auxiliary_level_with_noncommuting_residues():
+    # Project out two degenerate auxiliaries, then identify the first as
+    # the self-energy and the second as the bath, independently of basis.
+    v = np.array([[.4,.1j],[.2j,.5]])
+    h = np.block([[np.diag([.1,-.2]),v],[v.conj().T,np.zeros((2,2))]])
+    e,u = np.linalg.eigh(h)
+    s = z.MatrixSpectrum(poles=[z.MatrixPole(x,np.outer(c,c.conj())) for x,c in zip(e,u[:2].T)])
+    inv = z.matrix_bath_poles(s,(-.1,.1))
+    sigma = z.MatrixPole(0,v[:,:1]@v[:,:1].conj().T)
+    r, = z.separate_matrix_bath_poles(inv,[sigma],1e-14)
+    assert r.status == z.PoleStatus.resolved
+    np.testing.assert_allclose(r.bath.weight,v[:,1:]@v[:,1:].conj().T,rtol=0,atol=2e-15)
+    np.testing.assert_allclose(r.difference,r.inverse.weight-r.self_energy.weight,rtol=0,atol=1e-16)
+    assert z.separate_matrix_bath_poles(inv,inv)[0].status == z.PoleStatus.cancelled
+    p = z.MatrixPole(0,np.eye(2))
+    for b in (np.eye(3), np.diag([1,-.1]), np.array([[1,.1j],[.1j,1]])):
+        with pytest.raises(ValueError):
+            z.separate_matrix_bath_poles([p],[z.MatrixPole(0,b)])
+    for delta,status in [(1e-9,z.PoleStatus.inconsistent),(1e-11,z.PoleStatus.unresolved)]:
+        b = z.MatrixPole(0,np.diag([1+delta,.5]))
+        r, = z.separate_matrix_bath_poles([p],[b],resolution=1e-10)
+        assert r.bath is None and r.status == status
+
+
 def test_complex_spectrum_and_thermal_conventions():
     # A linearly varying orbital polarization plus a bound state.
     unit = np.eye(2)

@@ -2,6 +2,7 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/complex.h>
 #include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
 #include <zeleno/zeleno.hpp>
@@ -32,10 +33,12 @@ NB_MODULE(_core, m) {
   m.def("hilbert",[](const Grid &x, const Data &y, Complex z, Interpolation method, unsigned order) {
     return hilbert(x,y,z,method,order);
   },"energy"_a,"density"_a,"z"_a,"interpolation"_a=Interpolation::linear,"order"_a=0);
-  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, double c, Interpolation method) {
-    return kramers_kronig(x,y,w,c,method);
+  nb::enum_<KKEndpoint>(m,"KKEndpoint")
+    .value("physical",KKEndpoint::physical).value("subtracted",KKEndpoint::subtracted);
+  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, double c, Interpolation method, KKEndpoint edge) {
+    return kramers_kronig(x,y,w,c,method,edge);
   },"energy"_a,"imaginary"_a,"omega"_a,"constant"_a=0.,"interpolation"_a=Interpolation::linear,
-    nb::call_guard<nb::gil_scoped_release>());
+    "endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>());
   nb::class_<Pole>(m,"Pole")
     .def(nb::init<double,Complex>(),"energy"_a,"weight"_a)
     .def_ro("energy",&Pole::energy).def_ro("weight",&Pole::weight);
@@ -56,6 +59,11 @@ NB_MODULE(_core, m) {
     .def("moment_about",&Spectrum::moment_about,"n"_a,"origin"_a)
     .def("occupation",&Spectrum::occupation,"temperature"_a,"atol"_a=1e-11)
     .def("imaginary_time",&Spectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
+  nb::class_<CompletedTransform<Complex>>(m,"CompletedTransform")
+    .def_ro("value",&CompletedTransform<Complex>::value).def_ro("exterior",&CompletedTransform<Complex>::exterior);
+  m.def("completed_transform",[](const Spectrum &s, Complex z, const Data &c, Complex constant) {
+    return completed_transform(s,z,c,constant);
+  },"spectrum"_a,"z"_a,"coefficients"_a,"constant"_a=0.);
   m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, double width, Kernel k) {
     return broaden(p,w,width,k);
   },"poles"_a,"omega"_a,"width"_a,"kernel"_a=Kernel::gaussian,nb::call_guard<nb::gil_scoped_release>());
@@ -83,12 +91,42 @@ NB_MODULE(_core, m) {
   m.def("dyson",&dyson,"g0"_a,"sigma"_a);
   m.def("self_energy",&self_energy,"g0"_a,"g"_a);
   m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"irreducible"_a);
+  nb::class_<SelfEnergyScan>(m,"SelfEnergyScan")
+    .def_ro("raw",&SelfEnergyScan::raw).def_ro("corrected",&SelfEnergyScan::corrected)
+    .def_ro("violations",&SelfEnergyScan::violations).def_ro("clipped",&SelfEnergyScan::clipped)
+    .def_ro("minimum_damping",&SelfEnergyScan::minimum_damping).def_ro("frequency",&SelfEnergyScan::frequency);
+  nb::class_<EstimatorComparison>(m,"EstimatorComparison")
+    .def_ro("ratio",&EstimatorComparison::ratio).def_ro("symmetric",&EstimatorComparison::symmetric)
+    .def_ro("max_difference",&EstimatorComparison::max_difference).def_ro("frequency",&EstimatorComparison::frequency);
+  m.def("scan_self_energy",[](const Grid &w, const Data &s, double floor) {
+    return scan_self_energy(w,s,floor);
+  },"omega"_a,"sigma"_a,"floor"_a=0.);
+  m.def("compare_self_energy",[](const Grid &w, double h, const Data &g, const Data &l, const Data &r,
+                                  const Data &c, double floor) {
+    return compare_self_energy(w,h,g,l,r,c,floor);
+  },"omega"_a,"hartree"_a,"g"_a,"left"_a,"right"_a,"composite"_a,"floor"_a=0.);
+  m.def("spectral_self_energy",[](const Grid &w, double h, const Data &g, const Data &f, const Data &c,
+                                   std::optional<std::pair<double,double>> crossover, double floor,
+                                   Interpolation method, KKEndpoint edge) {
+    return spectral_self_energy(w,h,g,f,c,crossover,floor,method,edge);
+  },"omega"_a,"hartree"_a,"g"_a,"f"_a,"composite"_a,"crossover"_a=nb::none(),"floor"_a=0.,
+    "interpolation"_a=Interpolation::linear,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>());
   m.def("hybridization",&hybridization,"zeta"_a,"g"_a);
   m.def("lattice_hybridization",&lattice_hybridization,"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10);
   m.def("bath_pole",&bath_pole,"spectrum"_a,"lower"_a,"upper"_a,"normalization_tolerance"_a=1e-10,
         nb::call_guard<nb::gil_scoped_release>());
   m.def("bath_poles",&bath_poles,"spectrum"_a,"normalization_tolerance"_a=1e-10,
         nb::call_guard<nb::gil_scoped_release>());
+  nb::enum_<PoleStatus>(m,"PoleStatus")
+    .value("resolved",PoleStatus::resolved).value("cancelled",PoleStatus::cancelled)
+    .value("unresolved",PoleStatus::unresolved).value("inconsistent",PoleStatus::inconsistent);
+  nb::class_<BathSeparation>(m,"BathSeparation")
+    .def_ro("inverse",&BathSeparation::inverse).def_ro("self_energy",&BathSeparation::self_energy)
+    .def_ro("difference",&BathSeparation::difference).def_ro("status",&BathSeparation::status)
+    .def_ro("bath",&BathSeparation::bath);
+  m.def("separate_bath_poles",[](const std::vector<Pole> &inv, const std::vector<Pole> &s, double tol, double res) {
+    return separate_bath_poles(inv,s,tol,res);
+  },"inverse"_a,"self_energy"_a,"energy_tolerance"_a=0.,"resolution"_a=0.);
   nb::enum_<Status>(m,"Status")
     .value("passed",Status::pass).value("failed",Status::fail)
     .value("inconclusive",Status::inconclusive).value("not_applicable",Status::not_applicable);
@@ -99,18 +137,33 @@ NB_MODULE(_core, m) {
   m.def("diagnose_fermion",&diagnose_fermion,"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
         "temperature"_a=nb::none(),"measured_occupation"_a=nb::none());
   m.def("diagnose_quench",&diagnose_quench,"quench"_a,"t2"_a,"atol"_a=1e-8);
+  m.def("diagnose_thermal_mesh",[](const Grid &w, double s, double h, double limit) {
+    return diagnose_thermal_mesh(w,s,h,limit);
+  },"omega"_a,"sigma"_a,"half_width"_a,"max_step_ratio"_a=1.);
   m.def("diagnose_cancellation",[](const Grid &w, const std::vector<DysonResult> &r, double limit) {
     return diagnose_cancellation(w,r,limit);
   },"omega"_a,"results"_a,"max_cancellation"_a);
+  nb::enum_<SlopeFit>(m,"SlopeFit")
+    .value("linear",SlopeFit::linear).value("cubic",SlopeFit::cubic);
   nb::class_<LowEnergy>(m,"LowEnergy")
     .def_ro("half_width",&LowEnergy::half_width).def_ro("points",&LowEnergy::points)
     .def_ro("z",&LowEnergy::z).def_ro("damping",&LowEnergy::damping)
     .def_ro("rms_residual",&LowEnergy::rms_residual);
-  m.def("low_energy",[](const Grid &w, const Data &s, double h) { return low_energy(w,s,h); },
-        "omega"_a,"sigma"_a,"half_width"_a);
-  m.def("diagnose_low_energy",[](const Grid &w, const Data &s, double a, double b, double tol, double res) {
-    return diagnose_low_energy(w,s,a,b,tol,res);
-  },"omega"_a,"sigma"_a,"inner"_a,"outer"_a,"z_tolerance"_a,"resolution"_a);
+  nb::class_<LowEnergySecant>(m,"LowEnergySecant")
+    .def_ro("lower",&LowEnergySecant::lower).def_ro("upper",&LowEnergySecant::upper)
+    .def_ro("z",&LowEnergySecant::z).def_ro("damping",&LowEnergySecant::damping);
+  nb::class_<LowEnergyScan>(m,"LowEnergyScan")
+    .def_ro("fits",&LowEnergyScan::fits).def_ro("selected",&LowEnergyScan::selected);
+  m.def("low_energy",[](const Grid &w, const Data &s, double h, SlopeFit fit) { return low_energy(w,s,h,fit); },
+        "omega"_a,"sigma"_a,"half_width"_a,"fit"_a=SlopeFit::linear);
+  m.def("low_energy_secant",[](const Grid &w, const Data &s) { return low_energy_secant(w,s); },
+        "omega"_a,"sigma"_a);
+  m.def("scan_low_energy",[](const Grid &w, const Data &s, const Grid &widths, double tol, SlopeFit fit) {
+    return scan_low_energy(w,s,widths,tol,fit);
+  },"omega"_a,"sigma"_a,"half_widths"_a,"z_tolerance"_a,"fit"_a=SlopeFit::linear);
+  m.def("diagnose_low_energy",[](const Grid &w, const Data &s, double a, double b, double tol, double res, SlopeFit fit) {
+    return diagnose_low_energy(w,s,a,b,tol,res,fit);
+  },"omega"_a,"sigma"_a,"inner"_a,"outer"_a,"z_tolerance"_a,"resolution"_a,"fit"_a=SlopeFit::linear);
   m.def("spectral_distance",[](const Grid &x, const Grid &a, const Grid &b) { return spectral_distance(x,a,b); },
         "energy"_a,"a"_a,"b"_a);
   nb::class_<Suppression>(m,"Suppression")

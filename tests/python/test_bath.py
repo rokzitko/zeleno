@@ -9,6 +9,37 @@ def dimer(p, center=0.):
     return z.Spectrum(poles=[z.Pole(center-1, p), z.Pole(center+1, 1-p)])
 
 
+def test_mott_zero_and_partial_cancellation():
+    # G_k = 1/(z-e_k-.09/z). Averaging the resolvents leaves G ~ -z/.09.
+    h = np.array([[[e,.3],[.3,0.]] for e in (-.6,-.1,.1,.6)])
+    e,u = np.linalg.eigh(h)
+    s = z.Spectrum(poles=[z.Pole(x,v*v/4) for x,v in zip(e.flat,u[:,0,:].flat)])
+    p = z.bath_pole(s,-.1,.1)
+    assert abs(p.weight-.09) < 1e-15
+    r, = z.separate_bath_poles([p],[z.Pole(0,.09)],energy_tolerance=1e-14)
+    assert r.status == z.PoleStatus.cancelled and r.bath is None
+    assert r.difference == p.weight.real-.09
+    p, = z.bath_poles(dimer(.5))
+    for w,status in [(.75,"resolved"), (1+1e-10,"unresolved"), (1-1e-10,"unresolved"), (1.1,"inconsistent")]:
+        r, = z.separate_bath_poles([p],[z.Pole(0,w)],resolution=1e-9)
+        assert r.status == getattr(z.PoleStatus,status)
+        if status == "resolved":
+            assert r.bath.weight == .25 and r.bath.energy == 0
+        else:
+            assert r.bath is None
+
+
+def test_pole_matching_requires_one_unambiguous_inverse_per_declaration():
+    p,q = z.Pole(0,1e-28),z.Pole(.01,1.)
+    assert not z.separate_bath_poles([],[])
+    r, = z.separate_bath_poles([p],[])
+    assert r.bath.weight == p.weight and r.self_energy is None
+    for a,b,t in [([], [p],0), ([p],[q],0), ([p,q],[p],.01), ([p],[p,q],.01),
+                  ([p,p],[],0), ([p],[z.Pole(0,-1)],0), ([z.Pole(0,1j)],[],0), ([p],[],np.nan)]:
+        with pytest.raises(ValueError):
+            z.separate_bath_poles(a,b,t)
+
+
 def test_recover_star_from_impurity_spectrum():
     # Diagonalize the entire one-particle Hamiltonian. Eliminating the
     # uncoupled bath sites instead gives their energies and |V_j|^2 directly.
