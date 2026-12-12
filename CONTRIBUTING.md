@@ -34,6 +34,19 @@ ZELENO_NRG_BROADEN=/path/to/broaden python -m pytest -q tests/python/test_nrg.py
 
 Only the executable comparison needs this variable. It uses temporary input and output directories.
 
+## Solver compatibility
+
+`python -m pytest -q tests/python/test_compatibility.py` is part of the ordinary test run. It uses synthetic inputs with reference values from NRG Ljubljana 2026.12 (`mats` and analytic Steffen `kk`) and Struktura 1.0.0 (the regular Kramers–Kronig residual). An independent Hubbard atom checks the scalar DMFT estimator, Dyson reconstruction, pole cancellation and spin normalization. It does not run a DMFT iteration loop.
+
+To recheck the reference values against installed tools, set either or both optional variables below. `ZELENO_NRG_TOOLS` is a directory containing `mats` and `kk`. `ZELENO_STRUKTURA=1` requires an importable Struktura. A requested but unavailable comparison fails the test.
+
+```sh
+ZELENO_NRG_TOOLS=/path/to/nrg/tools ZELENO_STRUKTURA=1 \
+  python -m pytest -q tests/python/test_compatibility.py
+```
+
+The inputs and all external calls are in the test. The tolerances allow double-precision rounding on these small grids, not a change of endpoint convention, damping normalization or tail model. The fixed and adaptive `broaden` comparisons above also cover binary HDF5 input.
+
 ## Numerical changes
 
 First establish a reference independent of the implementation. For example, integrate an analytic density using high precision, use an exact identity or evolve a small Hamiltonian by diagonalization. Test both sides of branch cuts, negative energies, complex mixed correlators, nonuniform grids and the expected failures. State the origin of each tolerance. A transform followed by its inverse alone cannot check a sign convention shared by both.

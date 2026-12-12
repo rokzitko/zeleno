@@ -15,10 +15,14 @@ def test_estimator_comparison_retains_pre_projection_information():
     # the two F samples only, leaving the other independently supplied.
     w = np.array([-1.,0.,1.])
     q = w+.1j
-    g = q/(q*q-1)
-    f = 1/(q-1)
+    # Round each exact correlator once. Near the upper pole, evaluating
+    # q/(q*q-1) in double can already break the identity by >4e-15.
+    with mp.workdps(50):
+        g = np.array([complex(v/(v*v-1)) for v in map(mp.mpc,q)])
+        f = np.array([complex(1/(v-1)) for v in map(mp.mpc,q)])
     a = z.compare_self_energy(w,1.,g,f,f,2*f)
     np.testing.assert_allclose(a.ratio.raw,1+1/q,rtol=3e-15)
+    np.testing.assert_allclose(a.symmetric.raw,1+1/q,rtol=3e-15)
     assert a.max_difference < 4e-15 and not a.symmetric.violations
     left = f.copy()
     left[1] = (.2+.1j)*g[1]
