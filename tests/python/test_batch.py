@@ -19,7 +19,7 @@ def test_hierarchical_transform_and_signed_kk(method):
     np.testing.assert_array_equal(out,actual)
     with pytest.raises(ValueError):
         plan.evaluate_into(w[:-1],w[1:])
-    with pytest.raises(ValueError):
+    with pytest.warns(FutureWarning), pytest.raises(ValueError):
         plan.kk(x)
     with pytest.raises(ValueError):
         plan.evaluate([0.,.5],workers=2)
@@ -30,9 +30,16 @@ def test_hierarchical_transform_and_signed_kk(method):
     points = x[::16]
     edge = z.KKEndpoint.subtracted
     expected = z.kramers_kronig(x,-y.real,points,.23,method,edge)
-    np.testing.assert_allclose(plan.kk(points,.23,2,edge),expected,rtol=0,atol=2e-14)
-    with pytest.raises(ValueError):
+    with pytest.warns(FutureWarning):
+        np.testing.assert_allclose(plan.kk(points,.23,2,edge),expected,rtol=0,atol=2e-14)
+    with pytest.warns(FutureWarning), pytest.raises(ValueError):
         plan.kk(points)
+    signed = z.KramersKronigPlan(x,-y.real,method)
+    np.testing.assert_allclose(signed.evaluate(points,.23,2,edge),expected,rtol=0,atol=2e-14)
+    poles = z.KramersKronigPlan([],[],signed_poles=[z.Pole(.25,-np.pi)])
+    np.testing.assert_allclose(poles.evaluate([-.25,1.25]),[-2.,1.])
+    with pytest.raises(ValueError):
+        z.KramersKronigPlan([],[],signed_poles=[z.Pole(1,1j)])
 
 
 @pytest.mark.parametrize("mode",[z.Crossover.peak,z.Crossover.output])

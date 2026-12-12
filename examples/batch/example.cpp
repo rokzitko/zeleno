@@ -19,11 +19,12 @@ int main() {
   if (out != plan.evaluate(freq)) return 1;
   if (std::abs(plan({0.,1.})-dos({0.,1.})) > 1e-13) return 1;
   // The KK input is Im G, not the positive DOS.
-  for (auto &a : density) a *= -zeleno::pi;
-  zeleno::TransformPlan kk(zeleno::Spectrum(x,density,{},dos.interpolation()));
+  std::vector<double> imaginary;
+  for (auto a : density) imaginary.push_back(-zeleno::pi*a.real());
+  zeleno::KramersKronigPlan kk(x,imaginary,dos.interpolation());
   std::vector<double> real_axis;
   for (auto z : freq) if (z.imag() == 0.) real_axis.push_back(z.real());
-  const auto dispersive = kk.kk(real_axis);
+  const auto dispersive = kk.evaluate(real_axis);
   size_t k = 0;
   for (size_t j = 0; j < freq.size(); ++j)
     if (freq[j].imag() == 0. && std::abs(dispersive[k++]-out[j].real()) > 1e-13) return 1;

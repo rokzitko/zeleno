@@ -134,10 +134,16 @@ public:
     return out;
   }
 
-  // For this operation only the stored measure is the signed Im F,
-  // including -pi times the physical residue of any explicit pole.
+  [[deprecated("Use KramersKronigPlan with the signed imaginary part, not the spectral density")]]
   std::vector<double> kk(std::span<const double> omega, double constant = 0., size_t workers = 1,
-                         KKEndpoint endpoint = KKEndpoint::physical) const {
+                          KKEndpoint endpoint = KKEndpoint::physical) const {
+    return signed_kk(omega,constant,workers,endpoint);
+  }
+
+private:
+  friend class KramersKronigPlan;
+  std::vector<double> signed_kk(std::span<const double> omega, double constant, size_t workers,
+                                KKEndpoint endpoint) const {
     detail::require(real_ && std::isfinite(constant), "KK requires real spectral samples and constant");
     const auto &x = spectrum_.grid();
     std::vector<double> out(omega.size());
@@ -153,6 +159,23 @@ public:
       out[i] = detail::checked(constant-v.real()/pi).real();
     });
     return out;
+  }
+};
+
+// The stored samples and masses are Im F and -pi times each residue.
+class KramersKronigPlan {
+  TransformPlan plan_;
+
+public:
+  KramersKronigPlan(std::vector<double> energy, std::vector<double> imaginary,
+                    Interpolation interpolation = Interpolation::linear, std::vector<Pole> signed_poles = {})
+      : plan_(Spectrum(std::move(energy),{imaginary.begin(),imaginary.end()},std::move(signed_poles),interpolation)) {
+    detail::require(plan_.real_, "KK requires real signed pole masses");
+  }
+
+  std::vector<double> evaluate(std::span<const double> omega, double constant = 0., size_t workers = 1,
+                               KKEndpoint endpoint = KKEndpoint::physical) const {
+    return plan_.signed_kk(omega,constant,workers,endpoint);
   }
 };
 

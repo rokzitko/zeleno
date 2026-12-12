@@ -56,6 +56,7 @@ def cpp_operations():
         for kind, cls, body in re.findall(r"^(class|struct) (\w+) \{(.*?)^\};", source, re.M | re.S):
             if kind == "class":
                 body = body.partition("public:")[2]
+            body = body.partition("\nprivate:")[0]
             for name in re.findall(r"^  (?:const )?[\w:<>]+ &?(\w+)\(", body, re.M):
                 if name == cls or isinstance(getattr(getattr(z, cls, None), name, None), property):
                     continue
@@ -88,6 +89,9 @@ classes = {n: obj for n, obj in vars(z).items() if n[0].isupper() and inspect.is
 methods = {name+"."+n for name, cls in classes.items()
            for n in vars(cls) if (n == "__call__" or not n.startswith("_")) and callable(getattr(cls, n))}
 cpp, cpp_methods = cpp_operations()
+# Deprecated spellings are covered by compatibility tests, not taught in examples.
+for inventory in (methods, cpp_methods):
+    inventory.discard("TransformPlan.kk")
 # TRIQS has its own environment and CI job. Index its explicit imports and calls
 # without requiring the optional stack in a numerical-library build.
 triqs = {node.name for node in ast.parse((root/"python/zeleno/triqs.py").read_text()).body

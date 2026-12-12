@@ -116,6 +116,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `Keldysh()` | [memory](memory/) | [contour](contour/), [memory](memory/) |
 | `Keldysh.occupation` | [wigner](wigner/) | [wigner](wigner/) |
 | `Keldysh.wigner_trace` | [wigner](wigner/) | [wigner](wigner/) |
+| `KramersKronigPlan.evaluate` | [batch](batch/) | [batch](batch/) |
 | `MatrixSpectrum()` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.continuum` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
@@ -147,7 +148,6 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `TransformPlan()` | [batch](batch/) | [batch](batch/) |
 | `TransformPlan.evaluate` | [batch](batch/) | [batch](batch/) |
 | `TransformPlan.evaluate_into` | [batch](batch/) | [batch](batch/) |
-| `TransformPlan.kk` | [batch](batch/) | [batch](batch/) |
 | `TwoTime()` | [memory](memory/) | [memory](memory/) |
 | `TwoTime.transform` | [memory](memory/) | [memory](memory/) |
 | `TwoTime.wigner_trace` | [memory](memory/) | [memory](memory/) |

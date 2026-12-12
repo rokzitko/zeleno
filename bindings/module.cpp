@@ -97,7 +97,16 @@ NB_MODULE(_core, m) {
       plan.evaluate_into({z.data(),z.size()},{out.data(),out.size()},n);
     },"z"_a.noconvert(),"out"_a.noconvert(),"workers"_a=1,nb::call_guard<nb::gil_scoped_release>())
     .def("kk",[](const TransformPlan &plan, const Grid &w, double c, size_t n, KKEndpoint edge) {
+      if (PyErr_WarnEx(PyExc_FutureWarning,"TransformPlan.kk expects Im F, not A; use KramersKronigPlan instead",1))
+        throw nb::python_error();
+      nb::gil_scoped_release release;
       return plan.kk(w,c,n,edge);
+    },"omega"_a,"constant"_a=0.,"workers"_a=1,"endpoint"_a=KKEndpoint::physical);
+  nb::class_<KramersKronigPlan>(m,"KramersKronigPlan")
+    .def(nb::init<Grid,Grid,Interpolation,std::vector<Pole>>(),"energy"_a,"imaginary"_a,
+         "interpolation"_a=Interpolation::linear,"signed_poles"_a=std::vector<Pole>{})
+    .def("evaluate",[](const KramersKronigPlan &plan, const Grid &w, double c, size_t n, KKEndpoint edge) {
+      return plan.evaluate(w,c,n,edge);
     },"omega"_a,"constant"_a=0.,"workers"_a=1,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>());
   using Repair = Reconstruction<Spectrum>;
   nb::class_<Repair>(m,"Reconstruction")

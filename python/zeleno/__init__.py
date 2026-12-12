@@ -12,7 +12,7 @@ from ._core import (
     CompletedTransform, completed_transform,
     completed_occupation, completed_imaginary_time, completed_boson_time, iw_to_tau_moments, diagnose_jump, PowerBand,
     Reconstruction, reconstruct_spectrum, TransformPlan, nrg_broaden_file,
-    KKEndpoint, kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
+    KKEndpoint, KramersKronigPlan, kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
     SlopeFit, LowEnergyScan, LowEnergySecant, scan_low_energy, low_energy_secant,
     AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
