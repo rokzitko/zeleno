@@ -15,12 +15,18 @@ def calculations():
 
 def listings(name):
     directory = examples/name
-    for file, lang in [("input.dat", "text"), ("example.py", "python"),
-                       ("example.cpp", "cpp"), ("reference.dat", "text")]:
+    for file, lang in [("generate.py", "python"), ("input.dat", "text"), ("example.py", "python"),
+                       ("example.cpp", "cpp"), ("reference.dat", "text"), ("reference.py", "python")]:
         path = directory/file
-        if file == "example.cpp" and not path.exists():
+        if file in ("example.cpp", "generate.py", "reference.py") and not path.exists():
             continue
-        yield file, f"```{lang}\n{path.read_text().rstrip()}\n```"
+        body = path.read_text().rstrip()
+        lines = body.splitlines()
+        if lang == "text" and len(lines) > 16:
+            if file == "input.dat" and not (directory/"generate.py").exists():
+                raise ValueError(f"{name}: include a generator for the long input")
+            body = "\n".join(lines[:5]+[f"# ... {len(lines)-8} lines omitted ..."]+lines[-3:])
+        yield file, f"```{lang}\n{body}\n```"
 
 
 def on_files(files, config):
@@ -38,7 +44,7 @@ def on_files(files, config):
         text = (examples/f"{name}.md").read_text()
         page(title, "index" if name == "README" else name, re.sub(r"\]\(([\w-]+)/\)", r"](\1.md)", text))
     for title, name in calculations():
-        text = (examples/name/"README.md").read_text()
+        text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "../figures/")
         text += f"\n## Reproduce the calculation\n\nDirectory: `examples/{name}`.\n"
         for file, listing in listings(name):
             text += f"\n**{file}**\n\n{listing}\n"

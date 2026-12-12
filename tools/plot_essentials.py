@@ -1,0 +1,30 @@
+"""Reproduce the introductory figures from the independent reference curves."""
+import argparse
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+root = Path(__file__).resolve().parents[1]
+(root/"docs/figures").mkdir(exist_ok=True)
+# Directory: (abscissa, ordinate, {column number: legend})
+curves = {
+    "read-spectrum": ("T", "Occupation per spin", {1: "n"}),
+}
+parser = argparse.ArgumentParser()
+parser.add_argument("names", nargs="*")
+for name in parser.parse_args().names or curves:
+    x, y, labels = curves[name]
+    data = np.loadtxt(root/f"examples/{name}/reference.dat").T
+    fig, ax = plt.subplots(figsize=(6.1, 2.6), layout="constrained")
+    for (column,label), color, style in zip(labels.items(), ["#007354","#ce622e","#40519c","#852955"],
+                                           ["-","--","-.",":"], strict=False):
+        ax.plot(data[0], data[column], style, color=color, lw=1.8, label=label,
+                marker="o" if data.shape[1] < 20 else None, ms=3)
+    ax.spines[["top","right"]].set_visible(False)
+    ax.set(xlabel=x, ylabel=y)
+    if len(labels) > 1:
+        ax.legend(frameon=False, fontsize=9, ncol=2)
+    fig.savefig(root/f"docs/figures/{name}.png", dpi=180)
+    plt.close(fig)

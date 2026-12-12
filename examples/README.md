@@ -1,6 +1,6 @@
 # Worked examples
 
-Each directory contains a calculation, its inputs, a derivation or independent check and numerical reference values. Energies are relative to the chemical potential unless specified; $\hbar=k_{\rm B}=1$. Start with the mixed spectrum for the distinction between a mass and a density, or the Hubbard atom for the thermal conventions.
+Each directory contains a calculation, its inputs, a derivation or independent check and numerical reference values. Energies are relative to the chemical potential unless specified; $\hbar=k_{\rm B}=1$. Start with the spectral sum rules. The first calculations work through one representation at a time.
 After installing Zeleno, change to the directory of interest and run `python example.py`.
 To find a program that calls a specific routine, search the [operation index](operations.md).
 For standard-library C++ examples, from the same directory run
@@ -20,6 +20,16 @@ cmake --build build
 For instance run `../../build/example_matrix-dyson` from `examples/matrix-dyson/`. For Python with Eigen install from the repository root with `python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`; for the NRG file example install `h5py` or the `hdf5` extra.
 
 The numerical rows follow `reference.dat` in column order. Lines beginning with `#` are supplementary diagnostics. Values in the explanations are rounded. Change one parameter at a time and compare with the limiting cases before applying the same procedure to solver data.
+
+## Essentials
+
+Both programs write plain text: use `python example.py > curve.dat` or redirect the executable in the same way. To regenerate the independent numerical table, run `python reference.py` in the calculation directory (NumPy and, where indicated, mpmath). The checked-in inputs suffice to run either program.
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Check a file and integrate the occupied weight | [Spectral sum rules](read-spectrum/) | C++, Python |
+
+## Further calculations
 
 | I want to… | Example | Interfaces |
 |---|---|---|

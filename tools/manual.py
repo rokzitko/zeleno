@@ -29,14 +29,14 @@ for page, label in [("README", "worked"), ("operations", "operations")]:
     sections.append(re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text))
 
 for _, name in calculations():
-    text = (examples/name/"README.md").read_text()
+    text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "figures/")
     text = text.replace("\n", f" {{#ex-{name}}}\n", 1)
     # Keep the contents focused on calculation titles rather than repeated subheads.
     text = re.sub(r"^## (.+)$", r"### \1 {-}", text, flags=re.M)
     # Keep data with the discussion, then give each program an unbroken listing.
     blocks = dict(listings(name))
     text += f"\n\\Needspace{{6\\baselineskip}}\n\nDirectory: `examples/{name}`.\n"
-    for file in ("input.dat", "reference.dat", "example.py", "example.cpp"):
+    for file in ("generate.py", "input.dat", "reference.dat", "example.py", "example.cpp", "reference.py"):
         if file not in blocks:
             continue
         text += "\n"+keep_listing(blocks[file], f"**{file}**\n\n")+"\n"
