@@ -21,7 +21,8 @@ def install_reprs(core):
         "Pole Transition Finding TailEstimate DysonResult DysonSeries SelfEnergyScan EstimatorComparison "
         "LowEnergy LowEnergyScan LowEnergySecant Suppression CompletedTransform Reconstruction BathSeparation "
         "AdaptiveResult AdaptivePole Projection MatrixPole MatrixEstimate MatrixDysonResult MatrixBathSeparation "
-        "MatrixCompletedTransform MatrixReconstruction TailFit Spectrum MatrixSpectrum"
+        "MatrixCompletedTransform MatrixReconstruction TailFit Spectrum MatrixSpectrum "
+        "RealFrequencyGF MatsubaraGF ImaginaryTimeGF"
     ).split():
         cls = getattr(core, name, None)
         if cls is not None:

@@ -19,6 +19,8 @@ def keep_listing(listing, label=""):
 
 def chapter(name):
     text = (root/f"docs/{name}.md").read_text()
+    if name == "api":
+        text = re.sub(r"^### ", r"\\Needspace{13\\baselineskip}\n\n### ", text, flags=re.M)
     return re.sub(r"^```.+?^```$", lambda m: keep_listing(m[0]), text, flags=re.M | re.S)
 
 

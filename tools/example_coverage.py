@@ -52,7 +52,7 @@ def cpp_operations():
     functions, methods = set(), set()
     for header in (root/"include/zeleno").glob("*.hpp"):
         source = re.sub(r"namespace detail \{.*?\} // namespace detail", "", header.read_text(), flags=re.S)
-        functions.update(re.findall(r"^(?:inline |Jackknife ).*?\b(\w+)\(", source, re.M))
+        functions.update(re.findall(r"^(?:inline |Jackknife ).*?(?<!:)\b(\w+)\(", source, re.M))
         for kind, cls, body in re.findall(r"^(class|struct) (\w+) \{(.*?)^\};", source, re.M | re.S):
             if kind == "class":
                 body = body.partition("public:")[2]

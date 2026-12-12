@@ -50,7 +50,7 @@ int main() {
 |---|---|
 | An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
 | Transition energies and weights | [Broadening](examples/broaden-lines/), [NRG twist averaging](examples/nrg-observables/), [thermal convolution](examples/thermal-mesh/) |
-| A solver table | [Fourier round trip](examples/iw-roundtrip/), [self-energy extraction](examples/dyson-grid/), [quasiparticle weight](examples/measured-sigma/) |
+| A solver table | [Sampled functions](examples/sampled/), [Fourier round trip](examples/iw-roundtrip/), [self-energy extraction](examples/dyson-grid/), [quasiparticle weight](examples/measured-sigma/) |
 | A lattice or impurity model | [Resonant level](examples/resonant-level/), [DMFT update](examples/bethe-step/), [coupled orbitals](examples/matrix-orbitals/), [Nambu symmetry](examples/matrix-nambu/) |
 | Correlations and uncertainties | [Bose zero mode](examples/oscillator/), [two-time dynamics](examples/wigner/), [paired error propagation](examples/fit-errors/) |
 

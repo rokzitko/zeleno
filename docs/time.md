@@ -64,6 +64,24 @@ For arbitrary operator pairs `diagnose_jump(zero_plus, beta_minus, expected, sta
 
 For the coordinate $X=b+b^\dagger$ of an oscillator with $[b,b^\dagger]=1$, the commutator $[X,X]$ vanishes. The lines at $\pm\Omega$ have opposite weights, so use `expected=0` rather than the annihilator's unit jump. The [oscillator calculation](../examples/thermal-edge/) adds a frozen fluctuation $C=0.25$. At $\Omega=0.8$ the zero-frequency retarded value stays at $-2.5$ while the zero Matsubara value changes from $-3$ at $\beta=2$ to $-4.5$ at $\beta=8$. A jump test cannot detect an omitted $C$; check the zero Matsubara value or the nondecaying part of the imaginary-time correlator.
 
+## Sampled functions
+
+Use `RealFrequencyGF(omega, values, statistics=Statistics.fermion, eta=0)` for scalar retarded samples at $\omega+i\eta$. The real, increasing frequency column is relative to the chemical potential. `spectral_density()` makes a linear `Spectrum` from $-\mathrm{Im}\thinspace G/\pi$ for a real spectral measure; any existing broadening stays in the density. A finite table cannot recover unresolved line weights or the missing tails.
+
+`MatsubaraGF(omega, values, beta, statistics, layout, rtol)` checks **real** coordinates with `matsubara_values` and stores a full ordered mesh at the exact theoretical frequencies. The default is fermionic, full mesh, `rtol=1e-10`. `ImaginaryTimeGF(tau, values, beta, statistics)` requires both one-sided endpoints. Both types expose `beta`, `statistics`, `values` and either `omega` or `tau`. Access the same quantities with `()` in C++. `to_tau(tau, moments=[], atol=1e-12)` restores the specified moments, and `to_iw(count)` integrates back at both signs of `count` strictly positive frequencies, including zero once for bosons.
+
+```python
+import numpy as np
+import zeleno as z
+
+w, r, i = np.loadtxt("examples/iw-roundtrip/input.dat").T
+g = z.MatsubaraGF(w,r+1j*i,8,layout=z.MatsubaraLayout.positive_conjugate)
+gt = g.to_tau(np.linspace(0,8,513), moments=[1,.5,.25,.125])
+print(-gt.values[-1].real, gt.to_iw(64).values[64])
+```
+
+In either frequency domain use `bare.dyson(sigma)` or `bare.self_energy(dressed)`. The coordinates and statistics must agree, as must the retarded offsets or inverse temperatures. The new object's `cancellation` vector records one factor per sample; it is empty for ordinary input. The [two-pole calculation](../examples/sampled/) illustrates both domains. The sampled objects are scalar; matrix correlators use the matrix operations, including adjoint rather than elementwise conjugation when applicable.
+
 ## Fourier pair
 
 For a complete curve pass a one-dimensional sequence of frequencies to `Spectrum` evaluation or of times to `imaginary_time`, `boson_time`, `iw_to_tau` and `iw_to_tau_moments`. `tau_to_iw` accepts a sequence of integer indices. Each result follows the input order, as a complex NumPy array or C++ vector. Scalar arguments still give a single complex value.

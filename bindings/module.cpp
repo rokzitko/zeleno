@@ -15,6 +15,7 @@ using namespace zeleno;
 using Data = std::vector<Complex>;
 
 void bind_nrg(nb::module_ &);
+void bind_samples(nb::module_ &);
 #ifdef ZELENO_WITH_EIGEN
 void bind_matrix(nb::module_ &);
 #endif
@@ -241,6 +242,7 @@ NB_MODULE(_core, m) {
         "Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; "
         "Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.");
   bind_nrg(m);
+  bind_samples(m);
   m.def("fourier",[](const Grid &t, const Data &v, double w, double origin) { return fourier(t,v,w,origin); },
         "time"_a,"values"_a,"omega"_a,"origin"_a=0.,
         "Integrate the linear time interpolant against exp(i omega (time-origin)) over the supplied "

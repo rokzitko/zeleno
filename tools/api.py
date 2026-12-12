@@ -44,13 +44,13 @@ for header in sorted((root/"include/zeleno").glob("*.hpp")):
     source = re.sub(r"namespace detail \{.*?\} // namespace detail", "", header.read_text(), flags=re.S)
     for name in re.findall(r"^(?:enum class|struct|class|using) (\w+)", source, re.M):
         headers[name] = header.name
-    for m in re.finditer(r"^(?:inline |Jackknife )[^\n(]*?\b(\w+)\([^;]*?\)\s*(?=\{)", source, re.M):
+    for m in re.finditer(r"^(?:inline |Jackknife )[^\n(]*?(?<!:)\b(\w+)\([^;]*?\)\s*(?=\{)", source, re.M):
         register(header, m[1], m[0])
     for kind, cls, body in re.findall(r"^(class|struct) (\w+) \{(.*?)^\};", source, re.M | re.S):
         public = body.partition("public:")[2].partition("\nprivate:")[0] if kind == "class" else body
         for m in re.finditer(rf"^  (?:explicit )?{cls}\([^;]*?\)(?=\s*[:{{])", public, re.M):
             register(header, cls, m[0].replace("vector<T>", "vector<double>"))
-        for m in re.finditer(r"^  (?:static )?(?:const )?[\w:<>]+ &?(\w+(?:\(\))?)\([^;]*?\)(?: const)?\s*(?=\{)",
+        for m in re.finditer(r"^  (?:static )?(?:const )?[\w:<>]+ &?(\w+(?:\(\))?)\([^;]*?\)(?: const)?\s*(?=[{;])",
                              public, re.M):
             name = "__call__" if m[1] == "operator()" else m[1]
             register(header, cls+"."+name, m[0].replace("vector<T>", "vector<double>"))
@@ -77,6 +77,8 @@ def usage(key, directory):
         "Spectrum.__call__": "level(w+1j*gamma)", "MatrixSpectrum.__call__": "fermion(1j)",
         "KramersKronigPlan.evaluate": "signed.evaluate(w[eta == 0])",
         "RelativeTime.transform": "r.wigner_trace(end/2).transform(0.)",
+        "MatsubaraGF.dyson": "g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))",
+        "RealFrequencyGF.self_energy": "bare.self_energy(g)",
         "PowerBand.__call__": "edge(.25)", "TransformPlan.__call__": "plan(1j)",
     }
     if key in explicit:
@@ -162,6 +164,9 @@ for name, doc in [
 sections.append("## TRIQS exchange\n")
 tree = ast.parse((root/"python/zeleno/triqs.py").read_text())
 for node in tree.body:
+    if isinstance(node,ast.ClassDef) and node.name == "Samples":
+        sections.append(entry(node.name,['Samples(mesh, data: Array, name: str = "")'],
+                              ast.get_docstring(node),["mesh","data","name","points"]))
     if isinstance(node,ast.FunctionDef) and not node.name.startswith("_"):
         sections.append(entry(node.name,[f"{node.name}({ast.unparse(node.args)})"],ast.get_docstring(node)))
         done.add(node.name)

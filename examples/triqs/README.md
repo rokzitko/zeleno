@@ -11,7 +11,7 @@ G(\omega+i\eta)=\frac{\omega-i\eta}{\omega^2+\eta^2},\qquad
 A_\eta(\omega)=\frac{\eta}{\pi(\omega^2+\eta^2)}.
 $$
 
-`MeshReFreqPts` stores the real coordinates, not the imaginary displacement. The array has shape `(5,1,1)`: one orbital matrix for each frequency. `to_triqs` converts a mapping of the two spins to a `BlockGf`; `from_triqs` copies the blocks back. Write just the up block as a native `Gf` under key `G` in a temporary HDF5 archive.
+`MeshReFreqPts` stores the real coordinates, not the imaginary displacement. First exchange the scalar `RealFrequencyGF`, supplying the known statistics and offset on return with `sampled=True`. Then keep the orbital axes explicitly: the array has shape `(5,1,1)`, one orbital matrix per frequency. `to_triqs` converts a mapping of the two spins to a `BlockGf`; `from_triqs` copies the blocks back. Write just the up block as a native `Gf` under key `G` in a temporary HDF5 archive.
 
 ## Expected results
 

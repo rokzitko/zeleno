@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import zeleno as z
 
 pytest.importorskip("triqs")
 from triqs.gfs import BlockGf, Gf, MeshImFreq, MeshImTime, MeshReFreqPts
@@ -38,3 +39,29 @@ def test_export_new_data():
     np.testing.assert_array_equal(to_triqs(s).data, s.data)
     with pytest.raises(ValueError):
         Samples(m, np.ones(2))
+
+
+@pytest.mark.parametrize("stat", [z.Statistics.fermion, z.Statistics.boson])
+def test_sampled_thermal_blocks_keep_full_mesh(tmp_path, stat):
+    iw = z.matsubara_grid(4,3.,stat,full=True)
+    g = z.MatsubaraGF(iw.imag,1/(iw-.4),3.,stat)
+    t = g.to_tau(np.linspace(0,3,33),[1.,.4])
+    path = tmp_path/"sampled.h5"
+    write_archive(path,"G",{"a":g,"b":g})
+    result = read_archive(path,"G",sampled=True)["b"]
+    assert result.statistics == stat and result.beta == 3.
+    np.testing.assert_array_equal(result.values,g.values)
+    np.testing.assert_array_equal(result.omega,g.omega)
+    np.testing.assert_array_equal(from_triqs(to_triqs(t),sampled=True).values,t.values)
+    with pytest.raises(ValueError,match="uniform"):
+        to_triqs(g.to_tau([0,.4,3.]))
+
+
+def test_real_exchange_requires_missing_metadata():
+    g = z.RealFrequencyGF([-1,0,2],[1j,2j,3j],eta=.125)
+    native = to_triqs(g)
+    with pytest.raises(ValueError,match="statistics and eta"):
+        from_triqs(native,sampled=True)
+    copy = from_triqs(native,sampled=True,statistics=g.statistics,eta=g.eta)
+    np.testing.assert_array_equal(copy.omega,g.omega)
+    np.testing.assert_array_equal(copy.values,g.values)

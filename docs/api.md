@@ -171,6 +171,30 @@ ImaginaryBranch(tau: Seq[float], right: Seq[Seq[complex]], left: Seq[Seq[complex
 <zeleno/contour.hpp>
 ```
 
+### ImaginaryTimeGF
+
+Scalar imaginary-time samples on an increasing, possibly irregular mesh including one-sided endpoints at zero and beta.
+
+`values`, `statistics`, `beta`, `tau`.
+
+```text
+ImaginaryTimeGF(tau: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion)
+<zeleno/samples.hpp>
+ImaginaryTimeGF(std::vector<double> tau, std::vector<Complex> values, double beta, Statistics statistics = Statistics::fermion)
+```
+
+### ImaginaryTimeGF.to_iw
+
+Fourier integrate the linear time interpolant at count positive and negative frequencies and, for bosons, one zero mode.
+
+```text
+ImaginaryTimeGF.to_iw(count: int) -> MatsubaraGF
+<zeleno/samples.hpp>
+MatsubaraGF to_iw(int count) const
+```
+
+[Sampled functions](../examples/sampled/): `restored.to_iw(64)`.
+
 ### Interpolation
 
 Linear segments or shape-preserving Steffen cubics for scalar densities.
@@ -490,6 +514,54 @@ Matrix occupation(double temperature, double atol = 1e-11) const
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.occupation(1 / beta)`.
 
+### MatsubaraGF
+
+Full ordered scalar samples at i omega_n. Supply real omega_n. Coordinates are validated then canonicalized at beta; positive_conjugate explicitly asserts scalar conjugation.
+
+`values`, `statistics`, `omega`, `cancellation`, `beta`.
+
+```text
+MatsubaraGF(omega: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion, layout: MatsubaraLayout = MatsubaraLayout.full, rtol: float = 1e-10)
+<zeleno/samples.hpp>
+MatsubaraGF(std::span<const double> omega, std::span<const Complex> values, double beta, Statistics statistics = Statistics::fermion, MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10)
+```
+
+### MatsubaraGF.dyson
+
+Return the dressed propagator on the same mesh with pointwise cancellation factors. Statistics, coordinates and offset or beta must match.
+
+```text
+MatsubaraGF.dyson(sigma: MatsubaraGF) -> MatsubaraGF
+<zeleno/samples.hpp>
+MatsubaraGF dyson(const MatsubaraGF &sigma) const
+```
+
+[Sampled functions](../examples/sampled/): `g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))`.
+
+### MatsubaraGF.self_energy
+
+Return the difference of inverse propagators with cancellation factors. Use the bare propagator as receiver and supply dressed samples on the identical mesh.
+
+```text
+MatsubaraGF.self_energy(g: MatsubaraGF) -> MatsubaraGF
+<zeleno/samples.hpp>
+MatsubaraGF self_energy(const MatsubaraGF &g) const
+```
+
+[Sampled functions](../examples/sampled/): `g0.self_energy(gi)`.
+
+### MatsubaraGF.to_tau
+
+Invert the full Fourier series on a grid spanning [0,beta]. Supply moments starting at M0 to restore omitted inverse-frequency powers. The default is the raw truncated sum.
+
+```text
+MatsubaraGF.to_tau(tau: Seq[float], moments: Seq[complex] = [], atol: float = 1e-12) -> ImaginaryTimeGF
+<zeleno/samples.hpp>
+ImaginaryTimeGF to_tau(std::vector<double> tau, std::span<const Complex> moments = {}, double atol = 1e-12) const
+```
+
+[Sampled functions](../examples/sampled/): `gi.to_tau(np.linspace(0, 8, 513), [1, 0, 0.25, 0])`.
+
 ### MatsubaraLayout
 
 Full ordered mesh or nonnegative frequencies with explicit scalar conjugation.
@@ -654,6 +726,54 @@ Spectrum time_average() const
 ```
 
 [Two-site quench](../examples/quench/): `q.time_average()`.
+
+### RealFrequencyGF
+
+Scalar retarded samples at omega + i eta with increasing real omega relative to mu. The nonnegative imaginary offset eta has energy units.
+
+`values`, `statistics`, `omega`, `cancellation`, `eta`.
+
+```text
+RealFrequencyGF(omega: Seq[float], values: Seq[complex], statistics: Statistics = Statistics.fermion, eta: float = 0.0)
+<zeleno/samples.hpp>
+RealFrequencyGF(std::vector<double> omega, std::vector<Complex> values, Statistics statistics = Statistics::fermion, double eta = 0.)
+```
+
+### RealFrequencyGF.dyson
+
+Return the dressed propagator on the same mesh with pointwise cancellation factors. Statistics, coordinates and offset or beta must match.
+
+```text
+RealFrequencyGF.dyson(sigma: RealFrequencyGF) -> RealFrequencyGF
+<zeleno/samples.hpp>
+RealFrequencyGF dyson(const RealFrequencyGF &sigma) const
+```
+
+[Sampled functions](../examples/sampled/): `bare.dyson(sigma)`.
+
+### RealFrequencyGF.self_energy
+
+Return the difference of inverse propagators with cancellation factors. Use the bare propagator as receiver and supply dressed samples on the identical mesh.
+
+```text
+RealFrequencyGF.self_energy(g: RealFrequencyGF) -> RealFrequencyGF
+<zeleno/samples.hpp>
+RealFrequencyGF self_energy(const RealFrequencyGF &g) const
+```
+
+[Sampled functions](../examples/sampled/): `bare.self_energy(g)`.
+
+### RealFrequencyGF.spectral_density
+
+Return a linear Spectrum of -Im G/pi for a scalar real spectral measure. A finite eta remains in the line shape; this neither deconvolves nor recovers missing tails.
+
+```text
+RealFrequencyGF.spectral_density() -> Spectrum
+<zeleno/samples.hpp>
+Spectrum spectral_density() const
+```
+
+[Sampled functions](../examples/sampled/): `g.spectral_density()`.
 
 ### Reconstruction
 
@@ -1871,6 +1991,18 @@ read_density(path: str | PathLike) -> Spectrum
 
 [Spectral sum rules](../examples/read-spectrum/): `z.read_density('input.dat')`.
 
+### read_gf
+
+Read a zeleno-v1 scalar table with domain, statistics and eta or beta in the first line. The three columns are coordinate, real part and imaginary part.
+
+```text
+read_gf(path: str | PathLike) -> RealFrequencyGF | MatsubaraGF | ImaginaryTimeGF
+<zeleno/samples.hpp>
+SampledGF read_gf(const std::string &path)
+```
+
+[Sampled functions](../examples/sampled/): `z.read_gf(path)`.
+
 ### read_nrg_h5
 
 Read an NRG Ljubljana version-1 HDF5 spectrum, including both quadratures.
@@ -2097,6 +2229,19 @@ TwoTime volterra(const TwoTime &source, const TwoTime &kernel)
 
 [Coherent bath](../examples/memory/): `z.volterra(retarded(g.real), retarded(kernel.real))`.
 
+### write_gf
+
+Write or replace a zeleno-v1 text table of scalar samples and physical mesh metadata. Derived cancellation diagnostics are not serialized.
+
+```text
+write_gf(path: str | PathLike, samples: RealFrequencyGF | MatsubaraGF | ImaginaryTimeGF) -> None
+<zeleno/samples.hpp>
+void write_gf(std::ostream &output, const SampledGF &samples)
+void write_gf(const std::string &path, const SampledGF &samples)
+```
+
+[Sampled functions](../examples/sampled/): `z.write_gf(path, gt)`.
+
 ### z_average
 
 Average integrated masses of equally weighted twist runs. Empty runs contribute zero and still count.
@@ -2135,32 +2280,48 @@ Complex band_root(Complex z, double D)
 
 ## TRIQS exchange
 
-### from_triqs
+### Samples
 
-Take an independent copy. Block names and their order are retained.
+Literal mesh and values; trailing dimensions are in the original basis.
+
+`mesh`, `data`, `name`, `points`.
 
 ```text
-from_triqs(g)
+Samples(mesh, data: Array, name: str = "")
+```
+
+### from_triqs
+
+Copy a Gf or ordered blocks. With sampled=True return scalar mesh-aware objects.
+
+Thermal meshes supply beta and statistics. Real meshes require explicit statistics
+and eta in sampled mode because TRIQS does not record these in a real mesh.
+
+```text
+from_triqs(g, *, sampled=False, statistics=None, eta=None)
 ```
 
 [TRIQS archive](../examples/triqs/): `from_triqs(to_triqs({'up': samples, 'down': samples}))`.
 
 ### to_triqs
 
-Return a new owning Gf or BlockGf.
+Build an owning Gf or BlockGf from Samples or scalar sampled objects without interpolation.
+
+Imaginary-time meshes must be uniform. A real TRIQS mesh retains the frequencies
+but does not store the imaginary offset or statistics.
 
 ```text
 to_triqs(samples)
 ```
 
-[TRIQS archive](../examples/triqs/): `to_triqs({'up': samples, 'down': samples})`.
+[TRIQS archive](../examples/triqs/): `to_triqs(curve)`.
 
 ### read_archive
 
-Read a native TRIQS Green function from an HDFArchive.
+Read one native archive key, following the metadata conventions of from_triqs.
 
 ```text
-read_archive(path, key)
+read_archive(path, key, *, sampled=False, statistics=None, eta=None)
 ```
 
 [TRIQS archive](../examples/triqs/): `read_archive(path, 'G')`.

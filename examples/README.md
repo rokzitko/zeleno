@@ -46,6 +46,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 
 | I want to… | Example | Interfaces |
 |---|---|---|
+| Keep coordinates and statistics through Dyson and Fourier steps | [Sampled functions](sampled/) | C++, Python |
 | Integrate a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) | C++, Python |
 | Compare analytic and tabulated lattice densities | [Three band shapes](band-shapes/) | C++, Python |
 | Distinguish a hard gap from a linear pseudogap | [Threshold scan](gap-test/) | C++, Python |

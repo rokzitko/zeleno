@@ -69,7 +69,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `matrix_lattice_hybridization` | [matrix-bath](matrix-bath/) | [matrix-bath](matrix-bath/) |
 | `matrix_self_energy` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
 | `matsubara` | [moment-convergence](moment-convergence/) | [moment-convergence](moment-convergence/) |
-| `matsubara_grid` | [bethe-step](bethe-step/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [oscillator](oscillator/) | [bethe-step](bethe-step/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [oscillator](oscillator/) |
+| `matsubara_grid` | [bethe-step](bethe-step/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [oscillator](oscillator/), [sampled](sampled/) | [bethe-step](bethe-step/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [oscillator](oscillator/), [sampled](sampled/) |
 | `matsubara_values` | [hubbard-atom](hubbard-atom/), [iw-roundtrip](iw-roundtrip/) | [hubbard-atom](hubbard-atom/), [iw-roundtrip](iw-roundtrip/) |
 | `nambu_rotate` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
 | `nrg_broaden` | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) | [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/) |
@@ -83,6 +83,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `read_archive` | — | [triqs](triqs/) |
 | `read_bins` | — | [nrg-files](nrg-files/) |
 | `read_density` | — | [bethe-step](bethe-step/), [density-iw](density-iw/), [density-tau](density-tau/), [gapped-bands](gapped-bands/), [read-spectrum](read-spectrum/), [retarded](retarded/) |
+| `read_gf` | [sampled](sampled/) | [sampled](sampled/) |
 | `read_nrg_h5` | — | [nrg-files](nrg-files/) |
 | `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [bethe-step](bethe-step/), [broaden-lines](broaden-lines/), [contour](contour/), [density-iw](density-iw/), [density-tau](density-tau/), [dyson-grid](dyson-grid/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [iw-roundtrip](iw-roundtrip/), [jackknife](jackknife/), [kk-grid](kk-grid/), [kramers-kronig](kramers-kronig/), [low-energy](low-energy/), [matrix](matrix/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-orbitals](matrix-orbitals/), [matrix-poles](matrix-poles/), [matrix-thermal](matrix-thermal/), [measured-sigma](measured-sigma/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [pole-separation](pole-separation/), [quench](quench/), [read-spectrum](read-spectrum/), [reconstruction](reconstruction/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [spectral-tail](spectral-tail/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
 | `read_tdnrg` | — | [quench](quench/) |
@@ -105,6 +106,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `truncate_memory` | [memory](memory/) | [memory](memory/) |
 | `volterra` | [memory](memory/) | [memory](memory/) |
 | `write_archive` | — | [triqs](triqs/) |
+| `write_gf` | [sampled](sampled/) | [sampled](sampled/) |
 | `z_average` | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) |
 
 ## Methods
@@ -112,6 +114,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | Operation | C++ | Python |
 |------------------------------------|---------------------------|---------------------------|
 | `AdaptiveRun.validate` | [nrg-files](nrg-files/) | [nrg-adaptive](nrg-adaptive/) |
+| `ImaginaryTimeGF.to_iw` | [sampled](sampled/) | [sampled](sampled/) |
 | `Jackknife.covariance` | — | [bath-pole](bath-pole/), [fit-errors](fit-errors/) |
 | `Keldysh()` | [memory](memory/) | [contour](contour/), [memory](memory/) |
 | `Keldysh.occupation` | [wigner](wigner/) | [wigner](wigner/) |
@@ -125,6 +128,9 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `MatrixSpectrum.moment` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.moment_about` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.occupation` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatsubaraGF.dyson` | [sampled](sampled/) | [sampled](sampled/) |
+| `MatsubaraGF.self_energy` | [sampled](sampled/) | [sampled](sampled/) |
+| `MatsubaraGF.to_tau` | [sampled](sampled/) | [sampled](sampled/) |
 | `PowerBand()` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
 | `PowerBand.continuum` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
 | `PowerBand.imaginary_time` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
@@ -133,6 +139,9 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `Quench.at` | [quench](quench/) | [quench](quench/) |
 | `Quench.retarded` | [quench](quench/) | [quench](quench/) |
 | `Quench.time_average` | [quench](quench/) | [quench](quench/) |
+| `RealFrequencyGF.dyson` | [sampled](sampled/) | [sampled](sampled/) |
+| `RealFrequencyGF.self_energy` | [sampled](sampled/) | [sampled](sampled/) |
+| `RealFrequencyGF.spectral_density` | [sampled](sampled/) | [sampled](sampled/) |
 | `RelativeTime.transform` | [wigner](wigner/) | [memory](memory/), [wigner](wigner/) |
 | `RelativeTime.truncated` | [wigner](wigner/) | [wigner](wigner/) |
 | `Spectrum()` | [batch](batch/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [kramers-kronig](kramers-kronig/), [oscillator](oscillator/), [quench](quench/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
@@ -142,7 +151,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `Spectrum.from_imaginary_part` | [kramers-kronig](kramers-kronig/) | [kramers-kronig](kramers-kronig/) |
 | `Spectrum.from_poles` | [hybridization](hybridization/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/) | [hybridization](hybridization/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/) |
 | `Spectrum.imaginary_time` | [density-tau](density-tau/), [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [density-tau](density-tau/), [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
-| `Spectrum.moment` | [bethe-step](bethe-step/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [weighted-band](weighted-band/) | [bethe-step](bethe-step/), [broaden-lines](broaden-lines/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [weighted-band](weighted-band/) |
+| `Spectrum.moment` | [bethe-step](bethe-step/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [weighted-band](weighted-band/) | [bethe-step](bethe-step/), [broaden-lines](broaden-lines/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [sampled](sampled/), [weighted-band](weighted-band/) |
 | `Spectrum.moment_about` | [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
 | `Spectrum.occupation` | [density-tau](density-tau/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/) | [density-tau](density-tau/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/), [resonant-level](resonant-level/), [spectral-tail](spectral-tail/) |
 | `Spectrum.tail` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |

@@ -15,6 +15,7 @@
 #include "nrg.hpp"
 #include "power_band.hpp"
 #include "reconstruction.hpp"
+#include "samples.hpp"
 #include "spectrum.hpp"
 #include "table.hpp"
 #include "thermal.hpp"

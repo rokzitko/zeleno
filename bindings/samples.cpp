@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <nanobind/nanobind.h>
+#include "arrays.hpp"
+#include <nanobind/stl/filesystem.h>
+#include <nanobind/stl/variant.h>
+#include <zeleno/samples.hpp>
+
+using namespace nb::literals;
+using namespace zeleno;
+using Data = std::vector<Complex>;
+
+template<class G>
+void bind_values(nb::class_<G> &cls) {
+  cls.def_prop_ro("values",[](const G &g) { return array_result(g.values()); },nb::rv_policy::move)
+     .def_prop_ro("statistics",&G::statistics);
+}
+
+template<class G>
+void bind_frequency(nb::class_<G> &cls) {
+  bind_values(cls);
+  cls.def_prop_ro("omega",[](const G &g) { return array_result(g.omega()); },nb::rv_policy::move)
+     .def_prop_ro("cancellation",[](const G &g) { return array_result(g.cancellation()); },nb::rv_policy::move)
+     .def("dyson",&G::dyson,"sigma"_a,
+          "Return the dressed propagator on the same mesh with pointwise cancellation factors. "
+          "Statistics, coordinates and offset or beta must match.")
+     .def("self_energy",&G::self_energy,"g"_a,
+          "Return the difference of inverse propagators with cancellation factors. "
+          "Use the bare propagator as receiver and supply dressed samples on the identical mesh.");
+}
+
+void bind_samples(nb::module_ &m) {
+  nb::class_<RealFrequencyGF> real(m,"RealFrequencyGF",
+    "Scalar retarded samples at omega + i eta with increasing real omega relative to mu. "
+    "The nonnegative imaginary offset eta has energy units.");
+  nb::class_<MatsubaraGF> iw(m,"MatsubaraGF",
+    "Full ordered scalar samples at i omega_n. Supply real omega_n. Coordinates are validated "
+    "then canonicalized at beta; positive_conjugate explicitly asserts scalar conjugation.");
+  nb::class_<ImaginaryTimeGF> time(m,"ImaginaryTimeGF",
+    "Scalar imaginary-time samples on an increasing, possibly irregular mesh including "
+    "one-sided endpoints at zero and beta.");
+  bind_frequency(real);
+  bind_frequency(iw);
+  bind_values(time);
+  real.def(nb::init<Grid,Data,Statistics,double>(),"omega"_a,"values"_a,"statistics"_a=Statistics::fermion,"eta"_a=0.)
+      .def_prop_ro("eta",&RealFrequencyGF::eta)
+      .def("spectral_density",&RealFrequencyGF::spectral_density,
+           "Return a linear Spectrum of -Im G/pi for a scalar real spectral measure. A finite eta "
+           "remains in the line shape; this neither deconvolves nor recovers missing tails.");
+  iw.def(nb::init<Grid,Data,double,Statistics,MatsubaraLayout,double>(),"omega"_a,"values"_a,"beta"_a,
+         "statistics"_a=Statistics::fermion,"layout"_a=MatsubaraLayout::full,"rtol"_a=1e-10)
+    .def_prop_ro("beta",&MatsubaraGF::beta)
+    .def("to_tau",[](const MatsubaraGF &g, const Grid &t, const Data &moments, double atol) {
+      return g.to_tau(t,moments,atol);
+    },"tau"_a,"moments"_a=Data{},"atol"_a=1e-12,nb::call_guard<nb::gil_scoped_release>(),
+      "Invert the full Fourier series on a grid spanning [0,beta]. Supply moments starting at M0 "
+      "to restore omitted inverse-frequency powers. The default is the raw truncated sum.");
+  time.def(nb::init<Grid,Data,double,Statistics>(),"tau"_a,"values"_a,"beta"_a,"statistics"_a=Statistics::fermion)
+      .def_prop_ro("beta",&ImaginaryTimeGF::beta)
+      .def_prop_ro("tau",[](const ImaginaryTimeGF &g) { return array_result(g.tau()); },nb::rv_policy::move)
+      .def("to_iw",&ImaginaryTimeGF::to_iw,"count"_a,nb::call_guard<nb::gil_scoped_release>(),
+           "Fourier integrate the linear time interpolant at count positive and negative frequencies "
+           "and, for bosons, one zero mode.");
+  m.def("read_gf",[](const std::filesystem::path &path) { return read_gf(path.string()); },"path"_a,
+        "Read a zeleno-v1 scalar table with domain, statistics and eta or beta in the first line. "
+        "The three columns are coordinate, real part and imaginary part.");
+  m.def("write_gf",[](const std::filesystem::path &path, const SampledGF &g) { write_gf(path.string(),g); },
+        "path"_a,"samples"_a,
+        "Write or replace a zeleno-v1 text table of scalar samples and physical mesh metadata. "
+        "Derived cancellation diagnostics are not serialized.");
+}
