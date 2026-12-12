@@ -20,6 +20,7 @@ curves = {
     "dyson-grid": (r"$\omega_n$", "Lost decimal digits (estimate)", {2:"log10 cancellation"}),
     "broaden-lines": (r"$\omega$", "Spectral density", {1:"Gaussian", 2:"Lorentzian", 3:"Log Gaussian"}),
     "nrg-observables": (r"$\omega$", "Spectral density", {1:"Single twist", 2:"Four twists"}),
+    "bethe-step": (r"$\omega_n$", "Imaginary part", {1:"Local G", 2:"Bath", 3:"Weiss G"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")

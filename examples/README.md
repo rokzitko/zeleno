@@ -37,6 +37,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Extract a small self-energy from two propagators | [Dyson cancellation](dyson-grid/) | C++, Python |
 | Turn line weights into continuous curves | [Three broadening kernels](broaden-lines/) | C++, Python |
 | Average twists before computing observables | [NRG to occupation](nrg-observables/) | C++, Python |
+| Update the bath and Weiss field once | [Bethe DMFT step](bethe-step/) | C++, Python |
 
 ## Further calculations
 
