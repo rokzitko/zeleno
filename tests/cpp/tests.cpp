@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest/doctest.h>
+#include <zeleno/zeleno.hpp>
+
+using namespace zeleno;
+
+TEST_CASE("A mixed measure has independent continuum and discrete contributions") {
+  Spectrum s({-2.,0.,2.},{0.,0.25,0.},{{-1.,0.25},{3.,0.25}});
+  CHECK(s.moment(0) == 1.);
+  CHECK(s.moment(1) == 0.5);
+  CHECK(std::abs(s.moment(2)-17./6) < 1e-14);
+  CHECK(std::abs(s.occupation(0)-0.5) < 1e-14);
+  CHECK(std::abs(s.imaginary_time(0,30)+s.imaginary_time(30,30)+1.) < 1e-13);
+  CHECK_THROWS_AS(s(-1.), std::domain_error);
+  CHECK(s(Complex(0,-1)) == std::conj(s(Complex(0,1))));
+  CHECK(Spectrum{}(0.) == 0.);
+  CHECK_THROWS(Spectrum({0.,0.},{0.,1.}));
+  CHECK_THROWS(Spectrum({0.,1.},{0.}));
+  CHECK_THROWS(Spectrum({}, {}, {{1.,NAN}}));
+}
+
+TEST_CASE("Cauchy transform has the correct rim, principal value, and far field") {
+  Spectrum flat({-1.,-1e-12,0.,0.2,1.},{0.5,0.5,0.5,0.5,0.5});
+  CHECK(std::abs(flat(0.)-Complex(0,-pi/2)) < 1e-14);
+  CHECK(std::abs(flat(0.2)-Complex(0.5*std::log(1.5),-pi/2)) < 1e-14);
+  CHECK_THROWS_AS(flat(1.), std::domain_error);
+  CHECK(std::abs(flat(1e14)*1e14-1.) < 1e-14);
+  Spectrum odd({-1.,1.},{-1.,1.});
+  CHECK(std::abs(odd(1e10)*1e20-2./3) < 1e-14);
+  CHECK(std::abs(odd(0.)+2.) < 1e-14);
+  auto re = kramers_kronig(std::vector{-1.,0.,2.},std::vector{0.,-pi,0.},std::vector{0.},3.);
+  CHECK(std::abs(re[0]-3.+std::log(2.)) < 1e-14);
+  CHECK(std::abs(semicircle(0.)-Complex(0,-2)) < 1e-15);
+  CHECK(std::abs(chain(-2.)+1/std::sqrt(3.)) < 1e-15);
+  CHECK_THROWS(chain(1.));
+}
+
+TEST_CASE("Fourier convention and thermal endpoints") {
+  std::vector<double> t{0,0.3,1.7,2.};
+  std::vector<Complex> linear{0,0.3,1.7,2.};
+  const Complex iw(0,pi/2);
+  CHECK(std::abs(tau_to_iw(t,linear,0)-(-2./iw+2./(iw*iw))) < 1e-14);
+  CHECK(std::abs(tau_to_iw(t,linear,0,Statistics::boson)-2.) < 1e-15);
+  std::vector<Complex> g{-1./iw,1./iw};
+  CHECK(std::abs(iw_to_tau(g,2,2,1)+0.5) < 1e-15);
+  CHECK_THROWS(iw_to_tau(g,2,0,0,0,Statistics::boson));
+  CHECK(fermi(0,0) == 0.5);
+  CHECK(fermi(10,1e-9) == 0.);
+  Spectrum pole({}, {}, {{0.,1.}});
+  CHECK(pole.occupation(0) == 0.5);
+}
+
+TEST_CASE("Two-time retarded data and analytic quench") {
+  Quench q({{1.,0.,1.}});
+  CHECK(q.retarded(1.,2.) == 0.);
+  CHECK(std::abs(q.retarded(2.,2.)-Complex(0,-1)) < 1e-15);
+  CHECK(q.at(7.)(2.) == q.time_average()(2.));
+  TwoTime data({0.,0.2,2.},{{1.,1.,1.},{2.,2.},{3.}});
+  CHECK(data(0,2) == 0.);
+  CHECK(data.transform(1,0) == 3.6);
+  CHECK_THROWS(data.transform(2,0));
+  CHECK_THROWS(TwoTime({0.,1.},{{1.},{2.}}));
+  CHECK(diagnose_quench(q,2.)[1].status == Status::not_applicable);
+}
+
+TEST_CASE("Diagnostics distinguish normalization, positivity, and loss of precision") {
+  Spectrum s({}, {}, {{-0.1,1.1},{0.003,-0.1}});
+  auto report = diagnose_fermion(s,1e-8,0.,0.);
+  CHECK(report[0].status == Status::pass);
+  CHECK(report[1].status == Status::fail);
+  CHECK(report[1].frequency.value() == 0.003);
+  CHECK(report[2].status == Status::fail);
+  CHECK(report[3].status == Status::inconclusive);
+  const Complex g0(0.2,-0.8), sigma(1.,-0.05);
+  CHECK(std::abs(self_energy(g0,dyson(g0,sigma).value).value-sigma) < 1e-14);
+  CHECK(self_energy(1.,1.+1e-12).cancellation > 1e12);
+  CHECK_THROWS(dyson(1.,1.));
+  CHECK_THROWS(broaden(std::vector{Pole{0.,1.}},std::vector{1.},0.1,Kernel::log_gaussian));
+}

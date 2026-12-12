@@ -1,0 +1,24 @@
+# Worked examples
+
+Each directory contains a short program, its inputs, a physical interpretation and numerical reference values.
+After installing Zeleno, change to the directory of interest and run `python example.py`.
+For C++ examples, from the same directory run
+
+```sh
+c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
+/tmp/zeleno-example
+```
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Integrate a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) | C++, Python |
+| Reconstruct the real part from the imaginary part | [Asymmetric band](kramers-kronig/) | C++, Python |
+| Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
+| Calculate a transient spectrum with negative weight | [Two-site quench](quench/) | C++, Python |
+| Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | Python |
+| Propagate correlated errors through a ratio | [Paired bins](jackknife/) | Python |
+| Detect a negative damping eigenvalue | [Matrix causality](matrix/) | Python with Eigen |
+| Exchange a nonuniform mesh through HDF5 | [TRIQS archive](triqs/) | Python with TRIQS 4 |
+
+From the project root, `python examples/check.py` compares the basic Python outputs to `reference.dat`.
+Add `--matrix`, `--triqs` or `--cpp-dir build` for the corresponding installed features or compiled examples.

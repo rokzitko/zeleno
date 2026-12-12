@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+include("${CMAKE_CURRENT_LIST_DIR}/zelenoTargets.cmake")
+if("matrix" IN_LIST zeleno_FIND_COMPONENTS AND @ZELENO_WITH_EIGEN@)
+  include(CMakeFindDependencyMacro)
+  find_dependency(Eigen3 3.4 CONFIG)
+  include("${CMAKE_CURRENT_LIST_DIR}/zelenoMatrixTargets.cmake")
+  set(zeleno_matrix_FOUND TRUE)
+endif()
+check_required_components(zeleno)

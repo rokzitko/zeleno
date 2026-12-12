@@ -1,0 +1,15 @@
+site_name: Zeleno
+repo_url: https://github.com/rokzitko/zeleno
+nav:
+  - Getting started: index.md
+  - Spectra and dispersion relations: spectra.md
+  - Time and frequency: time.md
+  - Diagnostics: diagnostics.md
+  - Data exchange: exchange.md
+markdown_extensions:
+  - fenced_code
+  - tables
+  - pymdownx.arithmatex:
+      generic: true
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

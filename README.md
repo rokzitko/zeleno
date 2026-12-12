@@ -1,0 +1,67 @@
+# Zeleno
+
+**Green's functions for quantum many-body physics** · C++20 and Python
+
+[User's and Reference Manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
+[Worked examples](examples/README.md) · [Getting started](docs/index.md) ·
+[Numerical conventions](docs/spectra.md) · [Tests](CONTRIBUTING.md)
+
+Zeleno evaluates Green's functions from discrete poles and continuous spectra, performs dispersion and Fourier transforms, and tests physical constraints. The C++ core needs only standard headers. No many-body solver is required.
+
+```cpp
+#include <zeleno/spectrum.hpp>
+#include <iostream>
+
+int main() {
+  zeleno::Spectrum atom({}, {}, {{-1., 0.5}, {1., 0.5}});
+  std::cout << atom.occupation(0.) << '\n';  // (0.5,0), per spin
+}
+```
+
+Save as `atom.cpp`, then run `c++ -std=c++20 -Iinclude atom.cpp -o atom` and `./atom`.
+For Python, install with `python -m pip install .` from this checkout:
+
+```python
+import zeleno as z
+
+atom = z.Spectrum(poles=[z.Pole(-1, 0.5), z.Pole(1, 0.5)])
+print(atom(1j*z.matsubara(0, beta=8)))
+print(z.format_report(z.diagnose_fermion(
+    atom, first_moment=0, temperature=0, measured_occupation=0.5)))
+```
+
+## What can I calculate?
+
+| Question | Starting point |
+|---|---|
+| How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
+| How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
+| How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
+| Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
+| Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |
+| Are the off-diagonal elements compatible with causality? | [Matrix example](examples/matrix/) |
+| How do I use existing numerical results? | [NRG and TRIQS](docs/exchange.md) |
+
+![Transient spectral function of a two-site system](docs/quench.png)
+
+**A quench in a two-site system.** The negative region at fixed earlier time is physical.
+Both curves have unit integrated weight. The [exact calculation](examples/quench/) uses $U=4J$ and the plot uses $\eta=0.1J$.
+
+## Installation
+
+```sh
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --install build
+```
+
+Use `find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED)` and `target_link_libraries(my_solver PRIVATE zeleno::zeleno)`.
+For the optional matrix and moment-fitting routines, install Eigen 3.4 or newer, add `-DZELENO_WITH_EIGEN=ON` to CMake, or run
+`python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`.
+See [installation and version selection](docs/index.md) for CMake components.
+
+## Status
+
+The initial 0.1 series is under development. The [coverage inventory](ROADMAP.md) distinguishes available calculations from planned extensions.
+The [diagnostic guide](docs/diagnostics.md) describes the assumptions behind each check.
+
+Licensed under [GPL-3.0-or-later](LICENSE).

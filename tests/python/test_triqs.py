@@ -1,0 +1,40 @@
+import numpy as np
+import pytest
+
+pytest.importorskip("triqs")
+from triqs.gfs import BlockGf, Gf, MeshImFreq, MeshImTime, MeshReFreqPts
+from h5 import HDFArchive
+from zeleno.triqs import Samples, from_triqs, read_archive, to_triqs, write_archive
+
+
+@pytest.mark.parametrize("mesh", [
+    MeshReFreqPts(np.array([-3., -1e-8, 0., 0.3, 1.])),
+    MeshImFreq(beta=3., statistic="Fermion", n_iw=4),
+    MeshImTime(beta=5., statistic="Boson", n_tau=7),
+])
+def test_native_archive(mesh, tmp_path):
+    g = Gf(mesh=mesh, target_shape=[2, 2])
+    g.data[:] = np.arange(len(mesh))[:, None, None] + np.array([[1j, 2], [-3j, 4j]])
+    block = BlockGf(name_list=["up", "down"], block_list=[g, g.copy()], make_copies=False)
+    s = from_triqs(block)
+    g.data[:] = 0
+    np.testing.assert_array_equal(s["up"].data, block["down"].data)
+    np.testing.assert_array_equal(s["up"].points, [p.value for p in mesh])
+    path = tmp_path / "test.h5"
+    write_archive(path, "G", s)
+    with HDFArchive(str(path), "r") as a:
+        assert isinstance(a["G"], BlockGf)
+    out = read_archive(path, "G")
+    assert list(out) == ["up", "down"]
+    assert out["up"].mesh == mesh
+    np.testing.assert_array_equal(out["up"].data, s["up"].data)
+    with pytest.raises(FileExistsError):
+        write_archive(path, "G", s)
+
+
+def test_export_new_data():
+    m = MeshReFreqPts(np.array([-1., 0., 2.]))
+    s = Samples(m, np.array([1j, 2j, 3j]))
+    np.testing.assert_array_equal(to_triqs(s).data, s.data)
+    with pytest.raises(ValueError):
+        Samples(m, np.ones(2))

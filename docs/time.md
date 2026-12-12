@@ -1,0 +1,72 @@
+# Time and frequency
+
+## Imaginary time
+
+At inverse temperature $\beta>0$, `matsubara(n, beta, statistics)` gives the real number $\omega_n$, not $i\omega_n$. The default `Statistics.fermion` means $\omega_n=(2n+1)\pi/\beta$. Choose `Statistics.boson` for $\omega_n=2n\pi/\beta$. Indices can be negative.
+
+For a fermionic spectral measure use `s.imaginary_time(tau, beta, atol=1e-11)`:
+
+$$
+G(\tau)=-\int A(E)\frac{e^{-E\tau}}{1+e^{-\beta E}}\,dE,\qquad
+0\leq\tau\leq\beta .
+$$
+
+The endpoints denote $0^+$ and $\beta^-$. For negative energies the kernel is evaluated with $e^{(\beta-\tau)E}/(1+e^{\beta E})$ to avoid overflow. Discrete and continuous contributions are added. The same quadrature convention applies as for occupation, with extra breakpoints for the decay lengths $1/\tau$ and $1/(\beta-\tau)$ in energy.
+
+For one canonical fermion, $G(0^+)=n-1$, $G(\beta^-)=-n$. In particular the **sum** of the endpoints is $-1$. Do not replace the first point by the last to make a periodic table.
+
+## Fourier pair
+
+`tau_to_iw(tau, values, n, statistics)` takes a strictly increasing mesh including zero and $\beta$ and computes
+
+$$
+G(i\omega_n)=\int_0^\beta e^{i\omega_n\tau}G(\tau)\,d\tau.
+$$
+
+Each panel of the linear interpolant is transformed analytically. For a constant panel the transform is proportional to $\sin u/u$ with $u=\omega_n\Delta\tau/2$; the slope contributes its derivative. Near zero a series avoids loss of precision. The integration of the interpolant is exact up to roundoff, but curved data still require mesh refinement. For smooth data halving the mesh spacing usually reduces the leading interpolation error by a factor of four.
+
+`iw_to_tau(values, beta, tau, m0=0, m1=0, statistics=...)` requires a full, ordered sequence of complex values. Use $n=-N,\ldots,N-1$ for fermions and $n=-N,\ldots,N$ for bosons. Positive frequencies alone do not specify a mixed correlator. For a fermionic matrix satisfying the spectral conjugation relation, the missing partner is $G(i\omega_{-n-1})=G(i\omega_n)^\dagger$.
+
+For nonzero frequencies subtract the supplied asymptote $P(z)=M_0/z+M_1/z^2$. The fermionic result is
+
+$$
+G(\tau)\simeq\frac{1}{\beta}\sum_{n=-N}^{N-1}
+e^{-i\omega_n\tau}[G(i\omega_n)-P(i\omega_n)]
+-\frac{M_0}{2}+\frac{M_1}{2}(\tau-\beta/2).
+$$
+
+Here and in the bosonic case the approximation is truncation of the residual sum. The two analytic terms include the entire tail. For bosons the corresponding terms are $M_0(s-1/2)-\beta M_1(s^2-s+1/6)/2$ with $s=\tau/\beta$. Include $G(i\omega_0)/\beta$ directly. A static contribution from degenerate states can survive at the bosonic zero frequency even when its commutator spectral weight vanishes.
+
+Increase $N$ to test convergence at fixed moments. A constant high-frequency term, for instance a Hartree shift, has a distributional transform; subtract it separately before applying this routine.
+
+## Finite real-time data
+
+`fourier(time, values, omega, origin=0)` integrates a piecewise-linear trace over the supplied time interval, with phase $e^{i\omega(t-\mathrm{origin})}$. It assumes no data outside this interval. A finite observation time produces oscillations on the scale $2\pi/\Delta t_{\mathrm{obs}}$.
+
+For retarded data on a common mesh $t_0,\ldots,t_{N-1}$, `TwoTime(times, columns)` accepts $N$ columns. Column $j$ contains $G^R(t_i,t_j)$ for $i=j,\ldots,N-1$, starting with the right limit. `g(i,j)` is zero before the perturbation. `g.transform(j, omega)` fixes **the earlier time** and integrates over relative time $s=t_i-t_j$ up to the last observed point. The final column has no time interval and cannot be transformed. Different columns have different observation times. Use a common cutoff when comparing resolution.
+
+## Quenches and complex residues
+
+For evolution after a sudden quench use `Quench(terms)` with `Transition(energy, omega, weight)` for each excitation energy $x$, coherence frequency $\Omega$ and complex amplitude $W$. For $t_1\ge t_2\ge 0$ the two equivalent representations are
+
+$$
+G^R(t_1,t_2)=-i\sum_j W_j e^{-i\Omega_j t_2} e^{-ix_j(t_1-t_2)},\qquad
+G^R(z,t_2)=\sum_j \frac{W_j e^{-i\Omega_j t_2}}{z-x_j}.
+$$
+
+`q.retarded(t1,t2)` evaluates the first expression, returning zero for $t_1<t_2$. `q.at(t2)(z)` evaluates the second. This convention differs from a Wigner transform at fixed center time. `q.time_average()` retains precisely the terms with $\Omega=0$, including degenerate coherences. This is a time average, not necessarily a thermal state.
+
+Write $R=W e^{-i\Omega t_2}$. The contribution to $-\mathrm{Im}\,G^R/\pi$ is
+
+$$
+\mathrm{Re}\,R\,\delta(\omega-x)
+-\frac{\mathrm{Im}\,R}{\pi}\mathrm{PV}\frac{1}{\omega-x}.
+$$
+
+A plot of the broadened real weights alone misses the second term. For a Lorentzian plot evaluate `-q.at(t)(w+1j*eta).imag/np.pi` directly. Do not apply a thermal occupation formula to this fixed-time function.
+
+![Spectral function after a quench in a two-site system.](quench.png)
+
+Two spinless sites, hopping $J$, interaction $4J$, initially one particle on site 1. Both curves have total weight one. The orange region at $t=\pi/(4J)$ has negative spectral weight despite exact retarded evolution. The figure uses $\eta=0.1J$. The worked example gives the unbroadened result at zero frequency.
+
+For the earlier-time convention in time-dependent NRG see H. T. M. Nghiem and T. A. Costi, [Phys. Rev. B **101**, 075118 (2020)](https://doi.org/10.1103/PhysRevB.101.075118).

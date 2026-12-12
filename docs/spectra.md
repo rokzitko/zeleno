@@ -1,0 +1,92 @@
+# Spectra and dispersion relations
+
+## Poles, continua and moments
+
+For a retarded one-particle Green function use the Fourier convention $e^{+i\omega t}$ and approach the real axis from above. In `s = Spectrum(energy, density, poles)`, the first two arguments specify the regular part $A_c$. Each `Pole(e,w)` represents a discrete transition with energy $e$ and integrated weight $w$. Either contribution may be empty. The result `s(z)` is
+
+$$
+G(z)=\sum_j\frac{w_j}{z-e_j}+
+\int_a^b\frac{A_c(E)}{z-E}\,dE .
+$$
+
+For a diagonal equilibrium fermion $A=-\mathrm{Im}\,G^R/\pi$. For a mixed pair of operators the spectral density can be complex. Then the imaginary part of a single matrix element does not determine its spectral density. Use the full matrix discontinuity.
+
+The vectors `grid`, `density`, `poles` are available as properties in Python and const accessors in C++. The mesh is finite and strictly increasing. At least two points are required for a continuum. Zeleno joins adjacent densities by straight lines and takes the continuum to vanish outside $[a,b]$. A pole on this interval is additional weight. Subtract a pole already included in the continuum before declaring it separately.
+
+`s.moment(n)` returns
+
+$$
+M_n=\sum_j w_j e_j^n+\int_a^b E^n A_c(E)\,dE,\qquad
+G(z)=\sum_{n=0}^{\infty}\frac{M_n}{z^{n+1}} .
+$$
+
+The expansion converges outside a circle enclosing the support. Orders 0 through 32 are supported. Each polynomial interval is integrated analytically. For example, on a panel of length $h$ the zeroth moment is $h(A_l+A_r)/2$; the first is $h[(2E_l+E_r)A_l+(E_l+2E_r)A_r]/6$.
+Large powers can overflow: express energies in bandwidth units first. A vanishing total weight can be correct for a cross correlator.
+
+## Occupation and the zero-temperature limit
+
+`s.occupation(temperature, atol=1e-11)` includes discrete weights and interpolated density multiplied by `fermi(energy, temperature)`. For a spin-resolved spectrum,
+
+$$
+n_\sigma=\int A_\sigma(E)f(E)\,dE,\qquad
+f(E)=\frac{1}{e^{E/T}+1}.
+$$
+
+At $T=0$ a pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
+For finite temperature we evaluate the exponential with nonpositive argument, split panels around the Fermi level and use an adaptive seven-point Gauss and fifteen-point Kronrod pair. `atol` is the absolute target for the sum of embedded quadrature differences. This estimate does not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
+
+## Hilbert transform
+
+`hilbert(energy, density, z)` evaluates the continuum term above. The same energy grid need not be used for the arguments $z$. For a linear panel $A(E)=A_l+m(E-a)$ the exact integral is
+
+$$
+\int_a^b\frac{A(E)}{z-E}\,dE
+= [A_l+m(z-a)]\left[\log(z-a)-\log(z-b)\right]-m(b-a).
+$$
+
+The logarithms use the principal branch. A real argument means $z=\omega+i0^+$, giving the principal value minus $i\pi A(\omega)$ at continuity points. At a shared knot the divergent logarithms from the neighboring panels cancel. At an outer endpoint with a nonzero limiting density the logarithmic divergence is physical and evaluation raises an exception. Evaluation exactly on a discrete pole also raises an exception. Choose finite $\eta>0$ only when $G(\omega+i\eta)$ is the desired quantity.
+
+Far from a panel, the logarithmic expression loses precision by subtraction. Zeleno instead expands around the midpoint for distances greater than twice the half-width. The resulting geometric series has ratio in magnitude below $1/2$ before grouping even and odd powers. Compensated summation reduces loss of small contributions between panels. This treats highly unequal spacings without assuming reflection symmetry. Evaluating $M$ frequencies on $N$ panels takes order $MN$ operations.
+
+## Kramers–Kronig reconstruction
+
+`kramers_kronig(energy, imaginary, omega, constant=0)` takes a **signed imaginary part** $S$, a sequence of target frequencies, and a real high-frequency constant. Each returned value is
+
+$$
+\mathrm{Re}\,F^R(\omega)=F_\infty+
+\frac{1}{\pi}\mathrm{PV}\int_a^b\frac{S(E)}{E-\omega}\,dE .
+$$
+
+For a diagonal propagator use $S=-\pi A$. For a scalar hybridization stored as $\Gamma=-\mathrm{Im}\,\Delta^R$, use $S=-\Gamma$. For a self-energy the constant can be the Hartree contribution. Missing high-energy tails or undisclosed poles change this reconstruction, even at low frequencies.
+
+```python
+import numpy as np
+import zeleno as z
+
+re = z.kramers_kronig([-1, 0, 2], [0, -np.pi, 0], [0])
+print(re[0])  # -log(2)
+```
+
+## Analytic band edges
+
+`semicircle(z, D=1)` and `chain(z, D=1)` give the Hilbert transforms for normalized densities with half-bandwidth $D>0$:
+
+$$
+\rho_{\mathrm{sc}}(E)=\frac{2\sqrt{D^2-E^2}}{\pi D^2},\qquad
+\rho_{\mathrm{1D}}(E)=\frac{1}{\pi\sqrt{D^2-E^2}} .
+$$
+
+Inside the band the chain has inverse square-root singularities at either end. Both densities vanish outside. With $r=\sqrt{z-D}\sqrt{z+D}$ chosen so $r\sim z$, the results are $2/(z+r)$ and $1/r$ respectively. The former avoids a subtraction for large $z$. The latter diverges at $z=\pm D$. These functions also provide independent checks of calculations using a tabulated density.
+
+## Broadening
+
+`broaden(poles, omega, width, kernel)` returns the complex density $\sum_j w_j K(\omega,e_j)$. Use `Kernel.gaussian` (default), `Kernel.lorentzian` or `Kernel.log_gaussian` in Python; use `Kernel::gaussian` and so forth in C++.
+Writing $u=(\omega-e)/b$, a Gaussian is $e^{-u^2}/(b\sqrt{\pi})$ and a Lorentzian is $1/[\pi b(1+u^2)]$. Here $b$ is an energy; the Gaussian standard deviation is $b/\sqrt{2}$.
+
+For logarithmic broadening $b$ is dimensionless. On the same half-axis as the pole,
+
+$$
+K(\omega,e)=\frac{\exp[-(\log|\omega/e|/b)^2]}{b\sqrt{\pi}\,|\omega|}.
+$$
+
+On the other half-axis the kernel vanishes. A zero-energy pole requires another prescription. These kernels integrate to one on their full domains, but a finite sampled mesh need not capture the full area. Broadening can shift moments and obscure nearby lines. Compare widths before interpreting a satellite.

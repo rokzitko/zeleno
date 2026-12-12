@@ -1,0 +1,7 @@
+\makeatletter
+% Pandoc adds image alt text; older graphicx has no such key.
+\@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}
+\makeatother
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,upquote=true}
+\setlength{\emergencystretch}{3em}
