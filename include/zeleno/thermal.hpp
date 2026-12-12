@@ -46,4 +46,9 @@ inline Complex iw_to_tau_moments(std::span<const Complex> values, double beta, d
   return result.value();
 }
 
+inline std::vector<Complex> iw_to_tau_moments(std::span<const Complex> values, double beta, std::span<const double> tau,
+    std::span<const Complex> moments, Statistics statistics = Statistics::fermion, double atol = 1e-12) {
+  return detail::sample(tau,[&](double t) { return iw_to_tau_moments(values,beta,t,moments,statistics,atol); });
+}
+
 } // namespace zeleno

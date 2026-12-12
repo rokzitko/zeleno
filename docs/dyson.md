@@ -4,6 +4,8 @@ Use one orthonormal basis for all propagators and correlators. At each frequency
 
 ## Extracting the self-energy
 
+`dyson` and `self_energy` also accept two nonempty, equal-length sequences ordered on the same mesh. They return a `DysonSeries` with a complex `value` and real `cancellation` **array**, one entry per frequency. Pass the series directly to `diagnose_cancellation`. A singular input fails the whole operation.
+
 For the same one-particle Hamiltonian and bath, let $G_0$ denote the propagator without the local interaction and $G$ the interacting propagator. Dyson's equation gives
 
 $$

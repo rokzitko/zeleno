@@ -10,7 +10,26 @@ struct DysonResult {
   double cancellation;
 };
 
+struct DysonSeries {
+  std::vector<Complex> value;
+  std::vector<double> cancellation;
+};
+
 namespace detail {
+template<class Solve>
+DysonSeries dyson_series(std::span<const Complex> g0, std::span<const Complex> other, Solve solve) {
+  require(!g0.empty() && g0.size() == other.size(), "Expected matching nonempty Dyson inputs");
+  DysonSeries result;
+  result.value.reserve(g0.size());
+  result.cancellation.reserve(g0.size());
+  for (size_t j = 0; j < g0.size(); ++j) {
+    const auto r = solve(g0[j],other[j]);
+    result.value.push_back(r.value);
+    result.cancellation.push_back(r.cancellation);
+  }
+  return result;
+}
+
 inline Complex inverse(Complex v) {
   require(finite(v), "Nonfinite Dyson input");
   if (v == 0.0) throw std::domain_error("Singular Dyson equation");
@@ -45,6 +64,14 @@ inline DysonResult self_energy(Complex g0, Complex g) {
   const auto value = detail::finite(delta) && std::abs(delta) <= .5*std::abs(g0)
                    ? (delta/g0)/g : a-b;
   return {detail::checked(value),detail::cancellation(a,b,value)};
+}
+
+inline DysonSeries dyson(std::span<const Complex> g0, std::span<const Complex> sigma) {
+  return detail::dyson_series(g0,sigma,[](Complex a, Complex b) { return dyson(a,b); });
+}
+
+inline DysonSeries self_energy(std::span<const Complex> g0, std::span<const Complex> g) {
+  return detail::dyson_series(g0,g,[](Complex a, Complex b) { return self_energy(a,b); });
 }
 
 inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex composite) {

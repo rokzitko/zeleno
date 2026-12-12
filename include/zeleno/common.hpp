@@ -28,6 +28,14 @@ inline Complex checked(Complex z) {
   return z;
 }
 
+template<class T, class Function>
+std::vector<Complex> sample(std::span<const T> points, Function evaluate) {
+  std::vector<Complex> result;
+  result.reserve(points.size());
+  for (auto x : points) result.push_back(evaluate(x));
+  return result;
+}
+
 inline void check_grid(std::span<const double> grid) {
   require(grid.size() >= 2, "A mesh needs at least two points");
   require(std::isfinite(grid.back() - grid.front()), "Nonfinite mesh width");

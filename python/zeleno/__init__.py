@@ -1,7 +1,7 @@
 """Green's functions for quantum many-body physics."""
 from ._core import (
     MatsubaraLayout, matsubara_grid, matsubara_values,
-    DysonResult, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
+    DysonResult, DysonSeries, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
     Component, Keldysh, RelativeTime, TimeWindow, diagnose_equal_time, diagnose_fdt, diagnose_window,
     Contour, ImaginaryBranch, volterra, langreth, contour_dyson, truncate_memory, diagnose_memory,

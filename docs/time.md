@@ -66,6 +66,8 @@ For the coordinate $X=b+b^\dagger$ of an oscillator with $[b,b^\dagger]=1$, the 
 
 ## Fourier pair
 
+For a complete curve pass a one-dimensional sequence of frequencies to `Spectrum` evaluation or of times to `imaginary_time`, `boson_time`, `iw_to_tau` and `iw_to_tau_moments`. `tau_to_iw` accepts a sequence of integer indices. Each result follows the input order, as a complex NumPy array or C++ vector. Scalar arguments still give a single complex value.
+
 `matsubara_grid(count, beta, statistics=Statistics.fermion, full=False)` returns **complex** arguments $i\omega_n$ for `count` strictly positive frequencies, also including zero for bosons. Set `full=True` to include the negative frequencies in increasing order.
 
 For file input pass the **real** frequency column and complex samples to `matsubara_values(omega, values, beta, statistics=Statistics.fermion, layout=MatsubaraLayout.full, rtol=1e-10)`. It validates each coordinate against the full mesh and returns values in the order required below. The relative tolerance is capped at one quarter of a spacing; the Bose zero must be exact. For nonnegative frequencies only, explicitly choose `MatsubaraLayout.positive_conjugate` **only** if $G(-i\omega)=G(i\omega)^*$ holds for this scalar. The routine reflects the positive samples and includes a real Bose zero mode once. In C++ use `MatsubaraLayout::positive_conjugate`.

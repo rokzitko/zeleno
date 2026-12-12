@@ -100,4 +100,18 @@ inline Complex iw_to_tau(std::span<const Complex> values, double beta, double ta
   return result.value();
 }
 
+inline std::vector<Complex> tau_to_iw(std::span<const double> tau, std::span<const Complex> values,
+                                      std::span<const int> indices, Statistics statistics = Statistics::fermion) {
+  detail::check_table(tau,values);
+  detail::require(tau.front() == 0, "Imaginary time must begin at zero");
+  return detail::sample(indices,[&](int n) {
+    return detail::fourier_sum(tau,values,matsubara(n,tau.back(),statistics),0);
+  });
+}
+
+inline std::vector<Complex> iw_to_tau(std::span<const Complex> values, double beta, std::span<const double> tau,
+                                      Complex m0 = 0, Complex m1 = 0, Statistics statistics = Statistics::fermion) {
+  return detail::sample(tau,[&](double t) { return iw_to_tau(values,beta,t,m0,m1,statistics); });
+}
+
 } // namespace zeleno

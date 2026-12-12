@@ -51,6 +51,13 @@ inline Report diagnose_cancellation(std::span<const double> omega, std::span<con
   return {detail::worst_cancellation(omega,results,max_cancellation)};
 }
 
+inline Report diagnose_cancellation(std::span<const double> omega, const DysonSeries &series, double max_cancellation) {
+  detail::require(series.value.size() == series.cancellation.size(), "Inconsistent Dyson series");
+  std::vector<DysonResult> results;
+  for (size_t j = 0; j < series.value.size(); ++j) results.push_back({series.value[j],series.cancellation[j]});
+  return diagnose_cancellation(omega,results,max_cancellation);
+}
+
 // For one diagonal, canonical fermion, with energies relative to mu.
 inline Report diagnose_fermion(const Spectrum &s, double atol = 1e-8,
                                std::optional<double> first_moment = {},

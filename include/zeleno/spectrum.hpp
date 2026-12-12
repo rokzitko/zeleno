@@ -152,6 +152,12 @@ public:
 
   Complex weighted(Complex z, unsigned order) const { return weighted_about(z,order,0.); }
   Complex operator()(Complex z) const { return weighted(z,0); }
+  std::vector<Complex> operator()(std::span<const Complex> z) const {
+    return detail::sample(z,[this](Complex v) { return (*this)(v); });
+  }
+  std::vector<Complex> operator()(std::span<const double> omega) const {
+    return detail::sample(omega,[this](double w) { return (*this)(w); });
+  }
 
   Complex moment_about(unsigned n, double origin) const {
     detail::require(std::isfinite(origin), "Nonfinite energy origin");
@@ -192,6 +198,9 @@ public:
     const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::fermion); };
     return thermal(kernel,detail::tau_cuts(tau,beta),atol);
   }
+  std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, double atol = 1e-11) const {
+    return detail::sample(tau,[&](double t) { return imaginary_time(t,beta,atol); });
+  }
 
   // The commutator spectrum omits the degenerate, time-independent
   // correlation. Its weight is specified separately, before the minus sign.
@@ -202,6 +211,10 @@ public:
                       "Bosonic continuum needs an explicit zero-density knot at zero");
     const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::boson); };
     return detail::checked(thermal(kernel,detail::tau_cuts(tau,beta),atol)-static_weight);
+  }
+  std::vector<Complex> boson_time(std::span<const double> tau, double beta, Complex static_weight = 0.,
+                                  double atol = 1e-11) const {
+    return detail::sample(tau,[&](double t) { return boson_time(t,beta,static_weight,atol); });
   }
 };
 
