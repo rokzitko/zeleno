@@ -35,6 +35,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Recover the occupation from thermal endpoints | [Density to imaginary time](density-tau/) | C++, Python |
 | Transform a positive-frequency solver file and return | [Matsubara round trip](iw-roundtrip/) | C++, Python |
 | Extract a small self-energy from two propagators | [Dyson cancellation](dyson-grid/) | C++, Python |
+| Turn line weights into continuous curves | [Three broadening kernels](broaden-lines/) | C++, Python |
 
 ## Further calculations
 
