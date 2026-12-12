@@ -28,7 +28,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `completed_transform` | [resolution](resolution/), [spectral-tail](spectral-tail/) | [resolution](resolution/), [spectral-tail](spectral-tail/) |
 | `contour_dyson` | [contour](contour/), [memory](memory/) | [contour](contour/), [memory](memory/) |
 | `damping` | [matrix](matrix/) | [matrix](matrix/) |
-| `diagnose_cancellation` | [hybridization](hybridization/) | [hybridization](hybridization/) |
+| `diagnose_cancellation` | [dyson-grid](dyson-grid/), [hybridization](hybridization/) | [dyson-grid](dyson-grid/), [hybridization](hybridization/) |
 | `diagnose_conditioning` | [matrix-bath](matrix-bath/), [matrix-dyson](matrix-dyson/) | [matrix-bath](matrix-bath/), [matrix-dyson](matrix-dyson/) |
 | `diagnose_equal_time` | [wigner](wigner/) | [wigner](wigner/) |
 | `diagnose_fdt` | [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
@@ -39,10 +39,10 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `diagnose_quench` | [quench](quench/) | [quench](quench/) |
 | `diagnose_thermal_mesh` | [thermal-mesh](thermal-mesh/) | [thermal-mesh](thermal-mesh/) |
 | `diagnose_window` | [wigner](wigner/) | [wigner](wigner/) |
-| `dyson` | [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
+| `dyson` | [dyson-grid](dyson-grid/), [fluctuation](fluctuation/) | [dyson-grid](dyson-grid/), [fluctuation](fluctuation/) |
 | `fermi` | [contour](contour/), [fluctuation](fluctuation/) | [contour](contour/), [fluctuation](fluctuation/) |
 | `fit_tail` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
-| `format_report` | — | [low-energy](low-energy/) |
+| `format_report` | — | [dyson-grid](dyson-grid/), [low-energy](low-energy/) |
 | `fourier` | [memory](memory/) | [memory](memory/) |
 | `from_triqs` | — | [triqs](triqs/) |
 | `hilbert` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
@@ -84,7 +84,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `read_bins` | — | [nrg-files](nrg-files/) |
 | `read_density` | — | [density-iw](density-iw/), [density-tau](density-tau/), [gapped-bands](gapped-bands/), [read-spectrum](read-spectrum/), [retarded](retarded/) |
 | `read_nrg_h5` | — | [nrg-files](nrg-files/) |
-| `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [contour](contour/), [density-iw](density-iw/), [density-tau](density-tau/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [iw-roundtrip](iw-roundtrip/), [jackknife](jackknife/), [kk-grid](kk-grid/), [kramers-kronig](kramers-kronig/), [low-energy](low-energy/), [matrix](matrix/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-poles](matrix-poles/), [matrix-thermal](matrix-thermal/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [pole-separation](pole-separation/), [quench](quench/), [read-spectrum](read-spectrum/), [reconstruction](reconstruction/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [spectral-tail](spectral-tail/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
+| `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [contour](contour/), [density-iw](density-iw/), [density-tau](density-tau/), [dyson-grid](dyson-grid/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [iw-roundtrip](iw-roundtrip/), [jackknife](jackknife/), [kk-grid](kk-grid/), [kramers-kronig](kramers-kronig/), [low-energy](low-energy/), [matrix](matrix/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-poles](matrix-poles/), [matrix-thermal](matrix-thermal/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [pole-separation](pole-separation/), [quench](quench/), [read-spectrum](read-spectrum/), [reconstruction](reconstruction/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [spectral-tail](spectral-tail/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
 | `read_tdnrg` | — | [quench](quench/) |
 | `reconstruct_matrix_spectrum` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
 | `reconstruct_spectrum` | [reconstruction](reconstruction/) | [reconstruction](reconstruction/) |
@@ -92,7 +92,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `resolution_scan` | — | [resolution](resolution/) |
 | `scan_low_energy` | [low-energy](low-energy/) | [low-energy](low-energy/) |
 | `scan_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
-| `self_energy` | [fit-errors](fit-errors/), [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
+| `self_energy` | [dyson-grid](dyson-grid/), [fit-errors](fit-errors/), [fluctuation](fluctuation/) | [dyson-grid](dyson-grid/), [fluctuation](fluctuation/) |
 | `semicircle` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
 | `separate_bath_poles` | [pole-separation](pole-separation/) | [pole-separation](pole-separation/) |
 | `separate_matrix_bath_poles` | [matrix-poles](matrix-poles/) | [matrix-poles](matrix-poles/) |

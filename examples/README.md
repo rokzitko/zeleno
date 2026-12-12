@@ -34,6 +34,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Sample an asymmetric band at imaginary frequencies | [Density to Matsubara](density-iw/) | C++, Python |
 | Recover the occupation from thermal endpoints | [Density to imaginary time](density-tau/) | C++, Python |
 | Transform a positive-frequency solver file and return | [Matsubara round trip](iw-roundtrip/) | C++, Python |
+| Extract a small self-energy from two propagators | [Dyson cancellation](dyson-grid/) | C++, Python |
 
 ## Further calculations
 

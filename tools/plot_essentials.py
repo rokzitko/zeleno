@@ -17,6 +17,7 @@ curves = {
     "density-iw": (r"$\omega_n$", "Inverse energy", {1:"Re G", 2:"Im G"}),
     "density-tau": (r"$\tau/\beta$", r"$G(\tau)$", {1:r"$\beta=4$", 2:r"$\beta=16$"}),
     "iw-roundtrip": (r"$\tau$", r"$G(\tau)$", {1:"Moment subtraction", 2:"Raw sum"}),
+    "dyson-grid": (r"$\omega_n$", "Lost decimal digits (estimate)", {2:"log10 cancellation"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
@@ -30,6 +31,8 @@ for name in parser.parse_args().names or curves:
                 marker="o" if data.shape[1] < 20 else None, ms=3)
     ax.spines[["top","right"]].set_visible(False)
     ax.set(xlabel=x, ylabel=y)
+    if name == "dyson-grid":
+        ax.set_xscale("log")
     if len(labels) > 1:
         ax.legend(frameon=False, fontsize=9, ncol=2)
     fig.savefig(root/f"docs/figures/{name}.png", dpi=180)
