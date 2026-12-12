@@ -38,6 +38,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Turn line weights into continuous curves | [Three broadening kernels](broaden-lines/) | C++, Python |
 | Average twists before computing observables | [NRG to occupation](nrg-observables/) | C++, Python |
 | Update the bath and Weiss field once | [Bethe DMFT step](bethe-step/) | C++, Python |
+| Resolve two hybridized orbitals | [Coupled orbitals](matrix-orbitals/) | C++, Python with Eigen |
 
 ## Further calculations
 

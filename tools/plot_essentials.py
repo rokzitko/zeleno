@@ -21,6 +21,7 @@ curves = {
     "broaden-lines": (r"$\omega$", "Spectral density", {1:"Gaussian", 2:"Lorentzian", 3:"Log Gaussian"}),
     "nrg-observables": (r"$\omega$", "Spectral density", {1:"Single twist", 2:"Four twists"}),
     "bethe-step": (r"$\omega_n$", "Imaginary part", {1:"Local G", 2:"Bath", 3:"Weiss G"}),
+    "matrix-orbitals": (r"$\omega$", "Spectral density", {1:r"$A_{00}$", 2:r"$A_{11}$", 3:r"Im $A_{01}$"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
