@@ -20,7 +20,7 @@ M_n=\sum_j w_j e_j^n+\int_a^b E^n A_c(E)\thinspace dE,\qquad
 G(z)=\sum_{n=0}^{\infty}\frac{M_n}{z^{n+1}} .
 $$
 
-The expansion converges outside a circle enclosing the support. Orders 0 through 32 are supported. Each polynomial interval is integrated analytically. For example, on a panel of length $h$ the zeroth moment is $h(A_l+A_r)/2$; the first is $h[(2E_l+E_r)A_l+(E_l+2E_r)A_r]/6$.
+The expansion converges outside a circle enclosing the support. Orders 0 through 32 are supported. Each polynomial interval is integrated analytically. For example, on a linear panel of length $h$ the zeroth moment is $h(A_l+A_r)/2$; the first is $h[(2E_l+E_r)A_l+(E_l+2E_r)A_r]/6$.
 Large powers can overflow: express energies in bandwidth units first. A vanishing total weight can be correct for a cross correlator.
 
 ## Choosing the interpolant

@@ -5,9 +5,11 @@ from ._core import (
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
     kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
+    AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
+    adaptive_convolve, nrg_broaden, nrg_convolve, z_average,
 )
 from . import _core
-from .io import read_tdnrg, read_bins, read_density, report_dict, format_report
+from .io import NRGSpectrum, read_nrg_h5, read_tdnrg, read_bins, read_density, report_dict, format_report
 from .uncertainty import Jackknife, jackknife
 
 if hasattr(_core, "damping"):

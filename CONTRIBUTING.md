@@ -26,6 +26,14 @@ python examples/check.py --cpp-dir build --matrix
 
 Without Eigen omit the CMake and pip Eigen settings and `--matrix`. TRIQS tests require a separate installation of TRIQS 4; see [Data exchange](docs/exchange.md). Run `python examples/check.py --triqs` in that environment. CI exercises these optional features in dedicated jobs.
 
+The test extra includes `h5py` for synthetic NRG Ljubljana spectra. To compare both components of the fixed and adaptive kernels with an installed NRG Ljubljana `broaden` (2026.12), run:
+
+```sh
+ZELENO_NRG_BROADEN=/path/to/broaden python -m pytest -q tests/python/test_nrg.py
+```
+
+Only the executable comparison needs this variable. It uses temporary input and output directories.
+
 ## Numerical changes
 
 First establish a reference independent of the implementation. For example, integrate an analytic density using high precision, use an exact identity or evolve a small Hamiltonian by diagonalization. Test both sides of branch cuts, negative energies, complex mixed correlators, nonuniform grids and the expected failures. State the origin of each tolerance. A transform followed by its inverse alone cannot check a sign convention shared by both.

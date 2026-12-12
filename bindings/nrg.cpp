@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <nanobind/nanobind.h>
+#include <nanobind/stl/complex.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
+#include <zeleno/nrg.hpp>
+
+namespace nb = nanobind;
+using namespace nb::literals;
+using namespace zeleno;
+using Grid = std::vector<double>;
+using Data = std::vector<Complex>;
+using Runs = std::vector<AdaptiveRun>;
+
+void bind_nrg(nb::module_ &m) {
+  nb::enum_<Crossover>(m,"Crossover")
+    .value("peak",Crossover::peak).value("output",Crossover::output);
+  nb::enum_<Convolution>(m,"Convolution")
+    .value("gaussian",Convolution::gaussian).value("fermi_derivative",Convolution::fermi_derivative);
+  m.def("z_average",[](const std::vector<std::vector<Pole>> &runs) { return z_average(runs); },
+        "runs"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("nrg_broaden",[](const std::vector<Pole> &p, const Grid &w, double alpha, double omega0,
+                         Crossover crossover, double accumulation) {
+    return nrg_broaden(p,w,alpha,omega0,crossover,accumulation);
+  },"poles"_a,"omega"_a,"alpha"_a,"omega0"_a,"crossover"_a,"accumulation"_a=0.,nb::call_guard<nb::gil_scoped_release>());
+  m.def("nrg_convolve",[](const Grid &w, const Data &y, double sigma, Convolution kernel) {
+    return nrg_convolve(w,y,sigma,kernel);
+  },"omega"_a,"density"_a,"sigma"_a,"kernel"_a,nb::call_guard<nb::gil_scoped_release>());
+  nb::class_<AdaptivePole>(m,"AdaptivePole")
+    .def(nb::init<double,double,Complex>(),"energy"_a,"sensitivity"_a,"weight"_a)
+    .def_ro("energy",&AdaptivePole::energy).def_ro("sensitivity",&AdaptivePole::sensitivity)
+    .def_ro("weight",&AdaptivePole::weight);
+  nb::class_<AdaptiveRun>(m,"AdaptiveRun")
+    .def(nb::init<double,double,double,double,std::string,bool,std::vector<AdaptivePole>,Complex>(),
+         "z"_a,"Lambda"_a,"temperature"_a,"bandrescale"_a,"name"_a,"imaginary"_a,"bins"_a,"elastic"_a=0.)
+    .def_ro("z",&AdaptiveRun::z).def_ro("Lambda",&AdaptiveRun::lambda)
+    .def_ro("temperature",&AdaptiveRun::temperature).def_ro("bandrescale",&AdaptiveRun::bandrescale)
+    .def_ro("name",&AdaptiveRun::name).def_ro("imaginary",&AdaptiveRun::imaginary)
+    .def_ro("bins",&AdaptiveRun::bins).def_ro("elastic",&AdaptiveRun::elastic)
+    .def("validate",&AdaptiveRun::validate);
+  nb::class_<AdaptiveResult>(m,"AdaptiveResult")
+    .def_ro("density",&AdaptiveResult::density).def_ro("elastic",&AdaptiveResult::elastic);
+  m.def("adaptive_broaden",[](const Runs &runs, const Grid &w, double alpha) {
+    return adaptive_broaden(runs,w,alpha);
+  },"runs"_a,"omega"_a,"alpha"_a,nb::call_guard<nb::gil_scoped_release>());
+  m.def("adaptive_convolve",[](const Runs &runs, const Grid &w, double alpha, double sigma,
+                               Convolution kernel, unsigned refinement) {
+    return adaptive_convolve(runs,w,alpha,sigma,kernel,refinement);
+  },"runs"_a,"omega"_a,"alpha"_a,"sigma"_a,"kernel"_a,"refinement"_a=1,nb::call_guard<nb::gil_scoped_release>());
+}

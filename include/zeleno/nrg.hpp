@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Kernel and mesh conventions: NRG Ljubljana, c++/broadening.hpp and
+// tools/broaden/ (Rok Zitko). All energies here are in physical units.
+#pragma once
+
+#include "spectrum.hpp"
+#include <array>
+#include <map>
+#include <numeric>
+#include <string>
+
+namespace zeleno {
+
+enum class Crossover { peak, output };
+enum class Convolution { gaussian, fermi_derivative };
+
+// Average signed masses, not sampled densities. Empty runs still count.
+inline std::vector<Pole> z_average(std::span<const std::vector<Pole>> runs) {
+  detail::require(!runs.empty(), "At least one twist is required");
+  std::map<double,detail::Sum> totals;
+  for (const auto &run : runs)
+    for (const auto &[e,w] : run) {
+      detail::require(std::isfinite(e) && detail::finite(w), "Nonfinite spectral bin");
+      totals[e] += w;
+    }
+  std::vector<Pole> result;
+  result.reserve(totals.size());
+  for (const auto &[e,total] : totals) result.push_back({e,total.value()/double(runs.size())});
+  return result;
+}
+
+namespace detail {
+inline double log_ratio(double a, double b) {
+  if (std::abs(a-b) < b/2) return std::log1p((a-b)/b);
+  return std::log(a)-std::log(b);
+}
+
+inline double nrg_log(double x, double e, double alpha, double accumulation = 0) {
+  if (x == 0 || e == 0 || std::signbit(x) != std::signbit(e)) return 0;
+  double a = std::abs(x), b = std::abs(e);
+  if (a > accumulation && b > accumulation) {
+    a -= accumulation;
+    b -= accumulation;
+  }
+  const double u = log_ratio(a,b)/alpha-alpha/4;
+  return std::exp(-u*u)/std::sqrt(pi)/alpha/a;
+}
+
+// Unit-width kernel. The second form avoids overflow in cosh(u).
+inline double linear_kernel(double u, Convolution kernel) {
+  if (kernel == Convolution::gaussian) return std::exp(-u*u/2)/std::sqrt(2*pi);
+  const double a = std::exp(-std::abs(u));
+  return a/((1+a)*(1+a));
+}
+} // namespace detail
+
+inline std::vector<Complex> nrg_broaden(std::span<const Pole> poles, std::span<const double> omega,
+                                        double alpha, double omega0, Crossover crossover, double accumulation = 0) {
+  detail::require(alpha > 0 && std::isfinite(alpha) && omega0 > 0 && std::isfinite(omega0) &&
+                  accumulation >= 0 && std::isfinite(accumulation), "Invalid NRG broadening scales");
+  for (const auto &[e,w] : poles)
+    detail::require(std::isfinite(e) && detail::finite(w), "Nonfinite spectral bin");
+  std::vector<Complex> result;
+  result.reserve(omega.size());
+  for (double x : omega) {
+    detail::require(std::isfinite(x), "Nonfinite frequency");
+    detail::Sum sum;
+    for (const auto &[e,w] : poles) {
+      const double scale = std::abs(crossover == Crossover::peak ? e : x);
+      const double u = scale > 0 ? std::min(0.,detail::log_ratio(scale,omega0)/alpha) :
+                                   -std::numeric_limits<double>::infinity();
+      const double h = std::exp(-u*u);
+      double kernel = h == 0 ? 0 : h*detail::nrg_log(x,e,alpha,accumulation);
+      if (u != 0) {
+        const double v = (x-e)/omega0;
+        kernel += -std::expm1(-u*u)*std::exp(-v*v)/std::sqrt(pi)/omega0;
+      }
+      sum += w*kernel;
+    }
+    result.push_back(sum.value());
+  }
+  return result;
+}
+
+// NRG Ljubljana fixed-width final pass: interior cell quadrature, no
+// normalization. This is not a full-domain convolution of an interpolant.
+inline std::vector<Complex> nrg_convolve(std::span<const double> omega, std::span<const Complex> density,
+                                         double sigma, Convolution kernel) {
+  detail::check_table(omega,density);
+  detail::require(omega.size() >= 3 && sigma > 0 && std::isfinite(sigma), "Invalid NRG convolution mesh or width");
+  std::vector<Complex> result(density.begin(),density.end());
+  for (size_t i = 1; i+1 < omega.size(); ++i) {
+    if (std::abs(omega[i]) >= 100*sigma) continue;
+    detail::Sum sum;
+    for (size_t j = 1; j+1 < omega.size(); ++j) {
+      const double u = (omega[i]-omega[j])/sigma;
+      const double cell = (omega[j+1]-omega[j-1])/2;
+      sum += density[j]*(detail::linear_kernel(u,kernel)*cell/sigma);
+    }
+    result[i] = sum.value();
+  }
+  return result;
+}
+
+struct AdaptivePole {
+  double energy, sensitivity;
+  Complex weight;
+};
+
+struct AdaptiveRun {
+  double z, lambda, temperature, bandrescale;
+  std::string name;
+  bool imaginary;
+  std::vector<AdaptivePole> bins;
+  Complex elastic;
+
+  void validate() const {
+    detail::require(z > 0 && z <= 1 && lambda > 1 && std::isfinite(lambda) && temperature > 0 &&
+                    std::isfinite(temperature) && bandrescale > 0 && std::isfinite(bandrescale) && !name.empty(),
+                    "Invalid adaptive NRG metadata");
+    detail::require(detail::finite(elastic) && (imaginary || elastic.imag() == 0), "Invalid elastic weight");
+    const double cap = std::max(0.01,8*std::log(lambda))*(1+8*std::numeric_limits<double>::epsilon());
+    for (const auto &[e,s,w] : bins)
+      detail::require(e != 0 && std::isfinite(e) && s >= 0.01 && s <= cap && detail::finite(w) &&
+                      (imaginary || w.imag() == 0), "Invalid adaptive bin");
+  }
+};
+
+struct AdaptiveResult {
+  std::vector<Complex> density;
+  Complex elastic;
+};
+
+namespace detail {
+struct AdaptivePeaks {
+  std::vector<std::pair<Pole,double>> peaks;
+  Complex elastic;
+};
+
+inline AdaptivePeaks prepare_adaptive(std::span<const AdaptiveRun> runs, double alpha) {
+  require(!runs.empty() && alpha > 0 && std::isfinite(alpha), "Expected twists and a positive width factor");
+  const auto &ref = runs.front();
+  std::vector<double> twists;
+  std::map<std::pair<double,double>,Sum> bins;
+  Sum elastic;
+  for (const auto &run : runs) {
+    run.validate();
+    require(run.lambda == ref.lambda && run.temperature == ref.temperature &&
+            run.bandrescale == ref.bandrescale && run.name == ref.name && run.imaginary == ref.imaginary,
+            "Incompatible adaptive NRG runs");
+    twists.push_back(run.z);
+    elastic += run.elastic;
+    for (const auto &[e,s,w] : run.bins) bins[{e,s}] += w;
+  }
+  std::sort(twists.begin(),twists.end());
+  const double count = double(runs.size()), spacing = 1/count;
+  for (size_t i = 0; i < twists.size(); ++i) {
+    const double next = i+1 < twists.size() ? twists[i+1] : twists.front()+1;
+    require(std::abs(next-twists[i]-spacing) <= 1e-6*spacing, "Expected uniformly spaced twists modulo one");
+  }
+  AdaptivePeaks result{{},elastic.value()/count};
+  for (const auto &[key,total] : bins) {
+    const auto weight = total.value()/count;
+    if (weight == 0.) continue;
+    const double width = (alpha/count)*key.second;
+    require(width > 0 && std::isfinite(width*width), "Unrepresentable adaptive width");
+    result.peaks.push_back({{key.first,weight},width});
+  }
+  return result;
+}
+
+// Limit each peak to eight log widths, using a sorted index so the caller
+// may request irregular, repeated or unsorted evaluation points.
+inline std::vector<Complex> adaptive_density(const AdaptivePeaks &data, std::span<const double> omega) {
+  std::array<std::vector<std::pair<double,size_t>>,2> points;
+  for (size_t i = 0; i < omega.size(); ++i) {
+    const double x = omega[i];
+    require(std::isfinite(x), "Nonfinite frequency");
+    if (x != 0) points[x > 0].emplace_back(std::log(std::abs(x)),i);
+  }
+  for (auto &side : points) std::sort(side.begin(),side.end());
+  std::vector<Sum> sums(omega.size());
+  for (const auto &[pole,width] : data.peaks) {
+    const auto &side = points[pole.energy > 0];
+    const double center = std::log(std::abs(pole.energy))+width*width/4;
+    auto it = std::lower_bound(side.begin(),side.end(),std::pair{center-8*width,size_t(0)});
+    for (; it != side.end() && it->first <= center+8*width; ++it) {
+      const auto i = it->second;
+      sums[i] += pole.weight*nrg_log(omega[i],pole.energy,width);
+    }
+  }
+  std::vector<Complex> result;
+  result.reserve(omega.size());
+  for (const auto &s : sums) result.push_back(s.value());
+  return result;
+}
+} // namespace detail
+
+// A delta peak at exactly zero is a separate measure in the log-only pass.
+inline AdaptiveResult adaptive_broaden(std::span<const AdaptiveRun> runs, std::span<const double> omega, double alpha) {
+  const auto data = detail::prepare_adaptive(runs,alpha);
+  return {detail::adaptive_density(data,omega),data.elastic};
+}
+
+// Resolve even a narrow log peak independently of the output mesh. The
+// default sampling matches the auxiliary grid of NRG Ljubljana's broaden.
+inline std::vector<Complex> adaptive_convolve(std::span<const AdaptiveRun> runs, std::span<const double> omega,
+                                              double alpha, double sigma, Convolution kernel, unsigned refinement = 1) {
+  const auto data = detail::prepare_adaptive(runs,alpha);
+  detail::require(sigma > 0 && std::isfinite(sigma) && refinement > 0, "Invalid convolution width or refinement");
+  if (omega.empty()) return {};
+  const double cutoff = kernel == Convolution::gaussian ? 8 : 38;
+  double extent = 0;
+  for (double x : omega) {
+    detail::require(std::isfinite(x), "Nonfinite frequency");
+    extent = std::max(extent,std::abs(x));
+  }
+  extent += (cutoff+1)*sigma;
+  detail::require(std::isfinite(extent), "Invalid convolution extent");
+  double low = std::log(extent), step = std::log(1.01);
+  for (const auto &[pole,width] : data.peaks) {
+    low = std::min(low,std::log(std::abs(pole.energy))+width*(width/4-8));
+    step = std::min(step,width/4);
+  }
+  const double high = std::log(extent);
+  std::vector<double> grid{0.};
+  if (low < high) {
+    step /= refinement;
+    const double n = 1+std::ceil((high-low)/step)+2;
+    // Reject pathological requests before allocating the grid and accumulators.
+    if (!(n <= 4000000)) throw std::length_error("Adaptive grid exceeds four million points per half-axis");
+    const size_t count = size_t(n);
+    grid.resize(2*count+1);
+    for (size_t j = 0; j < count; ++j) {
+      const double e = std::exp(std::fma(-double(j),step,high));
+      grid[j] = -e;
+      grid[2*count-j] = e;
+    }
+    detail::check_grid(grid);
+  }
+  const auto density = detail::adaptive_density(data,grid);
+  std::vector<Complex> result;
+  result.reserve(omega.size());
+  for (double x : omega) {
+    detail::Sum sum;
+    sum += data.elastic*(detail::linear_kernel(x/sigma,kernel)/sigma);
+    const auto first = std::lower_bound(grid.begin(),grid.end(),x-cutoff*sigma);
+    for (size_t j = std::max<size_t>(1,first-grid.begin()); j < grid.size() && grid[j-1]-x < cutoff*sigma; ++j) {
+      // Integrate in u=(E-x)/sigma to resolve the final kernel even if
+      // sigma is much smaller than the spacing of the auxiliary grid.
+      const double a = std::max(-cutoff,(grid[j-1]-x)/sigma), b = std::min(cutoff,(grid[j]-x)/sigma);
+      if (a >= b) continue;
+      const int pieces = int(std::ceil(b-a));
+      const double h = (b-a)/pieces;
+      // Four-point Gauss-Legendre on subintervals at most one sigma wide.
+      constexpr double nodes[] = {0.06943184420297371,0.33000947820757187,0.6699905217924281,0.9305681557970262};
+      constexpr double weights[] = {0.17392742256872693,0.32607257743127305,0.32607257743127305,0.17392742256872693};
+      for (int p = 0; p < pieces; ++p)
+        for (int k = 0; k < 4; ++k) {
+          const double u = a+(p+nodes[k])*h;
+          const double t = std::clamp(std::fma(u,sigma,x-grid[j-1])/(grid[j]-grid[j-1]),0.,1.);
+          sum += ((1-t)*density[j-1]+t*density[j])*(h*weights[k]*detail::linear_kernel(u,kernel));
+        }
+    }
+    result.push_back(sum.value());
+  }
+  return result;
+}
+
+} // namespace zeleno

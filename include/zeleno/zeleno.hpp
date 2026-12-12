@@ -7,5 +7,6 @@
 #include "dyson.hpp"
 #include "fourier.hpp"
 #include "hilbert.hpp"
+#include "nrg.hpp"
 #include "spectrum.hpp"
 #include "two_time.hpp"

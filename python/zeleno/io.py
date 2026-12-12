@@ -1,7 +1,9 @@
 """Explicit input conventions for NRG Ljubljana and portable diagnostic records."""
+from dataclasses import dataclass
+
 import numpy as np
 
-from ._core import Pole, Quench, Spectrum, Transition
+from ._core import AdaptivePole, AdaptiveRun, Pole, Quench, Spectrum, Transition
 
 
 def read_tdnrg(path):
@@ -26,6 +28,70 @@ def read_bins(path, *, complex_weights=False):
         raise ValueError("Incomplete spectral record")
     data = np.fromfile(path, dtype=np.float64).reshape(-1, columns)
     return Spectrum(poles=[Pole(row[0], complex(*row[1:])) for row in data])
+
+
+@dataclass(frozen=True)
+class NRGSpectrum:
+    """Alternative ordinary and adaptive views of the same NRG spectral weight."""
+    name: str
+    averaged_runs: int
+    imaginary: bool
+    run: tuple[float, float, float, float] | None
+    ordinary: Spectrum
+    adaptive: AdaptiveRun | None
+
+
+def read_nrg_h5(path):
+    """Read an NRG Ljubljana version-1 HDF5 spectrum, including both quadratures."""
+    import h5py
+
+    with h5py.File(path, "r") as f:
+        def dataset(key):
+            ds = f.get(key)
+            if not isinstance(ds, h5py.Dataset):
+                raise ValueError(f"{path}: missing dataset /{key}")
+            return ds
+
+        def integer(key):
+            ds = dataset(key)
+            if ds.shape != (1,) or ds.dtype.kind not in "iu":
+                raise ValueError(f"{path}: expected one integer in /{key}")
+            return int(ds[0])
+
+        def numbers(key, shape):
+            ds = dataset(key)
+            if (ds.dtype.kind not in "fiu" or ds.ndim != len(shape)
+                    or any(n is not None and n != m for n, m in zip(shape, ds.shape))):
+                raise ValueError(f"{path}: invalid layout in /{key}")
+            values = np.asarray(ds, dtype=np.float64)
+            if not np.isfinite(values).all():
+                raise ValueError(f"{path}: nonfinite value in /{key}")
+            return values
+
+        if integer("spectrum_version") != 1:
+            raise ValueError(f"{path}: unsupported NRG spectrum version")
+        adaptive, imaginary, count = integer("adaptive"), integer("imaginary"), integer("averaged_runs")
+        if adaptive not in (0, 1) or imaginary not in (0, 1) or count < 1:
+            raise ValueError(f"{path}: invalid flags or averaging count")
+        label = dataset("spectrum")
+        if label.shape != () or label.dtype.kind != "S" or label.dtype.itemsize > 4096:
+            raise ValueError(f"{path}: expected a fixed-length spectrum identifier")
+        name = label[()].decode("utf-8")
+        if not name or "\0" in name:
+            raise ValueError(f"{path}: invalid spectrum identifier")
+        run = tuple(map(float, numbers("run", (4,)))) if "run" in f else None
+        rows = numbers("bins", (None, 2+imaginary))
+        ordinary = Spectrum(poles=[Pole(row[0], complex(*row[1:])) for row in rows])
+        joint = None
+        if adaptive:
+            if run is None or count != 1:
+                raise ValueError(f"{path}: adaptive data require individual run metadata")
+            rows = numbers("sensitivity/bins", (None, 3+imaginary))
+            elastic = complex(*numbers("sensitivity/elastic", (1+imaginary,)))
+            bins = [AdaptivePole(row[0], row[1], complex(*row[2:])) for row in rows]
+            joint = AdaptiveRun(*run, name, bool(imaginary), bins, elastic)
+            joint.validate()
+        return NRGSpectrum(name, count, bool(imaginary), run, ordinary, joint)
 
 
 def read_density(path):

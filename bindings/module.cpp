@@ -12,6 +12,7 @@ using namespace zeleno;
 using Grid = std::vector<double>;
 using Data = std::vector<Complex>;
 
+void bind_nrg(nb::module_ &);
 #ifdef ZELENO_WITH_EIGEN
 void bind_matrix(nb::module_ &);
 #endif
@@ -56,6 +57,7 @@ NB_MODULE(_core, m) {
   m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, double width, Kernel k) {
     return broaden(p,w,width,k);
   },"poles"_a,"omega"_a,"width"_a,"kernel"_a=Kernel::gaussian,nb::call_guard<nb::gil_scoped_release>());
+  bind_nrg(m);
   m.def("fourier",[](const Grid &t, const Data &v, double w, double origin) { return fourier(t,v,w,origin); },
         "time"_a,"values"_a,"omega"_a,"origin"_a=0.);
   m.def("tau_to_iw",[](const Grid &t, const Data &v, int n, Statistics s) { return tau_to_iw(t,v,n,s); },
