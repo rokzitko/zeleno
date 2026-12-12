@@ -19,7 +19,7 @@ $$
 
 ## Expected results
 
-The input to `iw_to_tau` is ordered by $n=-N,\ldots,N-1$. The first positive frequency, $\omega_0=\pi/\beta$, is at array index $N$. The output is one row:
+The program generates only the positive frequencies. For this diagonal propagator the negative partners are their complex conjugates in reverse order. `matsubara_values` checks the real frequency column and reconstructs the full input to `iw_to_tau`, ordered by $n=-N,\ldots,N-1$. The first positive frequency, $\omega_0=\pi/\beta$, is at array index $N$. The output is one row:
 
 | Column | Analytic value | Result |
 |---|---|---:|

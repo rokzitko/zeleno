@@ -68,7 +68,9 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `matrix_improved_self_energy` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
 | `matrix_lattice_hybridization` | [matrix-bath](matrix-bath/) | [matrix-bath](matrix-bath/) |
 | `matrix_self_energy` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
-| `matsubara` | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
+| `matsubara` | [moment-convergence](moment-convergence/) | [moment-convergence](moment-convergence/) |
+| `matsubara_grid` | [hubbard-atom](hubbard-atom/) | [hubbard-atom](hubbard-atom/) |
+| `matsubara_values` | [hubbard-atom](hubbard-atom/) | [hubbard-atom](hubbard-atom/) |
 | `nambu_rotate` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
 | `nrg_broaden` | [nrg-crossover](nrg-crossover/) | [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/) |
 | `nrg_broaden_file` | [nrg-files](nrg-files/) | [nrg-files](nrg-files/) |

@@ -10,8 +10,14 @@ int main() {
   input.ignore(200, '\n');
   if (!(input >> u >> beta >> count) || count < 1) return 1;
   zeleno::Spectrum s({}, {}, {{-u/2, 0.5}, {u/2, 0.5}});
-  std::vector<zeleno::Complex> g;
-  for (int n = -count; n < count; ++n) g.push_back(s({0,zeleno::matsubara(n,beta)}));
+  std::vector<double> omega;
+  std::vector<zeleno::Complex> positive;
+  for (auto iw : zeleno::matsubara_grid(count,beta)) {
+    omega.push_back(iw.imag());
+    positive.push_back(s(iw));
+  }
+  const auto g = zeleno::matsubara_values(omega,positive,beta,zeleno::Statistics::fermion,
+                                         zeleno::MatsubaraLayout::positive_conjugate);
   std::cout << std::setprecision(16) << g[count].imag() << ' ' << s.imaginary_time(beta/2,beta).real()
             << ' ' << zeleno::iw_to_tau(g,beta,0,1).real() << '\n';
 }

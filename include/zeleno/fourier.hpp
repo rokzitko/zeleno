@@ -25,6 +25,46 @@ inline Complex fourier_sum(std::span<const double> t, std::span<const Complex> v
 }
 } // namespace detail
 
+// Unlike matsubara(n,beta), return the complex arguments i*omega_n.
+inline std::vector<Complex> matsubara_grid(int count, double beta, Statistics statistics = Statistics::fermion,
+                                           bool full = false) {
+  detail::require(count > 0 && count <= std::numeric_limits<int>::max()/2, "Invalid positive frequency count");
+  std::vector<Complex> grid;
+  for (int n = full ? -count : 0; n < count + int(statistics == Statistics::boson); ++n)
+    grid.emplace_back(0.,matsubara(n,beta,statistics));
+  return grid;
+}
+
+enum class MatsubaraLayout { full, positive_conjugate };
+
+// Coordinates in solver files are real omega_n. Only reflect when the
+// caller explicitly asserts the scalar conjugation property.
+inline std::vector<Complex> matsubara_values(std::span<const double> omega, std::span<const Complex> values,
+                                             double beta, Statistics statistics = Statistics::fermion,
+                                             MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10) {
+  const bool reflect = layout == MatsubaraLayout::positive_conjugate;
+  const int zero = statistics == Statistics::boson;
+  detail::require(omega.size() == values.size() && !omega.empty() &&
+                  omega.size() <= size_t(std::numeric_limits<int>::max()/2), "Invalid Matsubara table size");
+  const int size = int(omega.size());
+  detail::require(reflect || size%2 == zero, "Invalid full Matsubara mesh length");
+  detail::require(rtol >= 0 && rtol < 1, "Invalid frequency tolerance");
+  const double spacing = matsubara(1,beta,Statistics::boson);
+  for (int i = 0; i < size; ++i) {
+    const double w = matsubara(reflect ? i : i-size/2,beta,statistics);
+    detail::require(detail::finite(values[i]), "Nonfinite Matsubara sample");
+    detail::require(std::abs(omega[i]-w) <= std::min(rtol*std::abs(w),spacing/4),
+                    "Wrong Matsubara coordinate: check layout, ordering, statistics and beta");
+  }
+  std::vector<Complex> result;
+  if (reflect) {
+    detail::require(!zero || values.front().imag() == 0., "Conjugate symmetry requires a real Bose zero mode");
+    for (int i = size-1; i >= zero; --i) result.push_back(std::conj(values[i]));
+  }
+  result.insert(result.end(),values.begin(),values.end());
+  return result;
+}
+
 inline Complex fourier(std::span<const double> t, std::span<const Complex> values, double omega, double origin = 0) {
   detail::check_table(t,values);
   return detail::fourier_sum(t,values,omega,origin);

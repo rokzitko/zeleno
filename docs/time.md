@@ -66,6 +66,12 @@ For the coordinate $X=b+b^\dagger$ of an oscillator with $[b,b^\dagger]=1$, the 
 
 ## Fourier pair
 
+`matsubara_grid(count, beta, statistics=Statistics.fermion, full=False)` returns **complex** arguments $i\omega_n$ for `count` strictly positive frequencies, also including zero for bosons. Set `full=True` to include the negative frequencies in increasing order.
+
+For file input pass the **real** frequency column and complex samples to `matsubara_values(omega, values, beta, statistics=Statistics.fermion, layout=MatsubaraLayout.full, rtol=1e-10)`. It validates each coordinate against the full mesh and returns values in the order required below. The relative tolerance is capped at one quarter of a spacing; the Bose zero must be exact. For nonnegative frequencies only, explicitly choose `MatsubaraLayout.positive_conjugate` **only** if $G(-i\omega)=G(i\omega)^*$ holds for this scalar. The routine reflects the positive samples and includes a real Bose zero mode once. In C++ use `MatsubaraLayout::positive_conjugate`.
+
+The low-level inverse accepts values without coordinates. An even number of positive fermion samples alone looks like a full mesh. Even the endpoint jump will pass when the supplied $M_0$ imposes it. Verify the mesh before discarding its coordinates.
+
 `tau_to_iw(tau, values, n, statistics)` takes a strictly increasing mesh including zero and $\beta$ and computes
 
 $$

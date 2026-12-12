@@ -29,6 +29,12 @@ NB_MODULE(_core, m) {
     .value("lorentzian",Kernel::lorentzian);
   m.def("fermi",&fermi,"energy"_a,"temperature"_a);
   m.def("matsubara",&matsubara,"n"_a,"beta"_a,"statistics"_a=Statistics::fermion);
+  m.def("matsubara_grid",&matsubara_grid,"count"_a,"beta"_a,"statistics"_a=Statistics::fermion,"full"_a=false);
+  nb::enum_<MatsubaraLayout>(m,"MatsubaraLayout")
+    .value("full",MatsubaraLayout::full).value("positive_conjugate",MatsubaraLayout::positive_conjugate);
+  m.def("matsubara_values",[](const Grid &w, const Data &g, double beta, Statistics s, MatsubaraLayout l, double tol) {
+    return matsubara_values(w,g,beta,s,l,tol);
+  },"omega"_a,"values"_a,"beta"_a,"statistics"_a=Statistics::fermion,"layout"_a=MatsubaraLayout::full,"rtol"_a=1e-10);
   m.def("semicircle",&semicircle,"z"_a,"D"_a=1.);
   m.def("chain",&chain,"z"_a,"D"_a=1.);
   nb::class_<PowerBand>(m,"PowerBand")
