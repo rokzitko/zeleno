@@ -12,6 +12,7 @@ root = Path(__file__).resolve().parents[1]
 curves = {
     "read-spectrum": ("T", "Occupation per spin", {1: "n"}),
     "resonant-level": (r"$\omega$", "Inverse energy", {1:"A", 2:"Re G", 3:"Im G"}),
+    "retarded": (r"$\omega$", "Inverse energy", {1:"A", 2:r"Re $G^R$", 3:r"Im $G^R$"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")

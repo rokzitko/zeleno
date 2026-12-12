@@ -29,6 +29,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 |---|---|---|
 | Check a file and integrate the occupied weight | [Spectral sum rules](read-spectrum/) | C++, Python |
 | Predict a resonance width and occupation | [Resonant level](resonant-level/) | C++, Python |
+| Compute both retarded components from a density | [Retarded propagator](retarded/) | C++, Python |
 
 ## Further calculations
 
