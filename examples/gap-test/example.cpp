@@ -1,18 +1,15 @@
 #include <zeleno/analysis.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> x, hard, soft;
-  for (double e, a, b; input >> e >> a >> b;) {
+  for (const auto &[e,a,b] : zeleno::read_table<double,double,double>("input.dat")) {
     x.push_back(e);
     hard.push_back(a);
     soft.push_back(b);
   }
-  if (!input.eof() || x.empty()) return 1;
   std::cout << "# integrated distance: " << zeleno::spectral_distance(x,hard,soft) << '\n';
   for (double level : {.2,.05,0.}) {
     const auto a = zeleno::suppression(x,hard,level);

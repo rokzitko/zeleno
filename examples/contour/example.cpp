@@ -1,5 +1,5 @@
 #include <zeleno/contour.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -20,10 +20,7 @@ zeleno::Contour zero_level(const std::vector<double> &t, const std::vector<doubl
 }
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  size_t n;
-  for (double ui, uf, beta, end; input >> ui >> uf >> beta >> end >> n;) {
+  for (const auto &[ui,uf,beta,end,n] : zeleno::read_table<double,double,double,double,size_t>("input.dat")) {
     if (!n) return 1;
     std::vector<double> t, tau;
     for (size_t j = 0; j <= n; ++j) {
@@ -41,5 +38,4 @@ int main() {
     std::cout << std::setprecision(16) << n << ' ' << std::abs(full.real()(less,n,0)-exact)
               << ' ' << std::abs(free.real()(less,n,0)-exact) << '\n';
   }
-  return !input.eof();
 }

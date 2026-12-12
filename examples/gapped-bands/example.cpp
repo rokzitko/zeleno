@@ -1,18 +1,15 @@
 #include <zeleno/bath.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> energy;
   std::vector<zeleno::Complex> density;
-  for (double e, a; input >> e >> a;) {
+  for (const auto &[e,a] : zeleno::read_table<double,double>("input.dat")) {
     energy.push_back(e);
     density.push_back(a);
   }
-  if (!input.eof() || energy.empty()) return 1;
   const zeleno::Spectrum dos(energy,density);
   const auto poles = zeleno::bath_poles(dos);
   if (poles.size() != 1) return 1;

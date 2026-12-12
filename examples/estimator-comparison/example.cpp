@@ -1,22 +1,20 @@
 #include <zeleno/estimators.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
   using zeleno::Complex;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> w;
   std::vector<Complex> g, f, c, ratio;
-  for (double x; input >> x;) {
+  for (const auto &[x] : zeleno::read_table<double>("input.dat")) {
     w.push_back(x);
     f.push_back(1./Complex(x-1,.1));
     g.push_back(.5/Complex(x+1,.3)+.5*f.back());
     c.push_back(2.*f.back());
     ratio.push_back(f.back()/g.back());
   }
-  if (!input.eof() || w.size() < 3) return 1;
+  if (w.size() < 3) return 1;
   const auto r = zeleno::compare_self_energy(w,1.,g,f,f,c,.01);
   for (const auto *s : {&r.ratio,&r.symmetric}) {
     double minimum = -s->corrected[0].imag();

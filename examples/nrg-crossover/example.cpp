@@ -1,15 +1,13 @@
 #include <zeleno/nrg.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<std::vector<zeleno::Pole>> runs(2);
-  int j;
-  for (double e, w; input >> j >> e >> w;) runs.at(j-1).push_back({e,w});
-  if (!input.eof() || runs[0].empty() || runs[1].empty()) return 1;
+  for (const auto &[j,e,w] : zeleno::read_table<size_t,double,double>("input.dat"))
+    runs.at(j-1).push_back({e,w});
+  if (runs[0].empty() || runs[1].empty()) return 1;
   const auto poles = zeleno::z_average(runs);
   const std::vector<double> x{-.2,-.05,0.,.05,.1,.2};
   const auto peak = zeleno::nrg_broaden(poles,x,.4,.1,zeleno::Crossover::peak);

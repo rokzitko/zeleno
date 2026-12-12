@@ -1,5 +1,5 @@
 #include <zeleno/contour.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -13,10 +13,7 @@ zeleno::TwoTime retarded(const zeleno::Keldysh &data) {
 }
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  size_t n;
-  for (double end, cutoff; input >> end >> cutoff >> n;) {
+  for (const auto &[end,cutoff,n] : zeleno::read_table<double,double,size_t>("input.dat")) {
     if (!n) return 1;
     std::vector<double> t;
     for (size_t i = 0; i <= n; ++i) t.push_back(end*i/n);
@@ -39,5 +36,4 @@ int main() {
     std::cout << std::setprecision(16) << n << ' ' << std::abs(r(n,0)-exact) << ' '
               << *drift[0].value << ' ' << -area.imag() << '\n';
   }
-  return !input.eof();
 }

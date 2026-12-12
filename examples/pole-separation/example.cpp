@@ -1,11 +1,9 @@
 #include <zeleno/bath.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  for (double s, v; input >> s >> v;) {
+  for (const auto &[s,v] : zeleno::read_table<double,double>("input.dat")) {
     const double e = std::hypot(s,v);
     const zeleno::Spectrum g({}, {}, {{-e,.5},{e,.5}});
     const std::vector<zeleno::Pole> sigma{{0.,s*s}};
@@ -15,5 +13,4 @@ int main() {
     std::cout << r.inverse.energy << ' ' << r.inverse.weight.real() << ' '
               << s*s << ' ' << (r.bath ? r.bath->weight.real() : 0.) << '\n';
   }
-  return input.eof() ? 0 : 1;
 }

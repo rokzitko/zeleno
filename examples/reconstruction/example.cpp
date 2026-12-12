@@ -1,14 +1,12 @@
 #include <zeleno/reconstruction.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::Pole> poles;
   std::vector<double> sd;
-  for (double e, w, err; input >> e >> w >> err;) {
+  for (const auto &[e,w,err] : zeleno::read_table<double,double,double>("input.dat")) {
     poles.push_back({e,w});
     sd.push_back(err);
   }

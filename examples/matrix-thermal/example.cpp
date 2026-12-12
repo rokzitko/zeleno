@@ -1,5 +1,5 @@
 #include <zeleno/matrix_spectrum.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -18,9 +18,7 @@ int main() {
   if ((full.value+Complex(0,1)*(p/2+q)).norm() > 1e-13) return 1;
   const zeleno::MatrixSpectrum b({-1.,0.,1.},{-p,zero,p});
   const std::vector<Complex> off{0.,0.,0.,p(0,1)};
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  for (double beta; input >> beta;) {
+  for (const auto &[beta] : zeleno::read_table<double>("input.dat")) {
     const auto compact = f.occupation(1/beta);
     if ((f.imaginary_time(beta,beta)+compact).norm() > 1e-13) return 1;
     const auto n = zeleno::matrix_completed_occupation(f,1/beta,c);
@@ -34,5 +32,4 @@ int main() {
               << ' ' << n(0,1).imag() << ' ' << n(0,0).real() << ' '
               << mid.trace().real() << ' ' << total.trace().real() << '\n';
   }
-  return !input.eof();
 }

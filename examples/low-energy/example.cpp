@@ -1,14 +1,12 @@
 #include <zeleno/analysis.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> w, off;
   std::vector<zeleno::Complex> sigma, samples;
-  for (double x, re, im; input >> x >> re >> im;) {
+  for (const auto &[x,re,im] : zeleno::read_table<double,double,double>("input.dat")) {
     w.push_back(x);
     sigma.emplace_back(re,im);
     if (x != 0.) {
@@ -16,7 +14,6 @@ int main() {
       samples.emplace_back(re,im);
     }
   }
-  if (!input.eof() || w.empty()) return 1;
   const auto report = zeleno::diagnose_low_energy(w,sigma,.1,.2,.01,1e-4);
   const auto inner = zeleno::low_energy(w,sigma,.1);
   std::cout << std::setprecision(16) << inner.z << ' ' << inner.damping << '\n';

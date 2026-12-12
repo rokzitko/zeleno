@@ -1,19 +1,16 @@
 #include <zeleno/diagnostics.hpp>
 #include <zeleno/nrg.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> x;
   std::vector<zeleno::Complex> a;
-  for (double e, y; input >> e >> y;) {
+  for (const auto &[e,y] : zeleno::read_table<double,double>("input.dat")) {
     x.push_back(e);
     a.push_back(y);
   }
-  if (!input.eof() || x.empty()) return 1;
   const double width = .2;
   const auto report = zeleno::diagnose_thermal_mesh(x,width,1.);
   std::cout << "# largest spacing / sigma: " << *report[0].value << '\n';

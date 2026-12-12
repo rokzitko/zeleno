@@ -1,15 +1,13 @@
 #include <zeleno/bath.hpp>
 #include <zeleno/uncertainty.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<std::vector<zeleno::Complex>> bins;
-  for (double p, m; input >> p >> m;) bins.push_back({p,m});
-  if (!input.eof() || bins.size() < 2) return 1;
+  for (const auto &[p,m] : zeleno::read_table<double,double>("input.dat")) bins.push_back({p,m});
+  if (bins.size() < 2) return 1;
   const auto pole = zeleno::jackknife([](const auto &mean) {
     const double p = mean[0].real(), m = mean[1].real();
     const zeleno::Spectrum s({}, {}, {{m-1,p},{m+1,1-p}});

@@ -1,18 +1,17 @@
 #include <zeleno/matrix_spectrum.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
   using zeleno::Matrix;
   using zeleno::Complex;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   Matrix h = Matrix::Zero(6,6);
   h.topLeftCorner(2,2) << -.31,Complex(.1,.17),Complex(.1,-.17),.4;
+  const auto rows = zeleno::read_table<double,double,double,double,double>("input.dat");
+  if (rows.size() != 4) return 1;
   for (int j = 2; j < 6; ++j) {
-    double e, a, b, c, d;
-    if (!(input >> e >> a >> b >> c >> d)) return 1;
+    const auto [e,a,b,c,d] = rows[j-2];
     h(j,j) = e;
     h(0,j) = {a,b};
     h(1,j) = {c,d};

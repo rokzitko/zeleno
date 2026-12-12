@@ -84,6 +84,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `read_bins` | — | [nrg-files](nrg-files/) |
 | `read_density` | — | [gapped-bands](gapped-bands/) |
 | `read_nrg_h5` | — | [nrg-files](nrg-files/) |
+| `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [contour](contour/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [jackknife](jackknife/), [kramers-kronig](kramers-kronig/), [low-energy](low-energy/), [matrix](matrix/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-poles](matrix-poles/), [matrix-thermal](matrix-thermal/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [pole-separation](pole-separation/), [quench](quench/), [reconstruction](reconstruction/), [resolution](resolution/), [spectral-tail](spectral-tail/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
 | `read_tdnrg` | — | [quench](quench/) |
 | `reconstruct_matrix_spectrum` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
 | `reconstruct_spectrum` | [reconstruction](reconstruction/) | [reconstruction](reconstruction/) |

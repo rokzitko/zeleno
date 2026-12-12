@@ -1,14 +1,12 @@
 #include <zeleno/zeleno.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  double u, beta;
-  int count;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  if (!(input >> u >> beta >> count) || count < 1) return 1;
+  const auto rows = zeleno::read_table<double,double,int>("input.dat");
+  if (rows.size() != 1) return 1;
+  const auto [u,beta,count] = rows[0];
   zeleno::Spectrum s({}, {}, {{-u/2, 0.5}, {u/2, 0.5}});
   std::vector<double> omega;
   std::vector<zeleno::Complex> positive;

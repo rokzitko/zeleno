@@ -1,21 +1,19 @@
 #include <zeleno/analysis.hpp>
 #include <zeleno/uncertainty.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
   using zeleno::Complex;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<double> w;
   for (int j = -3; j <= 3; ++j) w.push_back(j/8.);
   std::vector<std::vector<Complex>> bins;
-  for (double a; input >> a;) {
+  for (const auto &[a] : zeleno::read_table<double>("input.dat")) {
     auto &g = bins.emplace_back();
     for (double x : w) g.push_back(1./(Complex(x,.25)-a*Complex(-2*x,-.01-x*x)));
   }
-  if (!input.eof() || bins.size() < 2) return 1;
+  if (bins.size() < 2) return 1;
   const auto result = zeleno::jackknife([&](const auto &mean) {
     std::vector<Complex> sigma;
     for (size_t j = 0; j < w.size(); ++j)

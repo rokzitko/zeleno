@@ -1,21 +1,19 @@
 #include <zeleno/nrg.hpp>
 #include <chrono>
 #include <filesystem>
+#include <zeleno/table.hpp>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::Pole> poles;
   zeleno::AdaptiveRun run{1.,2.,.1,1.,"local",false,{},0.};
-  for (double e, w, s; input >> e >> w >> s;) {
+  for (const auto &[e,w,s] : zeleno::read_table<double,double,double>("input.dat")) {
     poles.push_back({e,w});
     if (e == 0.) run.elastic += w;
     else run.bins.push_back({e,s,w});
   }
-  if (!input.eof() || poles.empty()) return 1;
   run.validate();
   auto mass = run.elastic;
   for (const auto &line : run.bins) mass += line.weight;

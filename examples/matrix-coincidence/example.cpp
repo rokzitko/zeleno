@@ -1,13 +1,11 @@
 #include <zeleno/matrix_spectrum.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
   using zeleno::Matrix;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  for (double j, v; input >> j >> v;) {
+  for (const auto &[j,v] : zeleno::read_table<double,double>("input.dat")) {
     Matrix h = Matrix::Zero(3,3);
     h(0,1) = {0,j};
     h(1,0) = {0,-j};
@@ -24,5 +22,4 @@ int main() {
     std::cout << std::setprecision(16) << j << ' ' << v << ' ' << lines[1].weight(1,1).real()
               << ' ' << j*j+v*v << ' ' << poles[0].energy << ' ' << poles[0].weight(0,0).real() << '\n';
   }
-  return !input.eof();
 }

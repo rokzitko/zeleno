@@ -1,14 +1,10 @@
 #include <zeleno/zeleno.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  double e, beta;
-  int n, steps;
-  while (input >> e >> beta >> n >> steps) {
+  for (const auto &[e,beta,n,steps] : zeleno::read_table<double,double,int,int>("input.dat")) {
     if (n < 1 || steps < 1) return 1;
     zeleno::Spectrum s({}, {}, {{e,1.}});
     std::vector<double> tau;
@@ -24,5 +20,4 @@ int main() {
     std::cout << std::setprecision(16) << n << ' ' << std::abs(zeleno::tau_to_iw(tau,gt,0)-gi[n])
               << ' ' << std::abs(two-gt.front()) << ' ' << std::abs(four-gt.front()) << '\n';
   }
-  return !input.eof();
 }

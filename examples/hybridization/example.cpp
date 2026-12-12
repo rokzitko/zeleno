@@ -1,14 +1,11 @@
 #include <zeleno/diagnostics.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::Pole> poles;
-  for (double e, p; input >> e >> p;) poles.push_back({e,p});
-  if (!input.eof() || poles.empty()) return 1;
+  for (const auto &[e,p] : zeleno::read_table<double,double>("input.dat")) poles.push_back({e,p});
   const zeleno::Spectrum dos({}, {}, poles);
   const std::vector<double> omega{1.,10.,1e12};
   std::vector<zeleno::DysonResult> direct;

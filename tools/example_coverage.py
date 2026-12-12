@@ -66,7 +66,7 @@ def cpp_operations():
 def native_calls(source):
     """Index explicit calls on named, typed objects; no C++ type inference."""
     text = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', "", source.read_text(), flags=re.S)
-    calls = set(re.findall(r"\bzeleno::(\w+)\s*\(", text)) & cpp
+    calls = set(re.findall(r"\bzeleno::(\w+)(?:<[\w, ]+>)?\s*\(", text)) & cpp
     for decl in re.finditer(r"\bzeleno::(\w+)\s+&?(\w+)\b", text):
         cls, variable = decl.groups()
         # Skip the declaration itself so Type x(...) is not a call to x().

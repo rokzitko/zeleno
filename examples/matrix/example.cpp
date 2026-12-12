@@ -1,17 +1,16 @@
 #include <zeleno/matrix.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   zeleno::Matrix g(2,2);
-  for (int i = 0; i < 2; ++i)
-    for (int j = 0; j < 2; ++j) {
-      double re, im;
-      if (!(input >> re >> im)) return 1;
-      g(i,j) = {re,im};
-    }
+  const auto rows = zeleno::read_table<double,double,double,double>("input.dat");
+  if (rows.size() != 2) return 1;
+  for (int i = 0; i < 2; ++i) {
+    const auto [a,b,c,d] = rows[i];
+    g(i,0) = {a,b};
+    g(i,1) = {c,d};
+  }
   const auto p = zeleno::project_damping(g);
   const Eigen::SelfAdjointEigenSolver<zeleno::Matrix> eig(zeleno::damping(p.value));
   std::cout << p.minimum_eigenvalue << ' ' << p.correction_norm << ' '

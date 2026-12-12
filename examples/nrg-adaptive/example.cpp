@@ -1,15 +1,12 @@
 #include <zeleno/nrg.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::AdaptiveRun> runs;
-  for (double z, e, s, w, elastic; input >> z >> e >> s >> w >> elastic;)
+  for (const auto &[z,e,s,w,elastic] : zeleno::read_table<double,double,double,double,double>("input.dat"))
     runs.push_back({z,2.,.1,1.,"spectrum",false,{{e,s,w}},elastic});
-  if (!input.eof() || runs.empty()) return 1;
   const std::vector<double> x{-.1,0.,.05,.1,.15};
   const auto first = zeleno::adaptive_broaden(runs,x,1.);
   const auto final = zeleno::adaptive_convolve(runs,x,1.,.03,zeleno::Convolution::fermi_derivative);

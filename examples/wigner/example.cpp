@@ -1,14 +1,11 @@
 #include <zeleno/contour.hpp>
 #include <zeleno/diagnostics.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  size_t n;
-  for (double u, center, w, shorter; input >> u >> center >> w >> shorter >> n;) {
+  for (const auto &[u,center,w,shorter,n] : zeleno::read_table<double,double,double,double,size_t>("input.dat")) {
     if (!n || n%2) return 1;
     std::vector<double> t;
     for (size_t i = 0; i <= n; ++i) t.push_back(2*center*i/n);
@@ -33,5 +30,4 @@ int main() {
               << ' ' << *report[0].value << '\n';
     std::cout << "# shorter Hann: " << trace.truncated(shorter).transform(w,zeleno::TimeWindow::hann) << '\n';
   }
-  return !input.eof();
 }

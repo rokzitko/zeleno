@@ -1,14 +1,13 @@
 #include <zeleno/matrix_reconstruction.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
   using zeleno::Matrix;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  double xi, gap, noise;
-  if (!(input >> xi >> gap >> noise)) return 1;
+  const auto rows = zeleno::read_table<double,double,double>("input.dat");
+  if (rows.size() != 1) return 1;
+  const auto [xi,gap,noise] = rows[0];
   const double e = std::hypot(xi,gap);
   const Matrix unit = Matrix::Identity(4,4);
   Matrix h(4,4);

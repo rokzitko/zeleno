@@ -1,14 +1,11 @@
 #include <zeleno/zeleno.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::Pole> lines;
-  for (double e, w; input >> e >> w;) lines.push_back({e,w});
-  if (!input.eof() || lines.empty()) return 1;
+  for (const auto &[e,w] : zeleno::read_table<double,double>("input.dat")) lines.push_back({e,w});
   std::vector<double> x;
   for (int j = -6; j <= 6; ++j) x.push_back(j/4.);
   const zeleno::Complex z(0,.5);

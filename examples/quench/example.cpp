@@ -1,14 +1,11 @@
 #include <zeleno/diagnostics.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
 int main() {
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<zeleno::Transition> terms;
-  for (double x, omega, w; input >> x >> omega >> w;) terms.push_back({x,omega,w});
-  if (!input.eof() || terms.empty()) return 1;
+  for (const auto &[x,omega,w] : zeleno::read_table<double,double,double>("input.dat")) terms.push_back({x,omega,w});
   zeleno::Quench q(terms);
   const zeleno::Spectrum g = q.at(zeleno::pi/4);
   if (zeleno::diagnose_quench(q,zeleno::pi/4)[0].status != zeleno::Status::pass) return 1;

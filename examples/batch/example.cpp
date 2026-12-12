@@ -1,5 +1,5 @@
 #include <zeleno/batch.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -13,10 +13,7 @@ int main() {
   }
   zeleno::Spectrum dos(x,density,{},zeleno::Interpolation::steffen);
   zeleno::TransformPlan plan(dos);
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
-  for (double w, eta; input >> w >> eta;) freq.emplace_back(w,eta);
-  if (!input.eof() || freq.empty()) return 1;
+  for (const auto &[w,eta] : zeleno::read_table<double,double>("input.dat")) freq.emplace_back(w,eta);
   std::vector<zeleno::Complex> out(freq.size());
   plan.evaluate_into(freq,out,2);
   if (out != plan.evaluate(freq)) return 1;

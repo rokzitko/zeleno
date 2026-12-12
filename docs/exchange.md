@@ -14,6 +14,10 @@ The pair of numbers $(0,0.25)$ could mean a pole at zero with mass $0.25$, a den
 
 For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. With spacing $0.5$, treating the five sampled heights as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
 
+## Text tables in C++
+
+Include `<zeleno/table.hpp>` and use `read_table<double,double>("input.dat")` for two real columns. Iterate with `for (const auto &[energy, density] : rows)`. Specify one arithmetic type per column, for example `read_table<int,double,double>` for a twist index, energy and weight. The returned vector owns a tuple per row. Blank lines and comments from `#` to the end of a line are ignored; no header is required. Each remaining line must have exactly the declared number of finite whitespace-separated values. An unreadable or empty file is an error. A bad row reports its file and line number.
+
 ## NRG Ljubljana
 
 The following Python routines handle common output files. Check the operator ordering and spectral convention before comparing results. In NRG Ljubljana a request for a pair of operators conjugates the first operator.

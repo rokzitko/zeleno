@@ -16,6 +16,7 @@
 #include "power_band.hpp"
 #include "reconstruction.hpp"
 #include "spectrum.hpp"
+#include "table.hpp"
 #include "thermal.hpp"
 #include "two_time.hpp"
 #include "uncertainty.hpp"

@@ -1,5 +1,5 @@
 #include <zeleno/matrix.hpp>
-#include <fstream>
+#include <zeleno/table.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -10,12 +10,10 @@ int main() {
   h << .2,.3,.3,-.2;
   v << .4,Complex(0,.3);
   system << h,v,v.adjoint(),0.;
-  std::ifstream input("input.dat");
-  input.ignore(200, '\n');
   std::vector<Complex> freq, off;
   std::vector<double> omega;
   std::vector<zeleno::MatrixDysonResult> solves;
-  for (double w; input >> w;) {
+  for (const auto &[w] : zeleno::read_table<double>("input.dat")) {
     const Complex z(0,w);
     const Matrix g0 = (z*Matrix::Identity(2,2)-h).inverse();
     const Matrix full = (z*Matrix::Identity(3,3)-system).inverse();
@@ -33,7 +31,6 @@ int main() {
     std::cout << std::setprecision(16) << w << ' ' << g(0,0).real() << ' '
               << g(0,0).imag() << ' ' << sigma(0,1).real() << '\n';
   }
-  if (!input.eof() || freq.empty()) return 1;
   for (const auto &f : zeleno::diagnose_conditioning(omega,solves,1e-8,1e-13))
     if (f.status != zeleno::Status::pass) return 1;
   const auto tail = zeleno::fit_tail(freq,off,1);
