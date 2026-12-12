@@ -5,12 +5,20 @@ import re
 examples = Path(__file__).resolve().parents[1]/"examples"
 
 
-def calculations():
-    entries = re.findall(r"\[([^]]+)\]\(([\w-]+)/\)", (examples/"README.md").read_text())
-    names = [name for title, name in entries]
+def groups():
+    sections = (examples/"README.md").read_text().split("\n## ")[1:]
+    entries = {}
+    for section in sections:
+        heading, body = section.split("\n", 1)
+        entries[heading] = re.findall(r"\[([^]]+)\]\(([\w-]+)/\)", body)
+    names = [name for group in entries.values() for title, name in group]
     if sorted(names) != sorted(p.parent.name for p in examples.glob("*/example.py")):
         raise ValueError("List every calculation exactly once in examples/README.md")
     return entries
+
+
+def calculations():
+    return [entry for group in groups().values() for entry in group]
 
 
 def listings(name):
@@ -33,23 +41,27 @@ def on_files(files, config):
     """MkDocs hook: publish virtual pages, keeping the checkout free of copies."""
     from mkdocs.structure.files import File
 
-    nav = []
-
     def page(title, name, text):
         uri = f"examples/{name}.md"
         files.append(File.generated(config, uri, content=text))
-        nav.append({title: uri})
+        return {title: uri}
 
+    nav = []
     for title, name in [("By problem", "README"), ("By operation", "operations")]:
         text = (examples/f"{name}.md").read_text()
-        page(title, "index" if name == "README" else name, re.sub(r"\]\(([\w-]+)/\)", r"](\1.md)", text))
-    for title, name in calculations():
-        text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "../figures/")
-        text += f"\n## Reproduce the calculation\n\nDirectory: `examples/{name}`.\n"
-        for file, listing in listings(name):
-            text += f"\n**{file}**\n\n{listing}\n"
-        page(title, name, text)
-    config.nav.append({"Worked examples": nav})
+        item = page(title, "index" if name == "README" else name, re.sub(r"\]\(([\w-]+)/\)", r"](\1.md)", text))
+        if name == "README":
+            nav.append(item)
+    for heading, group in groups().items():
+        pages = []
+        for title, name in group:
+            text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "../figures/")
+            text += f"\n## Reproduce the calculation\n\nDirectory: `examples/{name}`.\n"
+            for file, listing in listings(name):
+                text += f"\n**{file}**\n\n{listing}\n"
+            pages.append(page(title, name, text))
+        nav.append({heading: pages})
+    config.nav.insert(1, {"II · Worked calculations": nav})
 
 
 def on_page_markdown(markdown, page, **kwargs):

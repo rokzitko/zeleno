@@ -3,14 +3,17 @@ repo_url: https://github.com/rokzitko/zeleno
 hooks:
   - tools/worked.py
 nav:
-  - Getting started: index.md
-  - Spectra and dispersion relations: spectra.md
-  - Broadening NRG spectra: nrg.md
-  - Time and frequency: time.md
-  - Nonequilibrium Dyson equations: contour.md
-  - Dyson equations and hybridization: dyson.md
-  - Diagnostics: diagnostics.md
-  - Data exchange: exchange.md
+  - I · Practical introduction: index.md
+  - III · Scientific and numerical reference:
+      - Spectra and dispersion relations: spectra.md
+      - Broadening NRG spectra: nrg.md
+      - Time and frequency: time.md
+      - Nonequilibrium Dyson equations: contour.md
+      - Dyson equations and hybridization: dyson.md
+      - Diagnostics: diagnostics.md
+      - Data exchange: exchange.md
+  - IV · API reference:
+      - By operation: examples/operations.md
 markdown_extensions:
   - fenced_code
   - tables

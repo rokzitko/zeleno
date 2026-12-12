@@ -42,7 +42,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Separate an oscillator from a static correlation | [Bosonic Fourier pair](oscillator/) | C++, Python |
 | Infer a residue from noisy real-axis measurements | [Fit-window dependence](measured-sigma/) | C++, Python |
 
-## Further calculations
+## Equilibrium Green's functions
 
 | I want to… | Example | Interfaces |
 |---|---|---|
@@ -50,38 +50,63 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Compare analytic and tabulated lattice densities | [Three band shapes](band-shapes/) | C++, Python |
 | Distinguish a hard gap from a linear pseudogap | [Threshold scan](gap-test/) | C++, Python |
 | Reconstruct the real part from the imaginary part | [Asymmetric band](kramers-kronig/) | C++, Python |
-| Fit positive residues with two known moments | [Constrained reconstruction](reconstruction/) | C++, Python |
-| Restore paired particle and hole weights | [Singlet projectors](matrix-nambu/) | C++, Python with Eigen |
-| Reuse a transform on a fixed lattice DOS | [Batched propagators](batch/) | C++, Python |
-| Include the unmeasured part of a band explicitly | [Inverse-square tails](spectral-tail/) | C++, Python |
-| Check orbital coherence and bosonic thermal tails | [Matrix completion](matrix-thermal/) | C++, Python with Eigen |
-| Compute an energy-weighted transform at large frequencies | [Cubic band](weighted-band/) | C++, Python |
-| Extract a hybridization without subtracting large terms | [Asymmetric dimer](hybridization/) | C++, Python |
-| Separate a bath pole from the continuous weight | [Gapped bands](gapped-bands/) | C++, Python |
-| Subtract a local self-energy pole from an inverse residue | [Pole separation](pole-separation/) | C++, Python |
-| Estimate errors in a pole position and residue | [Bath pole from paired bins](bath-pole/) | C++, Python |
-| Recover a degenerate matrix bath pole | [Two impurity orbitals](matrix-poles/) | C++, Python with Eigen |
-| Find a bath pole at a local spectral line | [Coincident pole and zero](matrix-coincidence/) | C++, Python with Eigen |
-| Diagnose a well-conditioned solve with an inaccurate bath | [Two-orbital dimer](matrix-bath/) | C++, Python with Eigen |
-| Compare matrix Dyson and equation-of-motion estimates | [Auxiliary level](matrix-dyson/) | C++, Python with Eigen |
+| Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
+| Test both Fourier directions against a known level | [Moment convergence](moment-convergence/) | C++, Python |
+| Resolve a singular edge and a static Bose fluctuation | [Thermal kernels](thermal-edge/) | C++, Python |
+| Exchange a nonuniform mesh through HDF5 | [TRIQS archive](triqs/) | Python with TRIQS 4 |
+
+## NRG postprocessing
+
+| I want to… | Example | Interfaces |
+|---|---|---|
 | Read binary and HDF5 bins and check streaming broadening | [Two views of one spectrum](nrg-files/) | C++, Python with h5py |
 | Compare NRG crossover prescriptions after twist averaging | [NRG crossover](nrg-crossover/) | C++, Python |
 | Compare two thermal smoothing prescriptions on a coarse grid | [Triangular density](thermal-mesh/) | C++, Python |
 | Thermally broaden a narrow line and an elastic pole | [Adaptive NRG](nrg-adaptive/) | C++, Python |
-| Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
-| Test both Fourier directions against a known level | [Moment convergence](moment-convergence/) | C++, Python |
-| Resolve a singular edge and a static Bose fluctuation | [Thermal kernels](thermal-edge/) | C++, Python |
+
+## DMFT and impurity calculations
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | C++, Python |
+| Locate noncausal damping before clipping | [Self-energy estimators](estimator-comparison/) | C++, Python |
+| Extract a hybridization without subtracting large terms | [Asymmetric dimer](hybridization/) | C++, Python |
+| Separate a bath pole from the continuous weight | [Gapped bands](gapped-bands/) | C++, Python |
+| Subtract a local self-energy pole from an inverse residue | [Pole separation](pole-separation/) | C++, Python |
+| Estimate errors in a pole position and residue | [Bath pole from paired bins](bath-pole/) | C++, Python |
+
+## Matrix and superconducting systems
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Detect a negative damping eigenvalue | [Matrix causality](matrix/) | C++, Python with Eigen |
+| Restore paired particle and hole weights | [Singlet projectors](matrix-nambu/) | C++, Python with Eigen |
+| Check orbital coherence and bosonic thermal tails | [Matrix completion](matrix-thermal/) | C++, Python with Eigen |
+| Recover a degenerate matrix bath pole | [Two impurity orbitals](matrix-poles/) | C++, Python with Eigen |
+| Find a bath pole at a local spectral line | [Coincident pole and zero](matrix-coincidence/) | C++, Python with Eigen |
+| Diagnose a well-conditioned solve with an inaccurate bath | [Two-orbital dimer](matrix-bath/) | C++, Python with Eigen |
+| Compare matrix Dyson and equation-of-motion estimates | [Auxiliary level](matrix-dyson/) | C++, Python with Eigen |
+
+## Nonequilibrium calculations
+
+| I want to… | Example | Interfaces |
+|---|---|---|
 | Keep initial correlations in a Dyson equation | [Hubbard interaction quench](contour/) | C++, Python |
 | Check a thermal distribution at fixed retarded function | [Fluctuation–dissipation test](fluctuation/) | C++, Python |
 | Test memory truncation in a causal evolution | [Coherent bath](memory/) | C++, Python |
 | Calculate a transient spectrum with negative weight | [Two-site quench](quench/) | C++, Python |
 | Separate time-step errors from finite-window effects | [Wigner transform after a quench](wigner/) | C++, Python |
-| Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | C++, Python |
-| Locate noncausal damping before clipping | [Self-energy estimators](estimator-comparison/) | C++, Python |
+
+## Advanced numerical analysis
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Fit positive residues with two known moments | [Constrained reconstruction](reconstruction/) | C++, Python |
+| Reuse a transform on a fixed lattice DOS | [Batched propagators](batch/) | C++, Python |
+| Include the unmeasured part of a band explicitly | [Inverse-square tails](spectral-tail/) | C++, Python |
+| Compute an energy-weighted transform at large frequencies | [Cubic band](weighted-band/) | C++, Python |
 | Propagate correlated errors through a ratio | [Paired bins](jackknife/) | C++, Python |
 | Propagate Green's function errors through Dyson inversion and fitting | [Quasiparticle errors](fit-errors/) | C++, Python |
 | Separate binning, interpolation, width and tail sensitivity | [Spectral resolution](resolution/) | C++, Python |
-| Detect a negative damping eigenvalue | [Matrix causality](matrix/) | C++, Python with Eigen |
-| Exchange a nonuniform mesh through HDF5 | [TRIQS archive](triqs/) | Python with TRIQS 4 |
 
 From the project root, `python examples/check.py` compares basic Python outputs to `reference.dat` and runs the Python listings in the reference chapters. Add `--matrix`, `--hdf5` or `--triqs` for the corresponding installed features. Add `--cpp-dir build` to check the compiled examples and compile and run the C++ chapter listings. TRIQS exchange is the only Python-only calculation. The matrix examples require Eigen in both interfaces; only the Python version of `nrg-files` needs h5py.

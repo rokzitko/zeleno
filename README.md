@@ -2,75 +2,61 @@
 
 **Green's functions for quantum many-body physics** · C++20 and Python
 
-[User's and Reference Manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
-[Worked examples](examples/README.md) · [Operation index](examples/operations.md) · [Getting started](docs/index.md) ·
-[Numerical conventions](docs/spectra.md) · [Tests](CONTRIBUTING.md)
+[Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
+[Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
+[Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno evaluates Green's functions from discrete poles and continuous spectra, performs dispersion and Fourier transforms, and tests physical constraints. The C++ core needs only standard headers. No many-body solver is required.
+Zeleno computes Green's functions and physical observables from spectra, solver tables and time traces. Its header-only C++ core uses the standard library. The Python interface uses the same numerical routines. No solver is required.
 
-```cpp
-#include <zeleno/spectrum.hpp>
-#include <iostream>
+![Spectral density and both components of the retarded Green's function](docs/figures/retarded.png)
 
-int main() {
-  zeleno::Spectrum atom({}, {}, {{-1., 0.5}, {1., 0.5}});
-  std::cout << atom.occupation(0.) << '\n';  // (0.5,0), per spin
-}
-```
+**An asymmetric band.** The spectral density fixes the imaginary part, $\mathrm{Im}\thinspace G^R=-\pi A$. The real part depends on the entire band and extends beyond it. [Calculate this curve](examples/retarded/) or [test a finite frequency cutoff](examples/kk-grid/).
 
-Save as `atom.cpp`, then run `c++ -std=c++20 -Iinclude atom.cpp -o atom` and `./atom`.
-For Python, install with `python -m pip install .` from this checkout:
+## From a file to observables
+
+From the checkout, run `python -m pip install .`. The [input file](examples/read-spectrum/input.dat) gives energy relative to the chemical potential and spectral density per spin.
 
 ```python
 import zeleno as z
 
-atom = z.Spectrum(poles=[z.Pole(-1, 0.5), z.Pole(1, 0.5)])
-print(atom(1j*z.matsubara(0, beta=8)))
-print(z.format_report(z.diagnose_fermion(
-    atom, first_moment=0, temperature=0, measured_occupation=0.5)))
+s = z.read_density("examples/read-spectrum/input.dat")
+print(z.format_report(z.diagnose_fermion(s, first_moment=1/3)))
+print(s.occupation(0.125).real)  # 0.3376135223
+print(s(0.))                    # -0.46209812 - 2.09439510j
+g = s(z.matsubara_grid(64, beta=8))
+```
+
+In C++ save the following as `band.cpp` and run `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`. No library needs linking.
+
+```cpp
+#include <zeleno/zeleno.hpp>
+#include <iostream>
+
+int main() {
+  std::vector<double> e, a;
+  for (auto [x,y] : zeleno::read_table<double,double>("examples/read-spectrum/input.dat")) {
+    e.push_back(x);
+    a.push_back(y);
+  }
+  const zeleno::Spectrum s(e,a);
+  std::cout << s.occupation(.125).real() << ' ' << s(0.) << '\n';
+  const auto g = s(zeleno::matsubara_grid(64,8.));
+}
 ```
 
 ## What can I calculate?
 
-The [37 worked calculations](examples/README.md) include programs, input tables, derivations and numerical results. All have a Python version and all except TRIQS exchange have a standalone C++ version. The [operation index](examples/operations.md) lists the calls by language.
-
-| Question | Starting point |
+| Start with | Calculate |
 |---|---|
-| How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
-| Can the imaginary axis distinguish two band shapes? | [Analytic bands](examples/band-shapes/) and [gap thresholds](examples/gap-test/) |
-| How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
-| Can I restore positivity and preserve known moments? | [Weighted spectral fit](examples/reconstruction/) and [Nambu partners](examples/matrix-nambu/) |
-| How do I reuse a transform across DMFT iterations? | [Batched propagators](examples/batch/) and [benchmarks](CONTRIBUTING.md#performance) |
-| How much do unmeasured spectral tails contribute? | [Inverse-square tails](examples/spectral-tail/) |
-| How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
-| How do I reconstruct a matrix self-energy or DMFT bath? | [Auxiliary level](examples/matrix-dyson/) and [Dyson equations](docs/dyson.md) |
-| Can missing tails mimic orbital coherence? | [Matrix occupations and midpoint functions](examples/matrix-thermal/) |
-| Does clipping hide a noncausal self-energy? | [Estimator comparison](examples/estimator-comparison/) |
-| Does every zero of an impurity propagator imply a bath pole? | [Pole separation](examples/pole-separation/) |
-| Does a gap in the DOS give a pole in the hybridization? | [Gapped bands](examples/gapped-bands/) and [pole uncertainties](examples/bath-pole/) |
-| Can two bath orbitals give a single matrix pole? | [Degenerate bath levels](examples/matrix-poles/) |
-| Can the bath and the impurity both have a pole at zero? | [Coincident pole and zero](examples/matrix-coincidence/) |
-| How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
-| Does my frequency mesh resolve the thermal kernel? | [Thermal convolution](examples/thermal-mesh/) |
-| How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) and [cutoff convergence](examples/moment-convergence/) |
-| What distinguishes a band-edge singularity from a static fluctuation? | [Thermal kernels](examples/thermal-edge/) |
-| How do initial correlations enter the Dyson equation? | [Contour convolution](docs/contour.md) and [interaction quench](examples/contour/) |
-| Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
-| Is the distribution consistent with the energy reference? | [Fluctuation–dissipation test](examples/fluctuation/) |
-| What does a memory cutoff change? | [Coherent bath](examples/memory/) |
-| Does a transient spectrum depend on the observation window? | [Wigner transform after an interacting quench](examples/wigner/) |
-| Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |
-| How do measurement errors propagate to $Z$ and damping? | [Paired Dyson inversion and fitting](examples/fit-errors/) |
-| How sensitive is a transform to binning or broadening? | [Resolution checks](examples/resolution/) |
-| Are the off-diagonal elements compatible with causality? | [Matrix example](examples/matrix/) |
-| How do I use existing numerical results? | [NRG files](examples/nrg-files/) and [TRIQS archives](examples/triqs/) |
+| An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
+| Transition energies and weights | [Broadening](examples/broaden-lines/), [NRG twist averaging](examples/nrg-observables/), [thermal convolution](examples/thermal-mesh/) |
+| A solver table | [Fourier round trip](examples/iw-roundtrip/), [self-energy extraction](examples/dyson-grid/), [quasiparticle weight](examples/measured-sigma/) |
+| A lattice or impurity model | [Resonant level](examples/resonant-level/), [DMFT update](examples/bethe-step/), [coupled orbitals](examples/matrix-orbitals/), [Nambu symmetry](examples/matrix-nambu/) |
+| Correlations and uncertainties | [Bose zero mode](examples/oscillator/), [two-time dynamics](examples/wigner/), [paired error propagation](examples/fit-errors/) |
 
-![Transient spectral function of a two-site system](docs/quench.png)
+The [calculation index](examples/README.md) also covers TRIQS exchange, constrained reconstruction, bath poles and contour Dyson equations. Each calculation includes input data, physical conventions, runnable programs and numerical results.
 
-**A quench in a two-site system.** The negative region at fixed earlier time is physical.
-Both curves have unit integrated weight. The [exact calculation](examples/quench/) uses $U=4J$ and the plot uses $\eta=0.1J$.
-
-## Installation
+## Installation and status
 
 ```sh
 cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$HOME/.local"
@@ -78,13 +64,8 @@ cmake --install build
 ```
 
 Use `find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED)` and `target_link_libraries(my_solver PRIVATE zeleno::zeleno)`.
-For the optional matrix and moment-fitting routines, install Eigen 3.4 or newer, add `-DZELENO_WITH_EIGEN=ON` to CMake, or run
-`python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`.
+For matrix operations and moment fits install Eigen 3.4 or newer and add `-DZELENO_WITH_EIGEN=ON` to CMake, or run `python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`.
 See [installation and version selection](docs/index.md) for CMake components.
 
-## Status
-
-The initial 0.1 series is under development. The [coverage inventory](ROADMAP.md) distinguishes available calculations from planned extensions.
-The [diagnostic guide](docs/diagnostics.md) describes the assumptions behind each check.
-
+The initial 0.1 series is under development. See the [coverage inventory](ROADMAP.md) and [diagnostic guide](docs/diagnostics.md).
 Licensed under [GPL-3.0-or-later](LICENSE).

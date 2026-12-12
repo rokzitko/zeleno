@@ -7,7 +7,7 @@ Throughout this manual $\hbar=k_{\mathrm B}=1$. Choose one energy unit, for exam
 
 ## How to use this manual
 
-The chapters derive the relations used by the numerical routines. The [worked calculations](../examples/README.md) include all input rows, programs and reference values. The [operation index](../examples/operations.md) locates specific calls. In the PDF, follow the links to the calculations at the back; each can be reproduced without downloading solver output.
+Part I starts with an equilibrium file. In Part II, the [worked calculations](../examples/README.md) give the physics, inputs, programs and reference results. Long tables are excerpted with scripts to regenerate them. Part III derives the methods and discusses numerical accuracy. Part IV is for looking up individual operations. The [operation index](../examples/operations.md) links directly to the programs. Every calculation can be reproduced without downloading solver output.
 
 Run chapter programs from the repository root. Compile C++ as in the first calculation below. For worked examples, change to the directory containing `input.dat` first. The tables give rounded values; use `reference.dat` for numerical comparisons.
 
@@ -16,7 +16,40 @@ Run chapter programs from the repository root. Compile C++ as in the first calcu
 - **From NRG bins to a low-energy scale.** Check [the input mass](../examples/nrg-files/), resolve [an elastic line](../examples/nrg-adaptive/) and compare [two self-energy estimators](../examples/estimator-comparison/) before interpreting a [low-energy fit](../examples/low-energy/).
 - **After a quench.** Compare [earlier-time](../examples/quench/) and [center-time](../examples/wigner/) spectra of the same dimer. Then distinguish the effects of [state preparation](../examples/contour/) and [discarding memory](../examples/memory/) on a Dyson solution.
 
-## A first calculation
+## From an equilibrium spectrum to three representations
+
+Use the [spectral sum rules](../examples/read-spectrum/) input, or save the following rows as `examples/read-spectrum/input.dat` if working from the PDF.
+
+```text
+# energy  density
+-1 0
+0  0.6666666666666666667
+2  0
+```
+
+The second column is **density per unit energy**. Integrating straight segments gives one state per spin, with one third below zero. Install the Python interface with `python -m pip install .` from the checkout. The C++ version is in the worked calculation.
+
+```python
+import numpy as np
+import zeleno as z
+
+s = z.read_density("examples/read-spectrum/input.dat")
+print(z.format_report(z.diagnose_fermion(s, first_moment=1/3)))
+print(s.occupation(0.), s.occupation(1/8))
+w = np.linspace(-2,3,501)
+gr = s(w)
+iw = z.matsubara_grid(64, beta=8)
+gi = s(iw)
+tau = np.linspace(0,8,257)
+gt = s.imaginary_time(tau, beta=8)
+np.testing.assert_allclose(-gt[-1], s.occupation(1/8))
+```
+
+![Density, dispersive and absorptive parts of the asymmetric band](figures/retarded.png)
+
+The occupation rises from $1/3$ to 0.33761. Check the normalization and sign before interpreting it. `gr` contains the retarded boundary values, `gi` the same analytic function at positive imaginary frequencies and `gt` the imaginary-time correlator. Each result follows its own argument grid. Only `gt` has the occupation as a one-sided endpoint. For a file of positive frequencies rather than a density, follow the [solver round trip](../examples/iw-roundtrip/).
+
+## Two poles and a symmetry test
 
 The half-filled Hubbard atom has two charge excitations. For $U=2$ their energies are $-1$ and $1$, with equal weights. The local Green function is
 
@@ -31,7 +64,7 @@ This C++ program evaluates the first positive Matsubara frequency at $\beta=8$ a
 #include <iostream>
 
 int main() {
-  zeleno::Spectrum atom({}, {}, {{-1., 0.5}, {1., 0.5}});
+  const auto atom = zeleno::Spectrum::from_poles({{-1., 0.5}, {1., 0.5}});
   double beta = 8.;
   double w = zeleno::matsubara(0, beta);
   std::cout << atom({0., w}) << '\n';
@@ -149,4 +182,4 @@ The first line gives `0.5 0.75`, the second reports no zero and the third identi
 - For a time trace, distinguish a stationary imaginary-time function from a retarded function of two real times. Their transforms and constraints differ.
 - For noisy data, keep paired independent bins until the observable has been evaluated. Errors of ratios can depend strongly on correlations.
 
-The following chapters specify the routines and the assumptions behind them. The offline manual concludes with complete runnable examples and their reference results.
+Continue with the [Essentials](../examples/README.md) for the calculation closest to your data.

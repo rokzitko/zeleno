@@ -17,16 +17,20 @@ def keep_listing(listing, label=""):
     return f"\\Needspace{{{height}pt}}\n\n{label}{listing}"
 
 
-sections = []
-for chapter in ("index", "spectra", "nrg", "time", "contour", "dyson", "diagnostics", "exchange"):
-    text = (root/f"docs/{chapter}.md").read_text()
-    sections.append(re.sub(r"^```.+?^```$", lambda m: keep_listing(m[0]), text, flags=re.M | re.S))
+def chapter(name):
+    text = (root/f"docs/{name}.md").read_text()
+    return re.sub(r"^```.+?^```$", lambda m: keep_listing(m[0]), text, flags=re.M | re.S)
 
-for page, label in [("README", "worked"), ("operations", "operations")]:
+
+def index(page, label):
     text = (examples/f"{page}.md").read_text()
     text = text.replace("\n", f" {{#{label}}}\n", 1)
     # Page numbers make the index usable in a printed copy too.
-    sections.append(re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text))
+    return re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text)
+
+
+sections = [r"\part{Practical introduction}"+"\n\n"+chapter("index"),
+            r"\part{Worked calculations}"+"\n\n"+index("README","worked")]
 
 for _, name in calculations():
     text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "figures/")
@@ -41,6 +45,10 @@ for _, name in calculations():
             continue
         text += "\n"+keep_listing(blocks[file], f"**{file}**\n\n")+"\n"
     sections.append(text)
+
+sections.append(r"\part{Scientific and numerical reference}"+"\n\n"+chapter("spectra"))
+sections.extend(chapter(name) for name in ("nrg", "time", "contour", "dyson", "diagnostics", "exchange"))
+sections.append(r"\part{API reference}"+"\n\n"+index("operations","operations"))
 
 # Keep the title and contents free of chapter headers.
 document = "\\clearpage\n\\pagestyle{manual}\n\n" + "\n\n\\clearpage\n\n".join(sections)
