@@ -40,6 +40,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Update the bath and Weiss field once | [Bethe DMFT step](bethe-step/) | C++, Python |
 | Resolve two hybridized orbitals | [Coupled orbitals](matrix-orbitals/) | C++, Python with Eigen |
 | Separate an oscillator from a static correlation | [Bosonic Fourier pair](oscillator/) | C++, Python |
+| Infer a residue from noisy real-axis measurements | [Fit-window dependence](measured-sigma/) | C++, Python |
 
 ## Further calculations
 
