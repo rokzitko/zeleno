@@ -58,7 +58,9 @@ jobs:
           fi
       - name: Audit example and reference coverage
         if: matrix.python == '3.12'
-        run: python tools/example_coverage.py
+        run: |
+          python tools/example_coverage.py
+          python tools/api.py
 
   sanitizers:
     runs-on: ubuntu-24.04

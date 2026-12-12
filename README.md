@@ -4,7 +4,7 @@
 
 [Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
 [Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
-[Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
+[API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
 Zeleno computes Green's functions and physical observables from spectra, solver tables and time traces. Its header-only C++ core uses the standard library. The Python interface uses the same numerical routines. No solver is required.
 

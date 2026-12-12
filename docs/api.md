@@ -1,0 +1,2176 @@
+# API reference
+
+Use `import zeleno as z` in Python and `zeleno::` in C++. The signatures below are generated from the installed Eigen build and the public headers. Examples use local variables from the linked calculation. Use `z.build_info` for the installed capabilities and `z.__version__` for the version. Matrix operations and `fit_tail` require Eigen. Import archive operations from `zeleno.triqs` with TRIQS 4 installed.
+
+## Reading the signatures
+
+- Choose one energy unit. Frequencies, temperature, widths on a linear mesh, self-energy and hybridization have energy units. Times and beta have inverse energy units. Integer indices are zero-based. Relative tolerances, condition estimates and cancellation factors are dimensionless. Absolute tolerances and floors have the units of the tested quantity.
+- For a normalized fermion, spectral densities and frequency-domain propagators have inverse energy units, time-domain values and pole weights are dimensionless, and moment n has energy to power n. A bath pole has weight in energy squared. Exterior coefficient k multiplies the signed power E to minus k; it is not a moment.
+- `Seq[T]` denotes a sequence of T, normally a one-dimensional array. `Array[T]` is a NumPy vector. `Matrix` denotes a complex square array in the given orbital order. Use complex128, C-contiguous independent vectors for preallocated buffers. Numerical meshes are finite and increasing with one value per point; output probes need not be sorted. Paired bins share the first axis and require at least two bins.
+- C++ `Complex` is `std::complex<double>`. A vector binds to a matching read-only span. Enumeration choices use `::` instead of a dot; `Status.passed` and `Status.failed` are `Status::pass` and `Status::fail`. `Report` is a vector of `Finding`. Optional values use `std::optional` or Python `None`.
+- Wrong dimensions, inconsistent meshes and invalid parameters normally raise `std::invalid_argument` (Python `ValueError`); incompatible Python types raise `TypeError`. Singular evaluations may raise `std::domain_error` (`ValueError`); failed convergence or file access may raise `std::runtime_error` (`RuntimeError`). Python file readers also propagate I/O and format errors. Physical diagnostics return findings, including inconclusive tests. Inspect them before accepting a result.
+
+See the [operation index](../examples/operations.md) for all programs using each call. The C++ signatures omit `inline`, namespace qualification and function bodies.
+
+## Types and methods
+
+### AdaptivePole
+
+NRG line with energy, logarithmic twist sensitivity and integrated spectral mass.
+
+`energy`, `sensitivity`, `weight`.
+
+```text
+AdaptivePole(energy: float, sensitivity: float, weight: complex)
+<zeleno/nrg.hpp>
+```
+
+### AdaptiveResult
+
+Continuous broadened density on the requested mesh and unbroadened zero-energy mass.
+
+`density`, `elastic`.
+
+```text
+<zeleno/nrg.hpp>
+```
+
+### AdaptiveRun
+
+One twist with discretization and temperature metadata, sensitivity bins and a separate elastic mass.
+
+`z`, `Lambda`, `temperature`, `bandrescale`, `name`, `imaginary`, `bins`, `elastic`.
+
+```text
+AdaptiveRun(z: float, Lambda: float, temperature: float, bandrescale: float, name: str, imaginary: bool, bins: Seq[AdaptivePole], elastic: complex = 0.0)
+<zeleno/nrg.hpp>
+```
+
+### AdaptiveRun.validate
+
+Check twist metadata, spectral bins and elastic mass before adaptive broadening.
+
+```text
+AdaptiveRun.validate() -> None
+<zeleno/nrg.hpp>
+void validate() const
+```
+
+[Adaptive NRG](../examples/nrg-adaptive/): `runs[-1].validate()`.
+
+### BathSeparation
+
+Matched inverse and self-energy poles, signed residue difference, status and optional resolved bath pole.
+
+`inverse`, `self_energy`, `difference`, `status`, `bath`.
+
+```text
+<zeleno/bath.hpp>
+```
+
+### CompletedTransform
+
+Full complex transform and exterior contribution, absent separately at a cancelling edge singularity.
+
+`value`, `exterior`.
+
+```text
+<zeleno/completion.hpp>
+```
+
+### Component
+
+Real-time component derived from the two independent lesser and greater tables.
+
+`lesser`, `greater`, `keldysh`, `retarded`, `advanced`.
+
+```text
+<zeleno/wigner.hpp>
+```
+
+### Contour
+
+Scalar Keldysh data with an optional imaginary branch for correlated initial states.
+
+`real`, `branch`.
+
+```text
+Contour(real: Keldysh, branch: ImaginaryBranch | None = None)
+<zeleno/contour.hpp>
+explicit Contour(Keldysh real, std::optional<ImaginaryBranch> branch = {})
+```
+
+### Convolution
+
+Gaussian of standard deviation sigma or minus the Fermi derivative at temperature sigma.
+
+`gaussian`, `fermi_derivative`.
+
+```text
+<zeleno/nrg.hpp>
+```
+
+### Crossover
+
+Choose the peak energy or the output frequency for the NRG crossover scale.
+
+`peak`, `output`.
+
+```text
+<zeleno/nrg.hpp>
+```
+
+### DysonResult
+
+Complex solution and dimensionless cancellation factor. A large factor indicates sensitivity to input errors.
+
+`value`, `cancellation`.
+
+```text
+<zeleno/dyson.hpp>
+```
+
+### DysonSeries
+
+Aligned one-dimensional arrays of complex solutions and cancellation factors on the input mesh.
+
+`value`, `cancellation`.
+
+```text
+<zeleno/dyson.hpp>
+```
+
+### EstimatorComparison
+
+Ratio and symmetric scans with the largest raw disagreement and its frequency.
+
+`ratio`, `symmetric`, `max_difference`, `frequency`.
+
+```text
+<zeleno/estimators.hpp>
+```
+
+### Finding
+
+One physical test with status, observed and expected values, optional frequency and diagnostic note.
+
+`test`, `status`, `value`, `expected`, `frequency`, `note`.
+
+```text
+<zeleno/diagnostics.hpp>
+```
+
+### ImaginaryBranch
+
+Initial correlations on M imaginary times: right N by M, left M by N, vertical M by M in contour units i times Matsubara G, and M opposite diagonal limits.
+
+`tau`, `right`, `left`, `vertical`, `minus`.
+
+```text
+ImaginaryBranch(tau: Seq[float], right: Seq[Seq[complex]], left: Seq[Seq[complex]], vertical: Seq[Seq[complex]], minus: Seq[complex])
+<zeleno/contour.hpp>
+```
+
+### Interpolation
+
+Linear segments or shape-preserving Steffen cubics for scalar densities.
+
+`linear`, `steffen`.
+
+```text
+<zeleno/interpolation.hpp>
+```
+
+### Jackknife
+
+Full estimate, paired delete-one replicas (bin axis first) and componentwise standard errors.
+
+```text
+Jackknife(value: Array, replicas: Array, error: Array) -> None
+<zeleno/uncertainty.hpp>
+```
+
+### Jackknife.covariance
+
+Real covariance; flattened real components followed by imaginary ones.
+
+```text
+Jackknife.covariance() -> Array
+<zeleno/uncertainty.hpp>
+```
+
+[Bath pole from paired bins](../examples/bath-pole/): `pole.covariance()`.
+
+### KKEndpoint
+
+Physical boundary value or endpoint-only subtraction of the full endpoint ordinate.
+
+`physical`, `subtracted`.
+
+```text
+<zeleno/hilbert.hpp>
+```
+
+### Keldysh
+
+Scalar lesser and greater correlations on a common N by N real-time mesh in first-time, second-time order.
+
+`times`, `statistics`.
+
+```text
+Keldysh(times: Seq[float], lesser: Seq[Seq[complex]], greater: Seq[Seq[complex]], statistics: Statistics = Statistics.fermion)
+<zeleno/wigner.hpp>
+Keldysh(std::vector<double> times, std::vector<std::vector<Complex>> lesser, std::vector<std::vector<Complex>> greater, Statistics statistics = Statistics::fermion)
+```
+
+### Keldysh evaluation
+
+Read a component at zero-based indices (i,j) on the real-time mesh.
+
+```text
+Keldysh instance(component: Component, i: int, j: int) -> complex
+<zeleno/wigner.hpp>
+Complex operator()(Component component, size_t i, size_t j) const
+```
+
+[Hubbard interaction quench](../examples/contour/): `full.real(z.Component.lesser,n,0)`.
+
+### Keldysh.occupation
+
+Extract the equal-time occupation from the lesser component at mesh index i using the stored statistics.
+
+```text
+Keldysh.occupation(i: int) -> complex
+<zeleno/wigner.hpp>
+Complex occupation(size_t i) const
+```
+
+[Wigner transform after a quench](../examples/wigner/): `data.occupation(i)`.
+
+### Keldysh.wigner_trace
+
+Interpolate at fixed center time and return a relative-time trace over the available domain.
+
+```text
+Keldysh.wigner_trace(component: Component, center: float) -> RelativeTime
+<zeleno/wigner.hpp>
+RelativeTime wigner_trace(Component component, double center) const
+```
+
+[Wigner transform after a quench](../examples/wigner/): `data.wigner_trace(z.Component.retarded, center)`.
+
+### Kernel
+
+Normalized line shapes; log_gaussian uses a dimensionless width and preserves sign of energy.
+
+`gaussian`, `log_gaussian`, `lorentzian`.
+
+```text
+<zeleno/broaden.hpp>
+```
+
+### KramersKronigPlan
+
+Cached dispersion relation for signed Im F and optional masses equal to -pi times real pole residues.
+
+```text
+KramersKronigPlan(energy: Seq[float], imaginary: Seq[float], interpolation: Interpolation = Interpolation.linear, signed_poles: Seq[Pole] = [])
+<zeleno/batch.hpp>
+KramersKronigPlan(std::vector<double> energy, std::vector<double> imaginary, Interpolation interpolation = Interpolation::linear, std::vector<Pole> signed_poles = {})
+```
+
+### KramersKronigPlan.evaluate
+
+Recover the real part from signed imaginary samples with an additive static constant. The endpoint convention matches kramers_kronig.
+
+```text
+KramersKronigPlan.evaluate(omega: Seq[float], constant: float = 0.0, workers: int = 1, endpoint: KKEndpoint = KKEndpoint.physical) -> Array[float64]
+<zeleno/batch.hpp>
+std::vector<double> evaluate(std::span<const double> omega, double constant = 0., size_t workers = 1, KKEndpoint endpoint = KKEndpoint::physical) const
+```
+
+[Batched propagators](../examples/batch/): `signed.evaluate(w[eta == 0])`.
+
+### LowEnergy
+
+Window half-width, point count, residue Z, zero-frequency damping and RMS fit residual in energy units.
+
+`half_width`, `points`, `z`, `damping`, `rms_residual`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
+### LowEnergyScan
+
+Fits for every width and the widest end of a stable three-window sequence, or None.
+
+`fits`, `selected`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
+### LowEnergySecant
+
+Bracketing frequencies, secant residue and measured or interpolated damping at zero.
+
+`lower`, `upper`, `z`, `damping`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
+### MatrixBathSeparation
+
+Inverse and self-energy residues in the same basis, their difference, status and resolved bath contribution if any.
+
+`inverse`, `self_energy`, `difference`, `status`, `bath`.
+
+```text
+<zeleno/matrix_spectrum.hpp>
+```
+
+### MatrixCompletedTransform
+
+Full matrix transform and separate exterior term when finite in isolation.
+
+`value`, `exterior`.
+
+```text
+<zeleno/matrix_spectrum.hpp>
+```
+
+### MatrixDysonResult
+
+Matrix propagator, reciprocal condition estimate and relative linear-system residual.
+
+`value`, `reciprocal_condition`, `relative_residual`.
+
+```text
+<zeleno/matrix.hpp>
+```
+
+### MatrixEstimate
+
+Matrix result with reciprocal condition, relative solve residual and cancellation factor.
+
+`value`, `reciprocal_condition`, `relative_residual`, `cancellation`.
+
+```text
+<zeleno/matrix.hpp>
+```
+
+### MatrixPole
+
+Discrete level with a square complex matrix residue in the supplied basis.
+
+`energy`, `weight`.
+
+```text
+MatrixPole(energy: float, weight: Matrix)
+<zeleno/matrix_spectrum.hpp>
+```
+
+### MatrixReconstruction
+
+Positive matrix fit, iterations, weighted deviations and moment errors in the input basis.
+
+`spectrum`, `iterations`, `chi_square`, `max_pull`, `moment_errors`.
+
+```text
+<zeleno/matrix_reconstruction.hpp>
+```
+
+### MatrixSpectrum
+
+Matrix density and residues of common square shape. Linear interpolation preserves positivity of positive endpoint matrices.
+
+`dimension`, `grid`, `density`, `poles`.
+
+```text
+MatrixSpectrum(energy: Seq[float] = [], density: Seq[Matrix] = [], poles: Seq[MatrixPole] = [])
+<zeleno/matrix_spectrum.hpp>
+explicit MatrixSpectrum(std::vector<double> x = {}, std::vector<Matrix> density = {}, std::vector<MatrixPole> poles = {})
+```
+
+### MatrixSpectrum evaluation
+
+Evaluate the matrix spectral integral elementwise in the stored orbital basis at a single complex argument.
+
+```text
+MatrixSpectrum instance(z: complex) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix operator()(Complex z) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion(1j)`.
+
+### MatrixSpectrum.boson_time
+
+Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight. A continuum across zero needs a zero-valued knot there.
+
+```text
+MatrixSpectrum.boson_time(tau: float, beta: float, static_weight: Matrix | None = None, atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix boson_time(double tau, double beta, const std::optional<Matrix> &static_weight = {}, double atol = 1e-11) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `boson.boson_time(beta / 2, beta)`.
+
+### MatrixSpectrum.continuum
+
+Interpolate only the regular spectral density at one energy; no discrete mass is included.
+
+```text
+MatrixSpectrum.continuum(energy: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix continuum(double e) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion.continuum(0)`.
+
+### MatrixSpectrum.element
+
+Extract the scalar spectral measure of matrix entry (i,j), including complex off-diagonal residues.
+
+```text
+MatrixSpectrum.element(i: int, j: int) -> Spectrum
+<zeleno/matrix_spectrum.hpp>
+Spectrum element(Eigen::Index i, Eigen::Index j) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `boson.element(0, 1)`.
+
+### MatrixSpectrum.imaginary_time
+
+Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+
+```text
+MatrixSpectrum.imaginary_time(tau: float, beta: float, atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix imaginary_time(double tau, double beta, double atol = 1e-11) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion.imaginary_time(beta, beta)`.
+
+### MatrixSpectrum.moment
+
+Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+
+```text
+MatrixSpectrum.moment(n: int) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix moment(unsigned n) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion.moment(0)`.
+
+### MatrixSpectrum.moment_about
+
+Integrate `(E-origin)**n` directly against the continuum and discrete lines.
+
+```text
+MatrixSpectrum.moment_about(n: int, origin: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix moment_about(unsigned n, double origin) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion.moment_about(2, 0.0)`.
+
+### MatrixSpectrum.occupation
+
+Integrate the Fermi factor against the full measure at nonnegative temperature. For a canonical diagonal element this is occupation per spin.
+
+```text
+MatrixSpectrum.occupation(temperature: float, atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix occupation(double temperature, double atol = 1e-11) const
+```
+
+[Matrix completion](../examples/matrix-thermal/): `fermion.occupation(1 / beta)`.
+
+### MatsubaraLayout
+
+Full ordered mesh or nonnegative frequencies with explicit scalar conjugation.
+
+`full`, `positive_conjugate`.
+
+```text
+<zeleno/fourier.hpp>
+```
+
+### NRGSpectrum
+
+Alternative ordinary and adaptive views of the same NRG spectral weight.
+
+```text
+NRGSpectrum(name: str, averaged_runs: int, imaginary: bool, run: tuple[float, float, float, float] | None, ordinary: Spectrum, adaptive: AdaptiveRun | None) -> None
+```
+
+### Pole
+
+Discrete line at a real energy. Weight is integrated mass, possibly complex, not density.
+
+`energy`, `weight`.
+
+```text
+Pole(energy: float, weight: complex)
+<zeleno/spectrum.hpp>
+```
+
+### PoleStatus
+
+Classification of a candidate bath residue after removing local self-energy contributions.
+
+`resolved`, `cancelled`, `unresolved`, `inconsistent`.
+
+```text
+<zeleno/bath.hpp>
+```
+
+### PowerBand
+
+Integrable power-law density from edge to end, normalized to the specified integrated weight. Exponent must exceed -1.
+
+```text
+PowerBand(edge: float, end: float, exponent: float, weight: complex = 1.0)
+<zeleno/power_band.hpp>
+PowerBand(double edge, double end, double exponent, Complex weight = 1.)
+```
+
+### PowerBand evaluation
+
+Integrate the power-law band at one complex frequency to absolute tolerance atol, using the retarded boundary on the real axis.
+
+```text
+PowerBand instance(z: complex, atol: float = 1e-11) -> complex
+<zeleno/power_band.hpp>
+Complex operator()(Complex z, double atol = 1e-11) const
+```
+
+[Thermal kernels](../examples/thermal-edge/): `edge(.25)`.
+
+### PowerBand.continuum
+
+Interpolate only the regular spectral density at one energy; no discrete mass is included.
+
+```text
+PowerBand.continuum(energy: float) -> complex
+<zeleno/power_band.hpp>
+Complex continuum(double e) const
+```
+
+[Thermal kernels](../examples/thermal-edge/): `edge.continuum(0.25)`.
+
+### PowerBand.imaginary_time
+
+Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+
+```text
+PowerBand.imaginary_time(tau: float, beta: float, atol: float = 1e-11) -> complex
+<zeleno/power_band.hpp>
+Complex imaginary_time(double tau, double beta, double atol = 1e-11) const
+```
+
+[Thermal kernels](../examples/thermal-edge/): `edge.imaginary_time(beta, beta)`.
+
+### PowerBand.moment
+
+Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+
+```text
+PowerBand.moment(n: int) -> complex
+<zeleno/power_band.hpp>
+Complex moment(unsigned n) const
+```
+
+[Thermal kernels](../examples/thermal-edge/): `edge.moment(0)`.
+
+### PowerBand.occupation
+
+Integrate the Fermi factor against the full measure at nonnegative temperature. For a canonical diagonal element this is occupation per spin.
+
+```text
+PowerBand.occupation(temperature: float, atol: float = 1e-11) -> complex
+<zeleno/power_band.hpp>
+Complex occupation(double temperature, double atol = 1e-11) const
+```
+
+[Thermal kernels](../examples/thermal-edge/): `edge.occupation(1 / beta)`.
+
+### Projection
+
+Corrected matrix, original minimum damping eigenvalue and norm of the change.
+
+`value`, `minimum_eigenvalue`, `correction_norm`.
+
+```text
+<zeleno/matrix.hpp>
+```
+
+### Quench
+
+Discrete post-quench expansion using the earlier time and relative-time frequency.
+
+```text
+Quench(terms: Seq[Transition])
+<zeleno/two_time.hpp>
+explicit Quench(std::vector<Transition> terms)
+```
+
+### Quench.at
+
+Return the complex pole spectrum at fixed nonnegative earlier time t2.
+
+```text
+Quench.at(t2: float) -> Spectrum
+<zeleno/two_time.hpp>
+Spectrum at(double t2) const
+```
+
+[Two-site quench](../examples/quench/): `q.at(np.pi / 4)`.
+
+### Quench.retarded
+
+Evaluate the post-quench retarded function at nonnegative times t1,t2 in that order.
+
+```text
+Quench.retarded(t1: float, t2: float) -> complex
+<zeleno/two_time.hpp>
+Complex retarded(double t1, double t2) const
+```
+
+[Two-site quench](../examples/quench/): `q.retarded(np.pi / 4, np.pi / 4)`.
+
+### Quench.time_average
+
+Retain only terms with exactly zero earlier-time oscillation frequency.
+
+```text
+Quench.time_average() -> Spectrum
+<zeleno/two_time.hpp>
+Spectrum time_average() const
+```
+
+[Two-site quench](../examples/quench/): `q.time_average()`.
+
+### Reconstruction
+
+Positive fitted spectrum, iteration count, weighted deviations and moment errors for fixed line positions.
+
+`spectrum`, `iterations`, `chi_square`, `max_pull`, `moment_errors`.
+
+```text
+<zeleno/reconstruction.hpp>
+```
+
+### RelativeTime
+
+Trace on increasing time lags. The finite extent limits frequency resolution.
+
+`lag`, `values`, `max_lag`, `box_spacing`.
+
+```text
+RelativeTime(lag: Seq[float], values: Seq[complex])
+<zeleno/wigner.hpp>
+RelativeTime(std::vector<double> lag, std::vector<Complex> values)
+```
+
+### RelativeTime.transform
+
+Fourier transform the finite lag trace at angular frequency omega with the selected time window.
+
+```text
+RelativeTime.transform(omega: float, window: TimeWindow = TimeWindow.rectangular) -> complex
+<zeleno/wigner.hpp>
+Complex transform(double omega, TimeWindow window = TimeWindow::rectangular) const
+```
+
+[Coherent bath](../examples/memory/): `r.wigner_trace(end/2).transform(0.)`.
+
+### RelativeTime.truncated
+
+Return the relative-time trace restricted to the requested cutoff, interpolating the boundary.
+
+```text
+RelativeTime.truncated(cutoff: float) -> RelativeTime
+<zeleno/wigner.hpp>
+RelativeTime truncated(double cutoff) const
+```
+
+[Wigner transform after a quench](../examples/wigner/): `trace.truncated(shorter)`.
+
+### ResolutionShift
+
+Change from a reference, largest magnitude, its index and optional paired statistical error.
+
+```text
+ResolutionShift(shift: Array, maximum: float, index: tuple, error: Array | None) -> None
+```
+
+### SelfEnergyScan
+
+Raw and damping-corrected samples, violation and clipping counts, minimum original damping and its frequency.
+
+`raw`, `corrected`, `violations`, `clipped`, `minimum_damping`, `frequency`.
+
+```text
+<zeleno/estimators.hpp>
+```
+
+### SlopeFit
+
+Polynomial model of Re Sigma; the damping fit remains linear in frequency squared.
+
+`linear`, `cubic`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
+### Spectrum
+
+Scalar spectral measure with optional increasing energy grid, density per energy and discrete masses. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
+
+`grid`, `density`, `poles`, `interpolation`.
+
+```text
+Spectrum(energy: Seq[float] = [], density: Seq[complex] = [], poles: Seq[Pole] = [], interpolation: Interpolation = Interpolation.linear)
+<zeleno/spectrum.hpp>
+explicit Spectrum(std::vector<double> x = {}, std::vector<Complex> density = {}, std::vector<Pole> poles = {}, Interpolation interpolation = Interpolation::linear)
+Spectrum(std::vector<double> x, const std::vector<double> &density, std::vector<Pole> poles = {}, Interpolation interpolation = Interpolation::linear)
+```
+
+### Spectrum evaluation
+
+Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are retarded; a pole or uncancelled logarithmic singularity is an error.
+
+```text
+Spectrum instance(z: Seq[complex]) -> Array[complex128]
+Spectrum instance(z: complex) -> complex
+<zeleno/spectrum.hpp>
+Complex operator()(Complex z) const
+std::vector<Complex> operator()(std::span<const Complex> z) const
+std::vector<Complex> operator()(std::span<const double> omega) const
+```
+
+[Resonant level](../examples/resonant-level/): `level(w+1j*gamma)`.
+
+### Spectrum.boson_time
+
+Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight. A continuum across zero needs a zero-valued knot there.
+
+```text
+Spectrum.boson_time(tau: Seq[float], beta: float, static_weight: complex = 0.0, atol: float = 1e-11) -> Array[complex128]
+Spectrum.boson_time(tau: float, beta: float, static_weight: complex = 0.0, atol: float = 1e-11) -> complex
+<zeleno/spectrum.hpp>
+Complex boson_time(double tau, double beta, Complex static_weight = 0., double atol = 1e-11) const
+std::vector<Complex> boson_time(std::span<const double> tau, double beta, Complex static_weight = 0., double atol = 1e-11) const
+```
+
+[Bosonic Fourier pair](../examples/oscillator/): `s.boson_time(t, beta)`.
+
+### Spectrum.continuum
+
+Interpolate only the regular spectral density at one energy; no discrete mass is included.
+
+```text
+Spectrum.continuum(energy: float) -> complex
+<zeleno/spectrum.hpp>
+Complex continuum(double e) const
+```
+
+[Mixed spectrum](../examples/mixed-spectrum/): `s.continuum(-3)`.
+
+### Spectrum.from_density
+
+Build a continuum from paired energies and real or complex density samples. No implicit normalization.
+
+```text
+Spectrum.from_density(energy: Seq[float], density: Seq[complex], interpolation: Interpolation = Interpolation.linear) -> Spectrum
+<zeleno/spectrum.hpp>
+static Spectrum from_density(std::vector<double> energy, std::vector<Complex> density, Interpolation interpolation = Interpolation::linear)
+static Spectrum from_density(std::vector<double> energy, const std::vector<double> &density, Interpolation interpolation = Interpolation::linear)
+```
+
+[Cubic band](../examples/weighted-band/): `Spectrum.from_density(e, a, interpolation=Interpolation.steffen)`.
+
+### Spectrum.from_imaginary_part
+
+Convert real signed Im G^R to density -Im G^R/pi. Requires a scalar real spectral measure; excludes complex off-diagonal weights.
+
+```text
+Spectrum.from_imaginary_part(energy: Seq[float], imaginary: Seq[float], interpolation: Interpolation = Interpolation.linear) -> Spectrum
+<zeleno/spectrum.hpp>
+static Spectrum from_imaginary_part(std::vector<double> energy, std::vector<double> imaginary, Interpolation interpolation = Interpolation::linear)
+```
+
+[Asymmetric band](../examples/kramers-kronig/): `Spectrum.from_imaginary_part(energy, imaginary)`.
+
+### Spectrum.from_poles
+
+Build a pure line spectrum from integrated weights without adding a numerical width.
+
+```text
+Spectrum.from_poles(poles: Seq[Pole]) -> Spectrum
+<zeleno/spectrum.hpp>
+static Spectrum from_poles(std::vector<Pole> poles)
+```
+
+[Resonant level](../examples/resonant-level/): `z.Spectrum.from_poles([z.Pole(e, 1)])`.
+
+### Spectrum.imaginary_time
+
+Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+
+```text
+Spectrum.imaginary_time(tau: Seq[float], beta: float, atol: float = 1e-11) -> Array[complex128]
+Spectrum.imaginary_time(tau: float, beta: float, atol: float = 1e-11) -> complex
+<zeleno/spectrum.hpp>
+Complex imaginary_time(double tau, double beta, double atol = 1e-11) const
+std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, double atol = 1e-11) const
+```
+
+[Density to imaginary time](../examples/density-tau/): `s.imaginary_time(u * beta, beta)`.
+
+### Spectrum.moment
+
+Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+
+```text
+Spectrum.moment(n: int) -> complex
+<zeleno/spectrum.hpp>
+Complex moment(unsigned n) const
+```
+
+[Spectral sum rules](../examples/read-spectrum/): `s.moment(0)`.
+
+### Spectrum.moment_about
+
+Integrate `(E-origin)**n` directly against the continuum and discrete lines.
+
+```text
+Spectrum.moment_about(n: int, origin: float) -> complex
+<zeleno/spectrum.hpp>
+Complex moment_about(unsigned n, double origin) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `dos.moment_about(2, dos.moment(1).real)`.
+
+### Spectrum.occupation
+
+Integrate the Fermi factor against the full measure at nonnegative temperature. For a canonical diagonal element this is occupation per spin.
+
+```text
+Spectrum.occupation(temperature: float, atol: float = 1e-11) -> complex
+<zeleno/spectrum.hpp>
+Complex occupation(double temperature, double atol = 1e-11) const
+```
+
+[Spectral sum rules](../examples/read-spectrum/): `s.occupation(t)`.
+
+### Spectrum.tail
+
+Evaluate the compact-support moment expansion outside the support radius with an absolute omitted-tail bound.
+
+```text
+Spectrum.tail(z: complex, terms: int) -> TailEstimate
+<zeleno/spectrum.hpp>
+TailEstimate tail(Complex z, unsigned terms) const
+```
+
+[Cubic band](../examples/weighted-band/): `s.tail(5j, 8)`.
+
+### Spectrum.weighted
+
+Integrate `E**order` dA(E)/(z-E), including explicit pole contributions.
+
+```text
+Spectrum.weighted(z: complex, order: int) -> complex
+<zeleno/spectrum.hpp>
+Complex weighted(Complex z, unsigned order) const
+```
+
+[Cubic band](../examples/weighted-band/): `s.weighted(z, 1)`.
+
+### Spectrum.weighted_about
+
+Integrate `(E-origin)**order` dA(E)/(z-E) without subtracting large raw moments.
+
+```text
+Spectrum.weighted_about(z: complex, order: int, origin: float) -> complex
+<zeleno/spectrum.hpp>
+Complex weighted_about(Complex z, unsigned order, double origin) const
+```
+
+[Cubic band](../examples/weighted-band/): `s.weighted_about(1j, 1, 0.5)`.
+
+### Statistics
+
+Fermionic antiperiodicity or bosonic periodicity in imaginary time.
+
+`fermion`, `boson`.
+
+```text
+<zeleno/common.hpp>
+```
+
+### Status
+
+Physical comparison outcome. Inconclusive denotes insufficient resolution or information.
+
+`passed`, `failed`, `inconclusive`, `not_applicable`.
+
+```text
+<zeleno/diagnostics.hpp>
+```
+
+### Suppression
+
+Whether the central density is below threshold and optional crossing energies on either side.
+
+`suppressed`, `left`, `right`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
+### TailEstimate
+
+Moment expansion value and absolute truncation bound, excluding roundoff and data errors.
+
+`value`, `truncation_bound`.
+
+```text
+<zeleno/spectrum.hpp>
+```
+
+### TailFit
+
+Complex moments in ascending inverse powers starting at 1/z and RMS residual in units of the samples.
+
+`moments`, `rms_residual`.
+
+```text
+<zeleno/matrix.hpp>
+```
+
+### TimeWindow
+
+Relative-time weighting before Fourier transformation.
+
+`rectangular`, `hann`.
+
+```text
+<zeleno/wigner.hpp>
+```
+
+### TransformPlan
+
+Cached Cauchy transform of a fixed Spectrum. Near panels are integrated directly; distant blocks use moments.
+
+```text
+TransformPlan(spectrum: Spectrum)
+<zeleno/batch.hpp>
+explicit TransformPlan(Spectrum spectrum)
+```
+
+### TransformPlan evaluation
+
+Evaluate the cached spectral transform at one frequency, using the retarded limit on the real axis.
+
+```text
+TransformPlan instance(z: complex) -> complex
+<zeleno/batch.hpp>
+Complex operator()(Complex z) const
+```
+
+[Batched propagators](../examples/batch/): `plan(1j)`.
+
+### TransformPlan.evaluate
+
+Evaluate the complex spectral transform in input order. Positive worker counts partition output frequencies, not the spectral sum.
+
+```text
+TransformPlan.evaluate(z: Seq[complex], workers: int = 1) -> Array[complex128]
+<zeleno/batch.hpp>
+std::vector<Complex> evaluate(std::span<const Complex> z, size_t workers = 1) const
+```
+
+[Batched propagators](../examples/batch/): `plan.evaluate(freq)`.
+
+### TransformPlan.evaluate_into
+
+Fill the supplied writable contiguous complex128 output vector, matching the size of the contiguous complex128 input.
+
+```text
+TransformPlan.evaluate_into(z: Array[complex128], out: Array[complex128], workers: int = 1) -> None
+<zeleno/batch.hpp>
+void evaluate_into(std::span<const Complex> z, std::span<Complex> out, size_t workers = 1) const
+```
+
+[Batched propagators](../examples/batch/): `plan.evaluate_into(freq, values, workers=2)`.
+
+### Transition
+
+Quench term with pole at energy and residue weight times exp(-i omega t2) at the earlier time t2.
+
+`energy`, `omega`, `weight`.
+
+```text
+Transition(energy: float, omega: float, weight: complex)
+<zeleno/two_time.hpp>
+```
+
+### TwoTime
+
+Retarded triangle. Column j stores samples at (i,j) for i from j through N-1.
+
+`times`.
+
+```text
+TwoTime(times: Seq[float], columns: Seq[Seq[complex]])
+<zeleno/two_time.hpp>
+TwoTime(std::vector<double> times, std::vector<std::vector<Complex>> columns)
+```
+
+### TwoTime evaluation
+
+Read the retarded value at zero-based time indices i,j, respecting causality.
+
+```text
+TwoTime instance(i: int, j: int) -> complex
+<zeleno/two_time.hpp>
+Complex operator()(size_t i, size_t j) const
+```
+
+[Coherent bath](../examples/memory/): `r(n,0)`.
+
+### TwoTime.transform
+
+Integrate the retarded column starting at index j over positive lags at angular frequency omega.
+
+```text
+TwoTime.transform(j: int, omega: float) -> complex
+<zeleno/two_time.hpp>
+Complex transform(size_t j, double omega) const
+```
+
+[Coherent bath](../examples/memory/): `r.transform(0, 0.0)`.
+
+### TwoTime.wigner_trace
+
+Interpolate at fixed center time and return a relative-time trace over the available domain.
+
+```text
+TwoTime.wigner_trace(center: float) -> RelativeTime
+<zeleno/two_time.hpp>
+RelativeTime wigner_trace(double center) const
+```
+
+[Coherent bath](../examples/memory/): `r.wigner_trace(end / 2)`.
+
+## Functions
+
+### adaptive_broaden
+
+Average compatible sensitivity-resolved runs. Return the continuous density and the elastic mass separately.
+
+```text
+adaptive_broaden(runs: Seq[AdaptiveRun], omega: Seq[float], alpha: float) -> AdaptiveResult
+<zeleno/nrg.hpp>
+AdaptiveResult adaptive_broaden(std::span<const AdaptiveRun> runs, std::span<const double> omega, double alpha)
+```
+
+[Adaptive NRG](../examples/nrg-adaptive/): `z.adaptive_broaden(runs, omega, alpha=1.0)`.
+
+### adaptive_convolve
+
+Apply adaptive broadening followed by linear smoothing, including the elastic line. Positive refinement controls internal sampling.
+
+```text
+adaptive_convolve(runs: Seq[AdaptiveRun], omega: Seq[float], alpha: float, sigma: float, kernel: Convolution, refinement: int = 1) -> Array[complex128]
+<zeleno/nrg.hpp>
+std::vector<Complex> adaptive_convolve(std::span<const AdaptiveRun> runs, std::span<const double> omega, double alpha, double sigma, Convolution kernel, unsigned refinement = 1)
+```
+
+[Adaptive NRG](../examples/nrg-adaptive/): `z.adaptive_convolve(runs, omega, 1.0, 0.03, z.Convolution.fermi_derivative)`.
+
+### bath_pole
+
+Find the inverse residue at a zero in a specified open spectral gap. Return None if absent; weight inside the gap is invalid.
+
+```text
+bath_pole(spectrum: Spectrum, lower: float, upper: float, normalization_tolerance: float = 1e-10) -> Pole | None
+<zeleno/bath.hpp>
+std::optional<Pole> bath_pole(const Spectrum &spectrum, double lower, double upper, double normalization_tolerance = 1e-10)
+```
+
+[Gapped bands](../examples/gapped-bands/): `z.bath_pole(dos, -0.5, 0.5)`.
+
+### bath_poles
+
+Locate inverse-propagator residues in the gaps of a normalized scalar spectral measure.
+
+```text
+bath_poles(spectrum: Spectrum, normalization_tolerance: float = 1e-10) -> list[Pole]
+<zeleno/bath.hpp>
+std::vector<Pole> bath_poles(const Spectrum &spectrum, double normalization_tolerance = 1e-10)
+```
+
+[Gapped bands](../examples/gapped-bands/): `z.bath_poles(dos)`.
+
+### bin_poles
+
+Assign integrated masses to grid bins; the result contains discrete poles, not samples per energy.
+
+```text
+bin_poles(poles: Seq[Pole], grid: Seq[float]) -> list[Pole]
+<zeleno/uncertainty.hpp>
+std::vector<Pole> bin_poles(std::span<const Pole> poles, std::span<const double> grid)
+```
+
+[Spectral resolution](../examples/resolution/): `z.bin_poles(lines, x)`.
+
+### broaden
+
+Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.
+
+```text
+broaden(poles: Seq[Pole], omega: Seq[float], width: float, kernel: Kernel = Kernel.gaussian) -> Array[complex128]
+<zeleno/broaden.hpp>
+std::vector<Complex> broaden(std::span<const Pole> poles, std::span<const double> omega, double width, Kernel kernel = Kernel::gaussian)
+```
+
+[Three broadening kernels](../examples/broaden-lines/): `z.broaden(poles, w, width, k)`.
+
+### chain
+
+Evaluate the normalized 1D nearest-neighbor resolvent with band edges at +/-D. Exact edges are singular.
+
+```text
+chain(z: complex, D: float = 1.0) -> complex
+<zeleno/hilbert.hpp>
+Complex chain(Complex z, double D = 1)
+```
+
+[Three band shapes](../examples/band-shapes/): `z.chain(1j * w)`.
+
+### compare_self_energy
+
+Compare ratio and symmetric estimators from aligned propagator and composite samples. Report the largest disagreement before damping correction.
+
+```text
+compare_self_energy(omega: Seq[float], hartree: float, g: Seq[complex], left: Seq[complex], right: Seq[complex], composite: Seq[complex], floor: float = 0.0) -> EstimatorComparison
+<zeleno/estimators.hpp>
+EstimatorComparison compare_self_energy(std::span<const double> omega, double hartree, std::span<const Complex> g, std::span<const Complex> left, std::span<const Complex> right, std::span<const Complex> composite, double floor = 0.)
+```
+
+[Self-energy estimators](../examples/estimator-comparison/): `z.compare_self_energy(w, 1.0, g, f, f, 2 * f, floor=0.01)`.
+
+### completed_boson_time
+
+Return the Bose thermal integral including integrable exterior density tails and a separate static correlation.
+
+```text
+completed_boson_time(spectrum: Spectrum, tau: float, beta: float, coefficients: Seq[complex], static_weight: complex = 0.0, atol: float = 1e-11) -> complex
+<zeleno/completion.hpp>
+Complex completed_boson_time(const Spectrum &s, double tau, double beta, std::span<const Complex> coefficients, Complex static_weight = 0., double atol = 1e-11)
+```
+
+[Matrix completion](../examples/matrix-thermal/): `z.completed_boson_time(boson.element(0, 1), beta / 2, beta, [0.0, 0.0, 0.0, p[0, 1]])`.
+
+### completed_imaginary_time
+
+Return fermionic G(tau) including integrable inverse-power density tails on both sides of the measured band.
+
+```text
+completed_imaginary_time(spectrum: Spectrum, tau: float, beta: float, coefficients: Seq[complex], atol: float = 1e-11) -> complex
+<zeleno/completion.hpp>
+Complex completed_imaginary_time(const Spectrum &s, double tau, double beta, std::span<const Complex> coefficients, double atol = 1e-11)
+```
+
+[Inverse-square tails](../examples/spectral-tail/): `z.completed_imaginary_time(s, 4.0, 4.0, c)`.
+
+### completed_occupation
+
+Include both exterior tails in the Fermi integral. The exterior density must have finite absolute mass.
+
+```text
+completed_occupation(spectrum: Spectrum, temperature: float, coefficients: Seq[complex], atol: float = 1e-11) -> complex
+<zeleno/completion.hpp>
+Complex completed_occupation(const Spectrum &s, double temperature, std::span<const Complex> coefficients, double atol = 1e-11)
+```
+
+[Inverse-square tails](../examples/spectral-tail/): `z.completed_occupation(s, 0.25, c)`.
+
+### completed_transform
+
+Add signed inverse-energy density tails and a static constant to the Cauchy transform. Coefficient index k multiplies `E**(-k)`, starting at the constant density k=0.
+
+```text
+completed_transform(spectrum: Spectrum, z: complex, coefficients: Seq[complex], constant: complex = 0.0) -> CompletedTransform
+<zeleno/completion.hpp>
+CompletedTransform<Complex> completed_transform(const Spectrum &s, Complex z, std::span<const Complex> coefficients, Complex constant = 0.)
+```
+
+[Inverse-square tails](../examples/spectral-tail/): `z.completed_transform(s, q, [0.0, 0.0, 0.25])`.
+
+### contour_dyson
+
+Solve G = bare + bare * sigma * G for regular scalar contour kernels. Branch layouts and statistics must match.
+
+```text
+contour_dyson(bare: Contour, sigma: Contour) -> Contour
+<zeleno/contour.hpp>
+Contour contour_dyson(const Contour &bare, const Contour &sigma)
+```
+
+[Hubbard interaction quench](../examples/contour/): `z.contour_dyson(g, sigma)`.
+
+### damping
+
+Return (f.adjoint() - f)/(2i) for a square retarded matrix. Elementwise negative imaginary parts are insufficient.
+
+```text
+damping(f: Matrix) -> Matrix
+<zeleno/matrix.hpp>
+Matrix damping(const Matrix &f)
+```
+
+[Coupled orbitals](../examples/matrix-orbitals/): `z.damping(g)`.
+
+### diagnose_cancellation
+
+Locate the largest cancellation factor. A zero result or a factor above the dimensionless limit is inconclusive.
+
+```text
+diagnose_cancellation(omega: Seq[float], results: DysonSeries, max_cancellation: float) -> list[Finding]
+diagnose_cancellation(omega: Seq[float], results: Seq[DysonResult], max_cancellation: float) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_cancellation(std::span<const double> omega, std::span<const DysonResult> results, double max_cancellation)
+Report diagnose_cancellation(std::span<const double> omega, const DysonSeries &series, double max_cancellation)
+```
+
+[Dyson cancellation](../examples/dyson-grid/): `z.diagnose_cancellation(w, sigma, 100000000.0)`.
+
+### diagnose_conditioning
+
+Check reciprocal condition and relative residual across frequencies; matrix estimates additionally require a cancellation limit.
+
+```text
+diagnose_conditioning(omega: Seq[float], results: Seq[MatrixDysonResult], min_rcond: float, max_residual: float) -> list[Finding]
+diagnose_conditioning(omega: Seq[float], results: Seq[MatrixEstimate], min_rcond: float, max_residual: float, max_cancellation: float) -> list[Finding]
+<zeleno/matrix.hpp>
+Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixDysonResult> results, double min_rcond, double max_residual)
+Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixEstimate> results, double min_rcond, double max_residual, double max_cancellation)
+```
+
+[Two-orbital dimer](../examples/matrix-bath/): `z.diagnose_conditioning(omega, direct, 1e-08, 1e-13, 1000000.0)`.
+
+### diagnose_equal_time
+
+Test the canonical jump, occupation bounds and optional measured occupation at mesh index i.
+
+```text
+diagnose_equal_time(data: Keldysh, i: int, atol: float = 1e-08, measured_occupation: float | None = None) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_equal_time(const Keldysh &data, size_t i, double atol = 1e-8, std::optional<double> measured_occupation = {})
+```
+
+[Wigner transform after a quench](../examples/wigner/): `z.diagnose_equal_time(data, i, measured_occupation=np.cos(center) ** 2)`.
+
+### diagnose_fdt
+
+Test equilibrium lesser and greater samples against retarded data at the same frequencies relative to mu and the stated temperature.
+
+```text
+diagnose_fdt(omega: Seq[float], retarded: Seq[complex], lesser: Seq[complex], greater: Seq[complex], temperature: float, statistics: Statistics = Statistics.fermion, atol: float = 1e-08) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_fdt(std::span<const double> omega, std::span<const Complex> retarded, std::span<const Complex> lesser, std::span<const Complex> greater, double temperature, Statistics statistics = Statistics::fermion, double atol = 1e-8)
+```
+
+[Fluctuation–dissipation test](../examples/fluctuation/): `z.diagnose_fdt(w, g, lesser, greater, t)`.
+
+### diagnose_fermion
+
+Test unit mass and nonnegative real weights of a canonical diagonal spectrum. Optional occupation comparison requires temperature.
+
+```text
+diagnose_fermion(spectrum: Spectrum, atol: float = 1e-08, first_moment: float | None = None, temperature: float | None = None, measured_occupation: float | None = None) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_fermion(const Spectrum &s, double atol = 1e-8, std::optional<double> first_moment = {}, std::optional<double> temperature = {}, std::optional<double> measured_occupation = {})
+```
+
+[Spectral sum rules](../examples/read-spectrum/): `z.diagnose_fermion(s, first_moment=1 / 3)`.
+
+### diagnose_jump
+
+Compare the one-sided endpoints with the supplied anticommutator or commutator using absolute tolerance atol.
+
+```text
+diagnose_jump(zero_plus: complex, beta_minus: complex, expected: complex, statistics: Statistics = Statistics.fermion, atol: float = 1e-08) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_jump(Complex zero_plus, Complex beta_minus, Complex expected, Statistics statistics = Statistics::fermion, double atol = 1e-8)
+```
+
+[Density to imaginary time](../examples/density-tau/): `z.diagnose_jump(g[0], g[-1], 1.0)`.
+
+### diagnose_low_energy
+
+Compare inner and outer residues and test zero-frequency damping against both window drift and the energy resolution.
+
+```text
+diagnose_low_energy(omega: Seq[float], sigma: Seq[complex], inner: float, outer: float, z_tolerance: float, resolution: float, fit: SlopeFit = SlopeFit.linear) -> list[Finding]
+<zeleno/analysis.hpp>
+Report diagnose_low_energy(std::span<const double> omega, std::span<const Complex> sigma, double inner, double outer, double z_tolerance, double resolution, SlopeFit fit = SlopeFit::linear)
+```
+
+[Fit-window dependence](../examples/measured-sigma/): `z.diagnose_low_energy(w, sigma, 0.0625, 0.25, 0.005, 0.0015)`.
+
+### diagnose_memory
+
+Compare a shorter-memory solution with the reference at absolute tolerance atol on the common mesh.
+
+```text
+diagnose_memory(reference: Contour, shorter: Contour, atol: float) -> list[Finding]
+<zeleno/contour.hpp>
+Report diagnose_memory(const Contour &reference, const Contour &shorter, double atol)
+```
+
+[Coherent bath](../examples/memory/): `z.diagnose_memory(full, short, atol=0.01)`.
+
+### diagnose_quench
+
+Check the equal-time sum rule at earlier time t2. Equilibrium positivity does not apply to a transient spectrum.
+
+```text
+diagnose_quench(quench: Quench, t2: float, atol: float = 1e-08) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_quench(const Quench &q, double t2, double atol = 1e-8)
+```
+
+[Two-site quench](../examples/quench/): `diagnose_quench(q, np.pi / 4)`.
+
+### diagnose_thermal_mesh
+
+Compare local frequency steps in the selected energy window with the thermal kernel scale sigma.
+
+```text
+diagnose_thermal_mesh(omega: Seq[float], sigma: float, half_width: float, max_step_ratio: float = 1.0) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_thermal_mesh(std::span<const double> omega, double sigma, double half_width, double max_step_ratio = 1.)
+```
+
+[Triangular density](../examples/thermal-mesh/): `z.diagnose_thermal_mesh(w, width, half_width=1.0)`.
+
+### diagnose_window
+
+Compare Fourier results against a shorter available lag and optionally test the frequency spacing.
+
+```text
+diagnose_window(trace: RelativeTime, omega: Seq[float], shorter: float, atol: float, window: TimeWindow = TimeWindow.rectangular, target_spacing: float | None = None) -> list[Finding]
+<zeleno/diagnostics.hpp>
+Report diagnose_window(const RelativeTime &trace, std::span<const double> omega, double shorter, double atol, TimeWindow window = TimeWindow::rectangular, std::optional<double> target_spacing = {})
+```
+
+[Wigner transform after a quench](../examples/wigner/): `z.diagnose_window(trace, [w], shorter, atol=0.01)`.
+
+### dyson
+
+Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or matching nonempty vectors. Singular inversions raise.
+
+```text
+dyson(g0: Seq[complex], sigma: Seq[complex]) -> DysonSeries
+dyson(g0: complex, sigma: complex) -> DysonResult
+<zeleno/dyson.hpp>
+DysonResult dyson(Complex g0, Complex sigma)
+DysonSeries dyson(std::span<const Complex> g0, std::span<const Complex> sigma)
+```
+
+[Dyson cancellation](../examples/dyson-grid/): `z.dyson(g0, sigma.value)`.
+
+### fermi
+
+Return the Fermi factor at energy relative to mu. Temperature is nonnegative; at T=0 the value at zero is one half.
+
+```text
+fermi(energy: float, temperature: float) -> float
+<zeleno/common.hpp>
+double fermi(double energy, double temperature)
+```
+
+[Hubbard interaction quench](../examples/contour/): `z.fermi(ui / 2, 1 / beta)`.
+
+### fit_tail
+
+Fit count inverse powers of complex frequency after removing the known constant. Return moments starting at 1/z and the RMS residual.
+
+```text
+fit_tail(z: Seq[complex], values: Seq[complex], count: int, constant: complex = 0.0) -> TailFit
+<zeleno/matrix.hpp>
+TailFit fit_tail(std::span<const Complex> z, std::span<const Complex> values, unsigned count, Complex constant = 0)
+```
+
+[Auxiliary level](../examples/matrix-dyson/): `z.fit_tail(1j * omega, off, count=1)`.
+
+### format_report
+
+Format the numerical findings as a Markdown table.
+
+```text
+format_report(report) -> str
+```
+
+[Dyson cancellation](../examples/dyson-grid/): `z.format_report(z.diagnose_cancellation(w, sigma, 100000000.0))`.
+
+### fourier
+
+Integrate the linear time interpolant against exp(i omega (time-origin)) over the supplied interval.
+
+```text
+fourier(time: Seq[float], values: Seq[complex], omega: float, origin: float = 0.0) -> complex
+<zeleno/fourier.hpp>
+Complex fourier(std::span<const double> t, std::span<const Complex> values, double omega, double origin = 0)
+```
+
+[Coherent bath](../examples/memory/): `z.fourier(t, column, 0.0)`.
+
+### hilbert
+
+Integrate `E**order` times the interpolated density divided by z-E. Real z selects the upper boundary, not just its principal value.
+
+```text
+hilbert(energy: Seq[float], density: Seq[complex], z: complex, interpolation: Interpolation = Interpolation.linear, order: int = 0) -> complex
+<zeleno/hilbert.hpp>
+Complex hilbert(std::span<const double> x, std::span<const Complex> density, Complex z, Interpolation interpolation = Interpolation::linear, unsigned order = 0)
+Complex hilbert(std::span<const double> x, std::span<const double> density, Complex z, Interpolation interpolation = Interpolation::linear, unsigned order = 0)
+```
+
+[Three band shapes](../examples/band-shapes/): `z.hilbert([-1.0, 1.0], [0.5, 0.5], 1j * w)`.
+
+### hybridization
+
+Compute Delta = zeta - 1/g with its cancellation factor; zeta must already include the local self-energy subtraction.
+
+```text
+hybridization(zeta: complex, g: complex) -> DysonResult
+<zeleno/dyson.hpp>
+DysonResult hybridization(Complex zeta, Complex g)
+```
+
+[Bethe DMFT step](../examples/bethe-step/): `z.hybridization(q, g)`.
+
+### improved_self_energy
+
+Return hartree + composite - left*right/g. Supply the full composite correlator before subtraction and a nonzero g.
+
+```text
+improved_self_energy(hartree: complex, g: complex, left: complex, right: complex, composite: complex) -> complex
+improved_self_energy(hartree: complex, g: complex, left: complex, right: complex, *, irreducible: complex) -> complex
+<zeleno/dyson.hpp>
+Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex composite)
+```
+
+[Self-energy estimators](../examples/estimator-comparison/): `z.improved_self_energy(1.0, g[2], f[2], f[2], 2 * f[2])`.
+
+### iw_to_tau
+
+Invert a full ordered Matsubara series with analytic m0/z and `m1/z**2` tails. Even fermion or odd boson length is required. Validate solver coordinates with matsubara_values first.
+
+```text
+iw_to_tau(values: Seq[complex], beta: float, tau: Seq[float], m0: complex = 0.0, m1: complex = 0.0, statistics: Statistics = Statistics.fermion) -> Array[complex128]
+iw_to_tau(values: Seq[complex], beta: float, tau: float, m0: complex = 0.0, m1: complex = 0.0, statistics: Statistics = Statistics.fermion) -> complex
+<zeleno/fourier.hpp>
+Complex iw_to_tau(std::span<const Complex> values, double beta, double tau, Complex m0 = 0, Complex m1 = 0, Statistics statistics = Statistics::fermion)
+std::vector<Complex> iw_to_tau(std::span<const Complex> values, double beta, std::span<const double> tau, Complex m0 = 0, Complex m1 = 0, Statistics statistics = Statistics::fermion)
+```
+
+[Matsubara round trip](../examples/iw-roundtrip/): `z.iw_to_tau(g, 8, tau)`.
+
+### iw_to_tau_moments
+
+Invert the full ordered mesh at times in [0,beta], restoring higher inverse-frequency powers on omitted pairs to absolute tolerance atol.
+
+```text
+iw_to_tau_moments(values: Seq[complex], beta: float, tau: Seq[float], moments: Seq[complex], statistics: Statistics = Statistics.fermion, atol: float = 1e-12) -> Array[complex128]
+iw_to_tau_moments(values: Seq[complex], beta: float, tau: float, moments: Seq[complex], statistics: Statistics = Statistics.fermion, atol: float = 1e-12) -> complex
+<zeleno/thermal.hpp>
+Complex iw_to_tau_moments(std::span<const Complex> values, double beta, double tau, std::span<const Complex> moments, Statistics statistics = Statistics::fermion, double atol = 1e-12)
+std::vector<Complex> iw_to_tau_moments(std::span<const Complex> values, double beta, std::span<const double> tau, std::span<const Complex> moments, Statistics statistics = Statistics::fermion, double atol = 1e-12)
+```
+
+[Bosonic Fourier pair](../examples/oscillator/): `z.iw_to_tau_moments(g, beta, t, [0, 2 * e, 0, 2 * e ** 3], b)`.
+
+### jackknife
+
+Apply estimator to paired bin means, deleting one whole bin at a time.
+
+```text
+jackknife(estimator, *bins) -> Jackknife
+<zeleno/uncertainty.hpp>
+template<class Estimator> Jackknife jackknife(Estimator estimator, std::span<const std::vector<Complex>> bins)
+```
+
+[Paired bins](../examples/jackknife/): `jackknife(lambda x: x, g)`.
+
+### jackknife_bath_pole
+
+Track [energy, residue] in one fixed gap of each spectrum built from paired bin means.
+
+```text
+jackknife_bath_pole(make_spectrum, lower, upper, *bins, normalization_tolerance=1e-10) -> Jackknife
+```
+
+[Bath pole from paired bins](../examples/bath-pole/): `z.jackknife_bath_pole(dimer, -0.5, 0.5, weight, center)`.
+
+### jackknife_mean
+
+Keep the full and delete-one means for subsequent paired propagation.
+
+```text
+jackknife_mean(bins) -> Jackknife
+```
+
+[Threshold scan](../examples/gap-test/): `z.jackknife_mean(bins)`.
+
+### kramers_kronig
+
+Return Re F on omega from signed Im F on increasing energies plus the real constant at infinity. Nonzero cutoff endpoints diverge unless explicitly subtracted.
+
+```text
+kramers_kronig(energy: Seq[float], imaginary: Seq[float], omega: Seq[float], constant: float = 0.0, interpolation: Interpolation = Interpolation.linear, endpoint: KKEndpoint = KKEndpoint.physical) -> Array[float64]
+<zeleno/hilbert.hpp>
+std::vector<double> kramers_kronig(std::span<const double> x, std::span<const double> imaginary, std::span<const double> omega, double constant = 0, Interpolation interpolation = Interpolation::linear, KKEndpoint endpoint = KKEndpoint::physical)
+```
+
+[Finite-window dispersion](../examples/kk-grid/): `z.kramers_kronig(x, y, w)`.
+
+### langreth
+
+Convolve scalar contour kernels on identical meshes and branches, including the imaginary integration measure -i d tau.
+
+```text
+langreth(a: Contour, b: Contour) -> Contour
+<zeleno/contour.hpp>
+Contour langreth(const Contour &a, const Contour &b)
+```
+
+[Coherent bath](../examples/memory/): `z.langreth(g, sigma)`.
+
+### lattice_hybridization
+
+Extract the centered lattice bath from a real DOS at shifted frequency z. Reject mass outside normalization_tolerance; report cancellation.
+
+```text
+lattice_hybridization(dos: Spectrum, z: complex, normalization_tolerance: float = 1e-10) -> DysonResult
+<zeleno/dyson.hpp>
+DysonResult lattice_hybridization(const Spectrum &dos, Complex z, double normalization_tolerance = 1e-10)
+```
+
+[Bethe DMFT step](../examples/bethe-step/): `z.lattice_hybridization(dos, q, 0.0003)`.
+
+### low_energy
+
+Fit Re Sigma and -Im Sigma against frequency and frequency squared inside the half-width. Points must straddle zero. Return residue, damping and residual.
+
+```text
+low_energy(omega: Seq[float], sigma: Seq[complex], half_width: float, fit: SlopeFit = SlopeFit.linear) -> LowEnergy
+<zeleno/analysis.hpp>
+LowEnergy low_energy(std::span<const double> omega, std::span<const Complex> sigma, double half_width, SlopeFit fit = SlopeFit::linear)
+```
+
+[Quasiparticle errors](../examples/fit-errors/): `z.low_energy(w, (1 / g0 - 1 / bins).mean(axis=0), 0.375)`.
+
+### low_energy_secant
+
+Use the nearest samples on both sides of zero to estimate Z and the damping at zero without a polynomial fit.
+
+```text
+low_energy_secant(omega: Seq[float], sigma: Seq[complex]) -> LowEnergySecant
+<zeleno/analysis.hpp>
+LowEnergySecant low_energy_secant(std::span<const double> omega, std::span<const Complex> sigma)
+```
+
+[Fermi liquid](../examples/low-energy/): `low_energy_secant(w[off], sigma[off])`.
+
+### matrix_bath_poles
+
+Find inverse residues of a normalized matrix spectral measure in its gaps, optionally restricting the search interval.
+
+```text
+matrix_bath_poles(spectrum: MatrixSpectrum, gap: tuple[float, float] | None = None, normalization_tolerance: float = 1e-10) -> list[MatrixPole]
+<zeleno/matrix_spectrum.hpp>
+std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s, std::optional<std::pair<double,double>> gap = {}, double normalization_tolerance = 1e-10)
+```
+
+[Two impurity orbitals](../examples/matrix-poles/): `z.matrix_bath_poles(local)`.
+
+### matrix_completed_boson_time
+
+Include matrix commutator tails and subtract an optional static correlation matrix of matching dimension.
+
+```text
+matrix_completed_boson_time(spectrum: MatrixSpectrum, tau: float, beta: float, coefficients: Seq[Matrix], static_weight: Matrix | None = None, atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix matrix_completed_boson_time(const MatrixSpectrum &s, double tau, double beta, std::span<const Matrix> coefficients, const std::optional<Matrix> &static_weight = {}, double atol = 1e-11)
+```
+
+[Matrix completion](../examples/matrix-thermal/): `z.matrix_completed_boson_time(boson, beta / 2, beta, d)`.
+
+### matrix_completed_imaginary_time
+
+Return the fermion correlation matrix at tau including exterior inverse powers of energy.
+
+```text
+matrix_completed_imaginary_time(spectrum: MatrixSpectrum, tau: float, beta: float, coefficients: Seq[Matrix], atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix matrix_completed_imaginary_time(const MatrixSpectrum &s, double tau, double beta, std::span<const Matrix> coefficients, double atol = 1e-11)
+```
+
+[Matrix completion](../examples/matrix-thermal/): `z.matrix_completed_imaginary_time(fermion, beta, beta, c)`.
+
+### matrix_completed_occupation
+
+Include integrable matrix density tails in the equal-time fermion correlation matrix at the supplied temperature.
+
+```text
+matrix_completed_occupation(spectrum: MatrixSpectrum, temperature: float, coefficients: Seq[Matrix], atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix matrix_completed_occupation(const MatrixSpectrum &s, double temperature, std::span<const Matrix> coefficients, double atol = 1e-11)
+```
+
+[Matrix completion](../examples/matrix-thermal/): `z.matrix_completed_occupation(fermion, 1 / beta, c)`.
+
+### matrix_completed_transform
+
+Add exterior matrix density coefficients in ascending inverse powers and an optional constant matrix to the resolvent.
+
+```text
+matrix_completed_transform(spectrum: MatrixSpectrum, z: complex, coefficients: Seq[Matrix], constant: Matrix | None = None) -> MatrixCompletedTransform
+<zeleno/matrix_spectrum.hpp>
+CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, Complex z, std::span<const Matrix> coefficients, const std::optional<Matrix> &constant = {})
+```
+
+[Matrix completion](../examples/matrix-thermal/): `z.matrix_completed_transform(fermion, 1j, c)`.
+
+### matrix_dyson
+
+Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition and residual; singular solves raise.
+
+```text
+matrix_dyson(g0: Matrix, sigma: Matrix) -> MatrixDysonResult
+<zeleno/matrix.hpp>
+MatrixDysonResult matrix_dyson(const Matrix &g0, const Matrix &sigma)
+```
+
+[Coupled orbitals](../examples/matrix-orbitals/): `z.matrix_dyson(g0, hopping)`.
+
+### matrix_hybridization
+
+Compute zeta - inv(g) with conditioning and cancellation diagnostics in a common basis.
+
+```text
+matrix_hybridization(zeta: Matrix, g: Matrix) -> MatrixEstimate
+<zeleno/matrix.hpp>
+MatrixEstimate matrix_hybridization(const Matrix &zeta, const Matrix &g)
+```
+
+[Two-orbital dimer](../examples/matrix-bath/): `z.matrix_hybridization(a, g)`.
+
+### matrix_improved_self_energy
+
+Compute hartree + composite - left inv(g) right without commuting factors. Supply the full composite matrix.
+
+```text
+matrix_improved_self_energy(hartree: Matrix, g: Matrix, left: Matrix, right: Matrix, composite: Matrix) -> MatrixEstimate
+<zeleno/matrix.hpp>
+MatrixEstimate matrix_improved_self_energy(const Matrix &hartree, const Matrix &g, const Matrix &left, const Matrix &right, const Matrix &composite)
+```
+
+[Auxiliary level](../examples/matrix-dyson/): `z.matrix_improved_self_energy(np.zeros_like(g), g, left, right, c)`.
+
+### matrix_lattice_hybridization
+
+Form second - left inv(g) right from centered lattice correlators. Preserve matrix ordering and inspect the cancellation factor.
+
+```text
+matrix_lattice_hybridization(g: Matrix, left: Matrix, right: Matrix, second: Matrix) -> MatrixEstimate
+<zeleno/matrix.hpp>
+MatrixEstimate matrix_lattice_hybridization(const Matrix &g, const Matrix &left, const Matrix &right, const Matrix &second)
+```
+
+[Two-orbital dimer](../examples/matrix-bath/): `z.matrix_lattice_hybridization(g, t @ odd, odd @ t, t @ g @ t)`.
+
+### matrix_self_energy
+
+Solve for inv(g0) - inv(g) in the given orbital order with conditioning and cancellation diagnostics.
+
+```text
+matrix_self_energy(g0: Matrix, g: Matrix) -> MatrixEstimate
+<zeleno/matrix.hpp>
+MatrixEstimate matrix_self_energy(const Matrix &g0, const Matrix &g)
+```
+
+[Auxiliary level](../examples/matrix-dyson/): `z.matrix_self_energy(g0, g)`.
+
+### matsubara
+
+Return real omega_n in energy units for integer n and positive inverse temperature beta. Multiply by 1j for the complex argument.
+
+```text
+matsubara(n: int, beta: float, statistics: Statistics = Statistics.fermion) -> float
+<zeleno/common.hpp>
+double matsubara(int n, double beta, Statistics statistics = Statistics::fermion)
+```
+
+[Moment convergence](../examples/moment-convergence/): `z.matsubara(j, beta)`.
+
+### matsubara_grid
+
+Return i omega_n for count positive frequencies plus zero for bosons. Full grids prepend negative frequencies in increasing order.
+
+```text
+matsubara_grid(count: int, beta: float, statistics: Statistics = Statistics.fermion, full: bool = False) -> Array[complex128]
+<zeleno/fourier.hpp>
+std::vector<Complex> matsubara_grid(int count, double beta, Statistics statistics = Statistics::fermion, bool full = false)
+```
+
+[Density to Matsubara](../examples/density-iw/): `z.matsubara_grid(64, beta=16.0)`.
+
+### matsubara_values
+
+Validate real omega_n and paired samples against beta and statistics. Return the full mesh values; positive_conjugate requires scalar reflection symmetry and a real Bose zero mode.
+
+```text
+matsubara_values(omega: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion, layout: MatsubaraLayout = MatsubaraLayout.full, rtol: float = 1e-10) -> Array[complex128]
+<zeleno/fourier.hpp>
+std::vector<Complex> matsubara_values(std::span<const double> omega, std::span<const Complex> values, double beta, Statistics statistics = Statistics::fermion, MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10)
+```
+
+[Matsubara round trip](../examples/iw-roundtrip/): `z.matsubara_values(w, re + 1j * im, 8, layout=z.MatsubaraLayout.positive_conjugate)`.
+
+### nambu_rotate
+
+Rotate the particle and hole sectors of an even square matrix by opposite half-angles. Phase is in radians.
+
+```text
+nambu_rotate(f: Matrix, phase: float) -> Matrix
+<zeleno/matrix.hpp>
+Matrix nambu_rotate(const Matrix &f, double phase)
+```
+
+[Singlet projectors](../examples/matrix-nambu/): `z.nambu_rotate(r.spectrum.poles[1].weight, np.pi / 2)`.
+
+### nrg_broaden
+
+Return the NRG crossover density at omega using dimensionless alpha and a positive energy scale omega0. Choose peak or output crossover explicitly.
+
+```text
+nrg_broaden(poles: Seq[Pole], omega: Seq[float], alpha: float, omega0: float, crossover: Crossover, accumulation: float = 0.0) -> Array[complex128]
+<zeleno/nrg.hpp>
+std::vector<Complex> nrg_broaden(std::span<const Pole> poles, std::span<const double> omega, double alpha, double omega0, Crossover crossover, double accumulation = 0)
+```
+
+[NRG to occupation](../examples/nrg-observables/): `z.nrg_broaden(lines, w, 0.25, 0.02, z.Crossover.peak)`.
+
+### nrg_broaden_file
+
+Stream native binary double pairs or complex-weight triples in bounded chunks and evaluate the NRG kernel at the requested frequencies.
+
+```text
+nrg_broaden_file(path: str, omega: Seq[float], alpha: float, omega0: float, crossover: Crossover, accumulation: float = 0.0, complex_weights: bool = False, chunk_size: int = 16384, workers: int = 1) -> Array[complex128]
+<zeleno/nrg.hpp>
+std::vector<Complex> nrg_broaden_file(const std::string &path, std::span<const double> omega, double alpha, double omega0, Crossover crossover, double accumulation = 0., bool complex_weights = false, size_t chunk_size = 16384, size_t workers = 1)
+```
+
+[Two views of one spectrum](../examples/nrg-files/): `z.nrg_broaden_file(str(binary), *args, chunk_size=1, workers=2)`.
+
+### nrg_convolve
+
+Smooth data on its original energy grid using NRG cell quadrature with kernel energy scale sigma.
+
+```text
+nrg_convolve(omega: Seq[float], density: Seq[complex], sigma: float, kernel: Convolution) -> Array[complex128]
+<zeleno/nrg.hpp>
+std::vector<Complex> nrg_convolve(std::span<const double> omega, std::span<const Complex> density, double sigma, Convolution kernel)
+```
+
+[Triangular density](../examples/thermal-mesh/): `z.nrg_convolve(w, a, width, z.Convolution.fermi_derivative)`.
+
+### project_damping
+
+Raise damping eigenvalues below floor, preserving the Hermitian part. Return the original minimum and correction norm.
+
+```text
+project_damping(f: Matrix, floor: float = 0.0) -> Projection
+<zeleno/matrix.hpp>
+Projection project_damping(const Matrix &f, double floor = 0)
+```
+
+[Matrix causality](../examples/matrix/): `project_damping(g)`.
+
+### propagate
+
+Apply a function to paired Jackknife results and fixed arguments.
+
+```text
+propagate(estimator, *inputs) -> Jackknife
+```
+
+[Quasiparticle errors](../examples/fit-errors/): `z.propagate(lambda pair: pair[0] * pair[1], fit)`.
+
+### propagate_dyson
+
+Compute G (inverse=False) or Sigma (inverse=True) on a common mesh.
+
+```text
+propagate_dyson(g0, other, *, inverse: bool = False, matrix: bool = False) -> Jackknife
+```
+
+[Quasiparticle errors](../examples/fit-errors/): `z.propagate_dyson(g0, z.jackknife_mean(bins), inverse=True)`.
+
+### propagate_low_energy
+
+Propagate a fixed-window fit, returning [Z, damping] and their joint statistics.
+
+```text
+propagate_low_energy(omega, sigma, half_width: float, fit=SlopeFit.linear) -> Jackknife
+```
+
+[Quasiparticle errors](../examples/fit-errors/): `z.propagate_low_energy(w, sigma, 0.375)`.
+
+### propagate_transform
+
+Propagate a scalar continuum and optional exterior density through its Cauchy transform.
+
+```text
+propagate_transform(energy, density, frequencies, *, interpolation=Interpolation.linear, coefficients=None, constant=0.0) -> Jackknife
+```
+
+[Threshold scan](../examples/gap-test/): `z.propagate_transform(x, z.jackknife_mean(bins), [0.5j])`.
+
+### read_bins
+
+Read native double pairs or triples (energy, Re weight[, Im weight]).
+
+```text
+read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum
+```
+
+[Two views of one spectrum](../examples/nrg-files/): `z.read_bins(binary)`.
+
+### read_density
+
+Read an energy and a real or complex density, never the imaginary part of G.
+
+```text
+read_density(path: str | PathLike) -> Spectrum
+```
+
+[Spectral sum rules](../examples/read-spectrum/): `z.read_density('input.dat')`.
+
+### read_nrg_h5
+
+Read an NRG Ljubljana version-1 HDF5 spectrum, including both quadratures.
+
+```text
+read_nrg_h5(path: str | PathLike) -> NRGSpectrum
+```
+
+[Two views of one spectrum](../examples/nrg-files/): `z.read_nrg_h5(archive)`.
+
+### read_tdnrg
+
+Read the six-column text file tdnrg_spec_<name>.bin, preserving both quadratures.
+
+```text
+read_tdnrg(path: str | PathLike) -> Quench
+```
+
+[Two-site quench](../examples/quench/): `read_tdnrg(path)`.
+
+### reconstruct_matrix_spectrum
+
+Fit positive semidefinite matrix weights at fixed energies subject to matrix moments. Nambu mode requires reflection-paired data in particle-then-hole order.
+
+```text
+reconstruct_matrix_spectrum(spectrum: MatrixSpectrum, moments: Seq[Matrix], errors: Seq[float] = [], nambu: bool = False, atol: float = 1e-11, limit: int = 10000) -> MatrixReconstruction
+<zeleno/matrix_reconstruction.hpp>
+Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSpectrum &input, std::span<const Matrix> moments, std::span<const double> errors = {}, bool nambu = false, double atol = 1e-11, size_t limit = 10000)
+```
+
+[Singlet projectors](../examples/matrix-nambu/): `z.reconstruct_matrix_spectrum(raw, [unit], nambu=True, atol=1e-14)`.
+
+### reconstruct_spectrum
+
+Fit nonnegative densities and masses to moment constraints at fixed energies with optional diagonal standard errors. Infeasible or unconverged fits raise.
+
+```text
+reconstruct_spectrum(spectrum: Spectrum, moments: Seq[float], errors: Seq[float] = [], atol: float = 1e-11, limit: int = 10000) -> Reconstruction
+<zeleno/reconstruction.hpp>
+Reconstruction<Spectrum> reconstruct_spectrum(const Spectrum &input, std::span<const double> moments, std::span<const double> errors = {}, double atol = 1e-11, size_t limit = 10000)
+```
+
+[Constrained reconstruction](../examples/reconstruction/): `z.reconstruct_spectrum(raw, [1.0, 0.0], sd, atol=1e-14)`.
+
+### report_dict
+
+Return a JSON-serializable record including unavailable tests.
+
+```text
+report_dict(report) -> dict
+```
+
+[Mixed spectrum](../examples/mixed-spectrum/): `report_dict(checks)`.
+
+### resolution_scan
+
+Compare named alternatives to one reference, retaining paired errors of the shifts.
+
+```text
+resolution_scan(reference, **variants) -> dict[str, ResolutionShift]
+```
+
+[Spectral resolution](../examples/resolution/): `z.resolution_scan(ref, binning=observable(z.bin_poles(lines, x)), interpolation=observable(method=z.Interpolation.steffen), broadening=observable(width=0.65), exterior=observable(tail=True))`.
+
+### scan_low_energy
+
+Fit increasing windows with distinct point sets. Select the widest ending a triple whose Z range is within z_tolerance.
+
+```text
+scan_low_energy(omega: Seq[float], sigma: Seq[complex], half_widths: Seq[float], z_tolerance: float, fit: SlopeFit = SlopeFit.linear) -> LowEnergyScan
+<zeleno/analysis.hpp>
+LowEnergyScan scan_low_energy(std::span<const double> omega, std::span<const Complex> sigma, std::span<const double> half_widths, double z_tolerance, SlopeFit fit = SlopeFit::linear)
+```
+
+[Fit-window dependence](../examples/measured-sigma/): `z.scan_low_energy(w, sigma, widths, 0.001)`.
+
+### scan_self_energy
+
+Report negative retarded damping and its minimum on omega. Apply the nonnegative damping floor only to a separate copy.
+
+```text
+scan_self_energy(omega: Seq[float], sigma: Seq[complex], floor: float = 0.0) -> SelfEnergyScan
+<zeleno/estimators.hpp>
+SelfEnergyScan scan_self_energy(std::span<const double> omega, std::span<const Complex> sigma, double floor = 0.)
+```
+
+[Self-energy estimators](../examples/estimator-comparison/): `z.scan_self_energy(w, f / g)`.
+
+### self_energy
+
+Compute Sigma = 1/g0 - 1/g and cancellation factors pointwise. Subtract nearby inputs before inversion; zero propagators are singular.
+
+```text
+self_energy(g0: Seq[complex], g: Seq[complex]) -> DysonSeries
+self_energy(g0: complex, g: complex) -> DysonResult
+<zeleno/dyson.hpp>
+DysonResult self_energy(Complex g0, Complex g)
+DysonSeries self_energy(std::span<const Complex> g0, std::span<const Complex> g)
+```
+
+[Dyson cancellation](../examples/dyson-grid/): `z.self_energy(g0, g)`.
+
+### semicircle
+
+Evaluate the normalized semicircular resolvent of half-bandwidth D, retarded for real z.
+
+```text
+semicircle(z: complex, D: float = 1.0) -> complex
+<zeleno/hilbert.hpp>
+Complex semicircle(Complex z, double D = 1)
+```
+
+[Bethe DMFT step](../examples/bethe-step/): `z.semicircle(q)`.
+
+### separate_bath_poles
+
+Match energies in the same physical frequency variable, subtract self-energy residues and classify differences using the absolute residue resolution.
+
+```text
+separate_bath_poles(inverse: Seq[Pole], self_energy: Seq[Pole], energy_tolerance: float = 0.0, resolution: float = 0.0) -> list[BathSeparation]
+<zeleno/bath.hpp>
+std::vector<BathSeparation> separate_bath_poles(std::span<const Pole> inverse, std::span<const Pole> self_energy, double energy_tolerance = 0, double resolution = 0)
+```
+
+[Pole separation](../examples/pole-separation/): `z.separate_bath_poles(z.bath_poles(g), [z.Pole(0, s * s)])`.
+
+### separate_matrix_bath_poles
+
+Subtract matched local self-energy residues in the same basis and classify the remaining matrix bath weight against resolution.
+
+```text
+separate_matrix_bath_poles(inverse: Seq[MatrixPole], self_energy: Seq[MatrixPole], energy_tolerance: float = 0.0, resolution: float = 0.0) -> list[MatrixBathSeparation]
+<zeleno/matrix_spectrum.hpp>
+std::vector<MatrixBathSeparation> separate_matrix_bath_poles(std::span<const MatrixPole> inverse, std::span<const MatrixPole> self_energy, double energy_tolerance = 0, double resolution = 0)
+```
+
+[Two impurity orbitals](../examples/matrix-poles/): `z.separate_matrix_bath_poles(inverse, [sigma], energy_tolerance=1e-12)`.
+
+### spectral_distance
+
+Integrate the absolute difference of real linear interpolants on the same grid, splitting segments at sign changes.
+
+```text
+spectral_distance(energy: Seq[float], a: Seq[float], b: Seq[float]) -> float
+<zeleno/analysis.hpp>
+double spectral_distance(std::span<const double> x, std::span<const double> a, std::span<const double> b)
+double spectral_distance(std::span<const double> x, std::span<const Complex> a, std::span<const Complex> b)
+```
+
+[Threshold scan](../examples/gap-test/): `z.spectral_distance(x, hard, soft)`.
+
+### spectral_self_energy
+
+Reconstruct a scalar retarded self-energy using reciprocal correlators, the spectral Schur complement and dispersion. Optional crossover bounds must be positive and ordered.
+
+```text
+spectral_self_energy(omega: Seq[float], hartree: float, g: Seq[complex], f: Seq[complex], composite: Seq[complex], crossover: tuple[float, float] | None = None, floor: float = 0.0, interpolation: Interpolation = Interpolation.linear, endpoint: KKEndpoint = KKEndpoint.physical) -> SelfEnergyScan
+<zeleno/estimators.hpp>
+SelfEnergyScan spectral_self_energy(std::span<const double> omega, double hartree, std::span<const Complex> g, std::span<const Complex> f, std::span<const Complex> composite, std::optional<std::pair<double,double>> crossover = {}, double floor = 0., Interpolation interpolation = Interpolation::linear, KKEndpoint endpoint = KKEndpoint::physical)
+```
+
+[Self-energy estimators](../examples/estimator-comparison/): `z.spectral_self_energy(w, 1.0, g, f, 2 * f, endpoint=z.KKEndpoint.subtracted)`.
+
+### suppression
+
+Find the connected interval around zero where a nonnegative real density is at or below cutoff. Missing crossings are None, not evidence for a gap.
+
+```text
+suppression(energy: Seq[float], density: Seq[float], cutoff: float) -> Suppression
+<zeleno/analysis.hpp>
+Suppression suppression(std::span<const double> x, std::span<const double> a, double cutoff)
+Suppression suppression(std::span<const double> x, std::span<const Complex> a, double cutoff)
+```
+
+[Threshold scan](../examples/gap-test/): `z.suppression(x, hard, level)`.
+
+### tau_to_iw
+
+Integrate the linear time interpolant from zero to beta=tau[-1] at integer Matsubara indices. Supply both one-sided endpoints.
+
+```text
+tau_to_iw(tau: Seq[float], values: Seq[complex], n: Seq[int], statistics: Statistics = Statistics.fermion) -> Array[complex128]
+tau_to_iw(tau: Seq[float], values: Seq[complex], n: int, statistics: Statistics = Statistics.fermion) -> complex
+<zeleno/fourier.hpp>
+Complex tau_to_iw(std::span<const double> tau, std::span<const Complex> values, int n, Statistics statistics = Statistics::fermion)
+std::vector<Complex> tau_to_iw(std::span<const double> tau, std::span<const Complex> values, std::span<const int> indices, Statistics statistics = Statistics::fermion)
+```
+
+[Matsubara round trip](../examples/iw-roundtrip/): `z.tau_to_iw(tau, gt, np.arange(8))`.
+
+### thermal_convolve
+
+Convolve a linear density with the negative Fermi derivative at temperature sigma on the original mesh.
+
+```text
+thermal_convolve(omega: Seq[float], density: Seq[complex], sigma: float) -> Array[complex128]
+<zeleno/nrg.hpp>
+std::vector<Complex> thermal_convolve(std::span<const double> omega, std::span<const Complex> density, double sigma)
+```
+
+[Triangular density](../examples/thermal-mesh/): `z.thermal_convolve(w, a, width)`.
+
+### truncate_memory
+
+Zero the real-time self-energy beyond a nonnegative lag cutoff, retaining initial correlations.
+
+```text
+truncate_memory(sigma: Contour, cutoff: float) -> Contour
+<zeleno/contour.hpp>
+Contour truncate_memory(const Contour &sigma, double cutoff)
+```
+
+[Coherent bath](../examples/memory/): `z.truncate_memory(sigma, cutoff)`.
+
+### volterra
+
+Solve X = source + kernel convolved with X by causal forward substitution on matching time triangles.
+
+```text
+volterra(source: TwoTime, kernel: TwoTime) -> TwoTime
+<zeleno/contour.hpp>
+TwoTime volterra(const TwoTime &source, const TwoTime &kernel)
+```
+
+[Coherent bath](../examples/memory/): `z.volterra(retarded(g.real), retarded(kernel.real))`.
+
+### z_average
+
+Average integrated masses of equally weighted twist runs. Empty runs contribute zero and still count.
+
+```text
+z_average(runs: Seq[Seq[Pole]]) -> list[Pole]
+<zeleno/nrg.hpp>
+std::vector<Pole> z_average(std::span<const std::vector<Pole>> runs)
+```
+
+[NRG to occupation](../examples/nrg-observables/): `z.z_average(runs)`.
+
+## C++ utilities
+
+### read_table
+
+Read one tuple per nonempty line. Declare arithmetic column types as template arguments. Comments start with #. A missing, extra or nonfinite field reports the file and row.
+
+```text
+<zeleno/table.hpp>
+template<class... Columns> std::vector<std::tuple<Columns...>> read_table(const std::string &path)
+```
+
+[Spectral sum rules](../examples/read-spectrum/): `zeleno::read_table<double,double>("input.dat")`.
+
+### band_root
+
+Evaluate the branch of the square root of z squared minus D squared asymptotic to z. The half-bandwidth D must be positive.
+
+```text
+<zeleno/hilbert.hpp>
+Complex band_root(Complex z, double D)
+```
+
+[Three band shapes](../examples/band-shapes/): `zeleno::band_root(z,D)`.
+
+## TRIQS exchange
+
+### from_triqs
+
+Take an independent copy. Block names and their order are retained.
+
+```text
+from_triqs(g)
+```
+
+[TRIQS archive](../examples/triqs/): `from_triqs(to_triqs({'up': samples, 'down': samples}))`.
+
+### to_triqs
+
+Return a new owning Gf or BlockGf.
+
+```text
+to_triqs(samples)
+```
+
+[TRIQS archive](../examples/triqs/): `to_triqs({'up': samples, 'down': samples})`.
+
+### read_archive
+
+Read a native TRIQS Green function from an HDFArchive.
+
+```text
+read_archive(path, key)
+```
+
+[TRIQS archive](../examples/triqs/): `read_archive(path, 'G')`.
+
+### write_archive
+
+Create a new HDFArchive with a native Gf or BlockGf at the given key.
+
+```text
+write_archive(path, key, samples)
+```
+
+[TRIQS archive](../examples/triqs/): `write_archive(path, 'G', blocks['up'])`.

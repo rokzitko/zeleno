@@ -13,6 +13,7 @@ nav:
       - Diagnostics: diagnostics.md
       - Data exchange: exchange.md
   - IV · API reference:
+      - Signatures and results: api.md
       - By operation: examples/operations.md
 markdown_extensions:
   - fenced_code

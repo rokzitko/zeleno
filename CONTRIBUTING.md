@@ -61,6 +61,8 @@ Check dimensions, spin factors, zero modes, endpoint prescriptions, the order of
 
 ## Documentation
 
+The public signatures, scientific docstrings and worked calls generate `docs/api.md`. From an installed Eigen build with Python 3.12, run `python tools/api.py --write` after updating the operation index. The checker without `--write` verifies the generated chapter. Use `tools/api.py` for shared conventions and edit the binding or Python docstrings for individual definitions. Stubs are generated at build time for the installed feature set.
+
 Edit Markdown in `docs/` and the runnable examples in `examples/`. Use GitHub-compatible dollar-delimited math. List each calculation once in `examples/README.md`: this determines the order of the worked chapters in both the PDF and MkDocs. For each one specify the physical question and conventions, input columns, an equation or independent derivation, expected numbers and their interpretation. Distinguish numerical shifts from statistical errors. Use the `matrix` prefix for examples requiring Eigen. The manual needs Pandoc, XeLaTeX and the LaTeX `listings`, `fancyhdr`, `float` and `needspace` packages.
 
 `examples/check.py` also runs each fenced Python listing in `docs/*.md` in a fresh interpreter from the repository root. The exchange chapter runs with `--triqs`. With `--cpp-dir build`, the checker compiles each C++ chapter listing with `CXX` (default `c++`) and runs it separately. Keep these listings self-contained with the standard-library build. The chapter check tests execution; the comparison with `reference.dat` applies to the worked programs.

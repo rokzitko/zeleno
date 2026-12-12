@@ -48,7 +48,8 @@ for _, name in calculations():
 
 sections.append(r"\part{Scientific and numerical reference}"+"\n\n"+chapter("spectra"))
 sections.extend(chapter(name) for name in ("nrg", "time", "contour", "dyson", "diagnostics", "exchange"))
-sections.append(r"\part{API reference}"+"\n\n"+index("operations","operations"))
+sections.append(r"\part{API reference}"+"\n\n"+chapter("api"))
+sections.append(index("operations","operations"))
 
 # Keep the title and contents free of chapter headers.
 document = "\\clearpage\n\\pagestyle{manual}\n\n" + "\n\n\\clearpage\n\n".join(sections)
