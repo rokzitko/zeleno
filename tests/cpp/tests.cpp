@@ -36,6 +36,41 @@ TEST_CASE("Cauchy transform has the correct rim, principal value, and far field"
   CHECK_THROWS(chain(1.));
 }
 
+TEST_CASE("Steffen interpolates a symmetric cusp without overshoot") {
+  Spectrum s({-1.,0.,1.},{0.,1.,0.},{},Interpolation::steffen);
+  // The two cubic pieces are 1-2 E^2+|E|^3.
+  CHECK(s.continuum(0.5) == 0.625);
+  CHECK(s.continuum(-1.1) == 0.);
+  CHECK(s.continuum(0.) == 1.);
+  CHECK(std::abs(s.moment(0)-7./6) < 1e-15);
+  CHECK(std::abs(s.moment(2)-0.2) < 1e-15);
+  CHECK(std::abs(s.occupation(0.2)-7./12) < 1e-14);
+  CHECK(std::abs(s(0.)-Complex(0,-pi)) < 1e-14);
+  CHECK(std::abs(s.weighted(0.,1)+7./6) < 1e-14);
+  CHECK(std::abs(s.weighted(1e14,1)*1e28-0.2) < 1e-14);
+  CHECK_THROWS(s.weighted(0.,3));
+  CHECK_THROWS(s.continuum(NAN));
+  CHECK_THROWS(Spectrum({0.,1.},{0.,1.},{},Interpolation::steffen));
+}
+
+TEST_CASE("High-frequency truncation includes poles and the complete interpolant") {
+  Spectrum s({-2.,0.,1.},{0.,1.,0.},{{3.,Complex(0,0.2)}},Interpolation::steffen);
+  const Complex z(-1,6);
+  const auto estimate = s.tail(z,8);
+  CHECK(std::abs(estimate.value-s(z)) < estimate.truncation_bound);
+  CHECK(std::abs(s.tail(z,1).value-s.moment(0)/z) < 1e-15);
+  CHECK_THROWS(s.tail(3.,4));
+  CHECK_THROWS(s.tail(z,0));
+  CHECK_THROWS(s.tail(z,34));
+  Spectrum zero({}, {}, {{0.,1.}});
+  CHECK(zero.weighted(0.,1) == 0.);
+  CHECK(zero.tail(z,2).truncation_bound == 0.);
+  CHECK(Spectrum{}.tail(z,1).value == 0.);
+  Spectrum edge({0.,1.},{1.,1.});
+  CHECK_THROWS(edge(0.));
+  CHECK(std::abs(edge.weighted(0.,1)+1.) < 1e-15);
+}
+
 TEST_CASE("Fourier convention and thermal endpoints") {
   std::vector<double> t{0,0.3,1.7,2.};
   std::vector<Complex> linear{0,0.3,1.7,2.};

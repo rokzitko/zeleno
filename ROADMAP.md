@@ -4,9 +4,9 @@ This inventory describes numerical capabilities. Compatibility with a particular
 
 | Calculation | Present in 0.1 | Further work |
 |---|---|---|
-| Equilibrium spectra | Complex poles and linear continua, moments, finite-temperature occupation | Structured matrix spectral measures, declared tails and general equal-time constraints |
+| Equilibrium spectra | Complex poles, linear and Steffen continua, moments, finite-temperature occupation | Structured matrix spectral measures, declared tails and general equal-time constraints |
 | NRG spectral processing | Ordinary real and complex binary bins, text densities, three broadening kernels | Versioned HDF5 bin input, twist averaging, adaptive and crossover broadening, thermal convolution |
-| Dispersion relations | Nonuniform linear panels, analytic semicircular and chain densities | Higher-order interpolation, weighted lattice transforms, general singular densities and controlled tail completion |
+| Dispersion relations | Linear and cubic panels, weighted transforms through second order, bounded compact-spectrum expansion, analytic semicircular and chain densities | General singular densities and completion of unmeasured spectral tails |
 | Imaginary time | Fermionic spectral kernel, direct Fourier pair for both statistics, two analytic moments | Higher-order and accelerated transforms, explicit degeneracy contributions from Lehmann data |
 | Time dependence | Retarded triangular samples, fixed-earlier-time transform, quench poles and TDNRG cells | Lesser and greater functions, center-time transforms, systematic finite-window checks |
 | Self-energies and baths | Scalar Dyson pair, improved scalar estimator, matrix Dyson solve | Matrix estimators with left and right correlators, stable hybridization extraction, conditioning across meshes |

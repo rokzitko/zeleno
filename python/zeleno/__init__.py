@@ -1,6 +1,6 @@
 """Green's functions for quantum many-body physics."""
 from ._core import (
-    DysonResult, Finding, Kernel, Pole, Quench, Spectrum, Statistics, Status,
+    DysonResult, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Transition, TwoTime, broaden, chain, diagnose_fermion, diagnose_quench,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
     kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,

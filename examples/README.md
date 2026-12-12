@@ -13,6 +13,7 @@ c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
 |---|---|---|
 | Integrate a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) | C++, Python |
 | Reconstruct the real part from the imaginary part | [Asymmetric band](kramers-kronig/) | C++, Python |
+| Compute an energy-weighted transform at large frequencies | [Cubic band](weighted-band/) | C++, Python |
 | Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |
 | Calculate a transient spectrum with negative weight | [Two-site quench](quench/) | C++, Python |
 | Check the stability of a quasiparticle fit | [Fermi liquid](low-energy/) | Python |

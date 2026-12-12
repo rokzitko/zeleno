@@ -19,6 +19,8 @@ void bind_matrix(nb::module_ &);
 NB_MODULE(_core, m) {
   nb::enum_<Statistics>(m,"Statistics")
     .value("fermion",Statistics::fermion).value("boson",Statistics::boson);
+  nb::enum_<Interpolation>(m,"Interpolation")
+    .value("linear",Interpolation::linear).value("steffen",Interpolation::steffen);
   nb::enum_<Kernel>(m,"Kernel")
     .value("gaussian",Kernel::gaussian).value("log_gaussian",Kernel::log_gaussian)
     .value("lorentzian",Kernel::lorentzian);
@@ -26,19 +28,28 @@ NB_MODULE(_core, m) {
   m.def("matsubara",&matsubara,"n"_a,"beta"_a,"statistics"_a=Statistics::fermion);
   m.def("semicircle",&semicircle,"z"_a,"D"_a=1.);
   m.def("chain",&chain,"z"_a,"D"_a=1.);
-  m.def("hilbert",[](const Grid &x, const Data &y, Complex z) { return hilbert(x,y,z); },
-        "energy"_a,"density"_a,"z"_a);
-  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, double c) {
-    return kramers_kronig(x,y,w,c);
-  },"energy"_a,"imaginary"_a,"omega"_a,"constant"_a=0.,nb::call_guard<nb::gil_scoped_release>());
+  m.def("hilbert",[](const Grid &x, const Data &y, Complex z, Interpolation method, unsigned order) {
+    return hilbert(x,y,z,method,order);
+  },"energy"_a,"density"_a,"z"_a,"interpolation"_a=Interpolation::linear,"order"_a=0);
+  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, double c, Interpolation method) {
+    return kramers_kronig(x,y,w,c,method);
+  },"energy"_a,"imaginary"_a,"omega"_a,"constant"_a=0.,"interpolation"_a=Interpolation::linear,
+    nb::call_guard<nb::gil_scoped_release>());
   nb::class_<Pole>(m,"Pole")
     .def(nb::init<double,Complex>(),"energy"_a,"weight"_a)
     .def_ro("energy",&Pole::energy).def_ro("weight",&Pole::weight);
+  nb::class_<TailEstimate>(m,"TailEstimate")
+    .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
   nb::class_<Spectrum>(m,"Spectrum")
-    .def(nb::init<Grid,Data,std::vector<Pole>>(),"energy"_a=Grid{},"density"_a=Data{},"poles"_a=std::vector<Pole>{})
+    .def(nb::init<Grid,Data,std::vector<Pole>,Interpolation>(),"energy"_a=Grid{},"density"_a=Data{},
+         "poles"_a=std::vector<Pole>{},"interpolation"_a=Interpolation::linear)
     .def_prop_ro("grid",&Spectrum::grid).def_prop_ro("density",&Spectrum::density)
     .def_prop_ro("poles",&Spectrum::poles)
+    .def_prop_ro("interpolation",&Spectrum::interpolation)
     .def("__call__",&Spectrum::operator(),"z"_a)
+    .def("continuum",&Spectrum::continuum,"energy"_a)
+    .def("weighted",&Spectrum::weighted,"z"_a,"order"_a)
+    .def("tail",&Spectrum::tail,"z"_a,"terms"_a)
     .def("moment",&Spectrum::moment,"n"_a)
     .def("occupation",&Spectrum::occupation,"temperature"_a,"atol"_a=1e-11)
     .def("imaginary_time",&Spectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);

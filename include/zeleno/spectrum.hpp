@@ -12,6 +12,11 @@ struct Pole {
   Complex weight;
 };
 
+struct TailEstimate {
+  Complex value;
+  double truncation_bound;
+};
+
 namespace detail {
 // Gauss-Kronrod (7,15), using the embedded difference as an error estimate.
 template<class F>
@@ -35,12 +40,28 @@ Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
 }
 } // namespace detail
 
-// A compactly supported, piecewise-linear continuum plus discrete masses.
+// A compactly supported interpolated continuum plus discrete masses.
 // The continuum is the regular part only; no pole is sampled into it.
 class Spectrum {
   std::vector<double> x_;
   std::vector<Complex> density_;
   std::vector<Pole> poles_;
+  Interpolation method_;
+  std::vector<Complex> derivatives_;
+
+  double radius() const {
+    double r = x_.empty() ? 0 : std::max(std::abs(x_.front()),std::abs(x_.back()));
+    for (const auto &p : poles_) if (p.weight != 0.) r = std::max(r,std::abs(p.energy));
+    return r;
+  }
+
+  Complex scaled_moment(unsigned n, double unit) const {
+    detail::Sum sum;
+    for (const auto &p : poles_)
+      if (p.weight != 0.) sum += p.weight*std::pow(p.energy/unit,int(n));
+    sum += detail::continuum_moment(x_,density_,derivatives_,n,unit);
+    return sum.value();
+  }
 
   template<class Kernel>
   Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol) const {
@@ -50,9 +71,10 @@ class Spectrum {
     std::sort(cuts.begin(), cuts.end());
     const double budget = atol/double(x_.size()+cuts.size()+1);
     for (size_t j = 1; j < x_.size(); ++j) {
+      const auto s = detail::shape(derivatives_,j,x_[j]-x_[j-1],density_[j]-density_[j-1]);
       const auto f = [&](double e) {
         const double t = (e-x_[j-1])/(x_[j]-x_[j-1]);
-        return ((1-t)*density_[j-1]+t*density_[j])*kernel(e);
+        return detail::interpolate(density_[j-1],density_[j],s,t)*kernel(e);
       };
       double a = x_[j-1];
       for (double c : cuts) if (a < c && c < x_[j]) {
@@ -65,41 +87,70 @@ class Spectrum {
   }
 
 public:
-  explicit Spectrum(std::vector<double> x = {}, std::vector<Complex> density = {}, std::vector<Pole> poles = {})
-      : x_(std::move(x)), density_(std::move(density)), poles_(std::move(poles)) {
+  explicit Spectrum(std::vector<double> x = {}, std::vector<Complex> density = {}, std::vector<Pole> poles = {},
+                    Interpolation interpolation = Interpolation::linear)
+      : x_(std::move(x)), density_(std::move(density)), poles_(std::move(poles)), method_(interpolation) {
     if (!x_.empty() || !density_.empty()) detail::check_table(x_, density_);
+    derivatives_ = detail::slopes(x_,density_,method_);
     for (const auto &p : poles_)
       detail::require(std::isfinite(p.energy) && detail::finite(p.weight), "Nonfinite pole");
   }
   const auto &grid() const { return x_; }
   const auto &density() const { return density_; }
   const auto &poles() const { return poles_; }
+  Interpolation interpolation() const { return method_; }
 
-  Complex operator()(Complex z) const {
+  Complex continuum(double e) const {
+    detail::require(std::isfinite(e), "Nonfinite interpolation argument");
+    if (x_.empty() || e < x_.front() || e > x_.back()) return 0.;
+    const size_t j = std::lower_bound(x_.begin(),x_.end(),e)-x_.begin();
+    if (x_[j] == e) return density_[j];
+    const double h = x_[j]-x_[j-1];
+    const auto s = detail::shape(derivatives_,j,h,density_[j]-density_[j-1]);
+    return detail::interpolate(density_[j-1],density_[j],s,(e-x_[j-1])/h);
+  }
+
+  Complex weighted(Complex z, unsigned order) const {
     detail::require(detail::finite(z), "Nonfinite frequency");
+    detail::require(order <= 2, "Energy weighting supports powers 0, 1 and 2");
+    if (order == 1 && !poles_.empty() && std::abs(z)/2 > radius())
+      return detail::checked((moment(1)+weighted(z,2))/z);
     detail::Sum sum;
-    if (!x_.empty()) sum += detail::transform(x_,density_,z);
+    if (!x_.empty()) sum += detail::transform(x_,density_,derivatives_,z,order);
     for (auto [e,w] : poles_) {
-      if (w == 0.0) continue;
+      if (w == 0.0 || (e == 0.0 && order > 0)) continue;
       if (z == e) throw std::domain_error("Evaluation at a discrete pole");
+      for (unsigned k = 0; k < order; ++k) w *= e;
       sum += w/(z-e);
     }
     return sum.value();
   }
 
-  // Integrate E^n times the interpolant in its local Bernstein basis.
+  Complex operator()(Complex z) const { return weighted(z,0); }
+
   Complex moment(unsigned n) const {
     detail::require(n <= 32, "Moment order must be at most 32");
-    detail::Sum sum;
-    for (const auto &p : poles_) sum += p.weight*std::pow(p.energy,int(n));
+    return scaled_moment(n,1.);
+  }
+
+  // Finite geometric series for a known compact measure. Bound the total
+  // variation componentwise since Steffen acts separately on Re and Im.
+  TailEstimate tail(Complex z, unsigned terms) const {
+    const double r = radius(), magnitude = std::abs(z);
+    detail::require(terms > 0 && terms <= 33, "Expected 1 to 33 tail terms");
+    detail::require(std::isfinite(magnitude) && magnitude > r, "Tail requires |z| outside the spectral support");
+    if (r == 0) return {(*this)(z),0.};
+    detail::Sum mass;
+    for (const auto &p : poles_) mass += std::abs(p.weight);
     for (size_t j = 1; j < x_.size(); ++j) {
-      const double a = x_[j-1], b = x_[j];
-      const double scale = (b-a)/double((n+1)*(n+2));
-      for (unsigned k = 0; k <= n; ++k)
-        sum += scale*std::pow(a,int(n-k))*std::pow(b,int(k))*
-               (double(n+1-k)*density_[j-1]+double(k+1)*density_[j]);
+      const auto a = density_[j-1], b = density_[j];
+      mass += (x_[j]-x_[j-1])*std::hypot(std::max(std::abs(a.real()),std::abs(b.real())),
+                                         std::max(std::abs(a.imag()),std::abs(b.imag())));
     }
-    return sum.value();
+    Complex result = 0;
+    for (unsigned k = terms; k > 0; --k) result = scaled_moment(k-1,r)+(r/z)*result;
+    const double bound = mass.value().real()/(magnitude-r)*std::pow(r/magnitude,int(terms));
+    return {detail::checked(result/z),detail::checked(bound).real()};
   }
 
   Complex occupation(double temperature, double atol = 1e-11) const {

@@ -36,6 +36,7 @@ print(z.format_report(z.diagnose_fermion(
 |---|---|
 | How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
 | How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
+| How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
 | Is my estimate of $Z$ stable? | [Low-energy fits](examples/low-energy/) |

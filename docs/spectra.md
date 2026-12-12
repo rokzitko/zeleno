@@ -11,7 +11,7 @@ $$
 
 For a diagonal equilibrium fermion $A=-\mathrm{Im}\thinspace G^R/\pi$. For a mixed pair of operators the spectral density can be complex. Then the imaginary part of a single matrix element does not determine its spectral density. Use the full matrix discontinuity.
 
-The vectors `grid`, `density`, `poles` are available as properties in Python and const accessors in C++. The mesh is finite and strictly increasing. At least two points are required for a continuum. Zeleno joins adjacent densities by straight lines and takes the continuum to vanish outside $[a,b]$. A pole on this interval is additional weight. Subtract a pole already included in the continuum before declaring it separately.
+The vectors `grid`, `density`, `poles` are available as properties in Python and const accessors in C++. The mesh is finite and strictly increasing. At least two points are required for a continuum. By default Zeleno joins adjacent densities by straight lines. `s.continuum(E)` returns the interpolated regular part, zero outside $[a,b]$. A pole on this interval is additional weight. Subtract a pole already included in the continuum before declaring it separately.
 
 `s.moment(n)` returns
 
@@ -22,6 +22,20 @@ $$
 
 The expansion converges outside a circle enclosing the support. Orders 0 through 32 are supported. Each polynomial interval is integrated analytically. For example, on a panel of length $h$ the zeroth moment is $h(A_l+A_r)/2$; the first is $h[(2E_l+E_r)A_l+(E_l+2E_r)A_r]/6$.
 Large powers can overflow: express energies in bandwidth units first. A vanishing total weight can be correct for a cross correlator.
+
+## Choosing the interpolant
+
+Pass `interpolation=Interpolation.steffen` to `Spectrum`, `hilbert` or `kramers_kronig` to select a continuously differentiable cubic through at least three knots. In C++ use `Interpolation::steffen` after the pole list, complex argument or static constant, respectively. The default is `Interpolation.linear` in Python and `Interpolation::linear` in C++. The spectrum retains its choice in `interpolation` and uses it for **all** integrals and transforms.
+
+Let $h_i=E_{i+1}-E_i$ and $s_i=(A_{i+1}-A_i)/h_i$. At an interior knot form
+
+$$
+p_i=\frac{h_i s_{i-1}+h_{i-1}s_i}{h_i+h_{i-1}} .
+$$
+
+If adjacent slopes differ in sign or either vanishes, set the derivative to zero. Otherwise retain the sign of $p_i$ and limit its magnitude to twice the smaller secant magnitude. At the two outer endpoints take the adjacent secant. The cubic on each interval matches the two densities and their derivatives. This prescription follows M. Steffen, [Astronomy and Astrophysics **239**, 443 (1990)](https://ui.adsabs.harvard.edu/abs/1990A%26A...239..443S/abstract).
+
+The interpolant cannot overshoot either end of a monotone segment. It can change the total weight relative to a linear interpolant. Compare moments and refine the mesh before choosing a representation. Real and imaginary components are treated separately; applying this nonlinear prescription to individual matrix entries does not in general preserve positive semidefiniteness or covariance under a basis rotation.
 
 ## Occupation and the zero-temperature limit
 
@@ -47,6 +61,28 @@ $$
 The logarithms use the principal branch. A real argument means $z=\omega+i0^+$, giving the principal value minus $i\pi A(\omega)$ at continuity points. At a shared knot the divergent logarithms from the neighboring panels cancel. At an outer endpoint with a nonzero limiting density the logarithmic divergence is physical and evaluation raises an exception. Evaluation exactly on a discrete pole also raises an exception. Choose finite $\eta>0$ only when $G(\omega+i\eta)$ is the desired quantity.
 
 Far from a panel, the logarithmic expression loses precision by subtraction. Zeleno instead expands around the midpoint for distances greater than twice the half-width. The resulting geometric series has ratio in magnitude below $1/2$ before grouping even and odd powers. Compensated summation reduces loss of small contributions between panels. This treats highly unequal spacings without assuming reflection symmetry. Evaluating $M$ frequencies on $N$ panels takes order $MN$ operations.
+
+## Energy-weighted transforms
+
+`s.weighted(z, order)` multiplies the full spectral measure, including pole weights, by $E^n$ for $n=0,1,2$ before transformation. The standalone `hilbert` also accepts `order` after `interpolation`. In a lattice problem with a local self-energy the argument is often $z=\omega+\mu-\Sigma^R(\omega)$ and the input density is the noninteracting density of states.
+
+$$
+H_n(z)=\int\frac{E^n A(E)}{z-E}\thinspace dE,\qquad
+H_1(z)=zH_0(z)-M_0=\frac{M_1+H_2(z)}{z}.
+$$
+
+The second expression for $H_1$ applies for $z\ne 0$. It is numerically preferable at large frequencies, especially for a centered band with $M_1=0$. Zeleno uses this form beyond twice the support radius and otherwise integrates the weighted polynomial directly. For a polynomial $P(E)=E^n A_c(E)$, the singular term is $P(z)$ times the difference of logarithms. The remaining integrand $[P(E)-P(z)]/(z-E)$ is a polynomial of degree at most four. The power is applied after interpolation: interpolating samples of $E^n A(E)$ instead would describe a different measure.
+
+## High-frequency series and its error
+
+For a known compact spectrum, `s.tail(z, terms)` returns `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all knots and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives
+
+$$
+\left|G(z)-\sum_{k=0}^{N-1}\frac{M_k}{z^{k+1}}\right|
+\leq\frac{B}{|z|-R}\left(\frac{R}{|z|}\right)^N .
+$$
+
+Here $B$ bounds the total absolute weight. Zeleno sums absolute pole weights and, on each interval, multiplies the width by a bound on the magnitude of the density. The latter uses the larger absolute endpoint of each component separately. The series is evaluated using energies scaled by $R$. At zero radius it is exact already with one term. The bound concerns series truncation alone. It does not account for roundoff, statistical noise, inaccurate moments or spectral weight missing from the input.
 
 ## Kramers–Kronig reconstruction
 
