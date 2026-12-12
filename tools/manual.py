@@ -23,7 +23,8 @@ for folder in sorted((root/"examples").glob("*/example.py")):
             text += f"\n**{name}**\n\n```{lang}\n{path.read_text().rstrip()}\n```\n"
     sections.append(text)
 
-document = "\n\n\\clearpage\n\n".join(sections)
+# Start the first chapter on its own page as the example list grows.
+document = "\\clearpage\n\n" + "\n\n\\clearpage\n\n".join(sections)
 subprocess.run([
     "pandoc", "-f", "markdown+tex_math_dollars+raw_tex", "--pdf-engine=xelatex",
     "--toc", "--toc-depth=2", "--number-sections", "--listings",

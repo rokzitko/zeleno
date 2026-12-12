@@ -192,9 +192,106 @@ def test_matrix_support_and_invalid_measures():
         z.matrix_bath_poles(s, gap=(-.1,.1))
     with pytest.raises(ValueError):
         z.matrix_bath_poles(s, normalization_tolerance=np.nan)
-    # A pole of G in one channel coincides with a zero in a different
-    # channel. There is no common open gap at this energy.
-    a = np.diag([.5,0.])
-    collision = z.MatrixSpectrum(poles=[z.MatrixPole(-1,a),z.MatrixPole(0,unit-2*a),z.MatrixPole(1,a)])
+    # A zero at a continuum threshold is not an isolated coincidence.
+    edge = z.MatrixSpectrum([-1.,0.], [unit/2,unit*0], [z.MatrixPole(1.5,unit*.75)])
     with pytest.raises(RuntimeError, match="gap boundary"):
-        z.matrix_bath_poles(collision)
+        z.matrix_bath_poles(edge)
+    # Even a discrete line at that edge cannot justify a Laurent expansion.
+    a = np.diag([1.,0.])
+    edge = z.MatrixSpectrum([-1.,0.], [a/2,a*0], [z.MatrixPole(0,unit-a),z.MatrixPole(1.5,a*.75)])
+    with pytest.raises(RuntimeError, match="gap boundary"):
+        z.matrix_bath_poles(edge)
+
+
+def test_coincident_level_and_zero_at_an_open_interval_endpoint():
+    a = np.diag([.5,0.])
+    collision = z.MatrixSpectrum(poles=[z.MatrixPole(-1,a),z.MatrixPole(0,np.eye(2)-2*a),z.MatrixPole(1,a)])
+    pole, = z.matrix_bath_poles(collision)
+    assert pole.energy == 0.
+    np.testing.assert_array_equal(pole.weight, 2*a)
+    assert not z.matrix_bath_poles(collision, gap=(-1.,0.))
+    assert not z.matrix_bath_poles(collision, gap=(0.,1.))
+    with pytest.raises(ValueError, match="inside the gap"):
+        z.matrix_bath_poles(collision, gap=(-.1,.1))
+
+
+def test_coincident_level_requires_the_mixing_term():
+    # Bath at zero coupled only to orbital 0. Orbital 1 is also at
+    # zero but mixed with 0. The whole system has levels -0.5, 0, 0.5.
+    h = np.array([[0,.3j],[-.3j,0]])
+    v = np.array([[.4],[0.]])
+    for u in (np.eye(2), np.array([[.6,.8j],[.8j,.6]])):
+        s = projected_resolvent(rotate(h,u), [0.], u@v)
+        pole, = z.matrix_bath_poles(s)
+        assert abs(pole.energy) < 1e-15
+        # Ignoring the finite off-diagonal part of G would give .25 instead of .16.
+        np.testing.assert_allclose(pole.weight, rotate(v@v.conj().T,u), atol=2e-15, rtol=0)
+
+
+def test_spectator_does_not_pin_a_resolved_zero_to_a_local_level():
+    # Large finite terms at x=0 in the second channel are orthogonal
+    # to the first. Its zero is displaced from the local level at x=0.
+    p = .5+5e-10
+    s = z.MatrixSpectrum(poles=[z.MatrixPole(-1,np.diag([p,0.])),
+                                z.MatrixPole(1,np.diag([1-p,0.])),
+                                z.MatrixPole(0,np.diag([0.,.5])),
+                                z.MatrixPole(-1e-6,np.diag([0.,.5]))])
+    lo, hi = z.matrix_bath_poles(s)
+    assert abs(lo.energy+5e-7) < 1e-20
+    assert abs(hi.energy-1e-9) < 3e-16
+    np.testing.assert_allclose(hi.weight, np.diag([1.,0.]), atol=1e-15, rtol=0)
+
+
+def test_rotated_zero_near_a_coincidence():
+    # At the second zero G has eigenvalues of order 1/delta, delta
+    # and zero. The residue must select the correct rotated channel.
+    rng = np.random.default_rng(42)
+    u, _ = np.linalg.qr(rng.normal(size=(3,3))+1j*rng.normal(size=(3,3)))
+    delta = 1e-6
+    p = .5+delta/2
+    lines = [(-1,[.5,p,0.]), (0,[0.,0.,1.]), (1,[.5,1-p,0.])]
+    s = z.MatrixSpectrum(poles=[z.MatrixPole(e,rotate(np.diag(w),u)) for e,w in lines])
+    first, second = z.matrix_bath_poles(s)
+    assert first.energy == 0.
+    assert abs(second.energy-delta) < 2e-15
+    # The uncertainty of the eigenspaces scales as epsilon/delta.
+    np.testing.assert_allclose(first.weight, rotate(np.diag([1.,0.,0.]),u), rtol=0, atol=1e-9)
+    expected = rotate(np.diag([0.,1-delta**2,0.]),u)
+    np.testing.assert_allclose(second.weight, expected, rtol=0, atol=1e-9)
+    isolated, = z.matrix_bath_poles(s, gap=(delta/2,1.))
+    np.testing.assert_allclose(isolated.weight, expected, rtol=0, atol=1e-9)
+
+
+def test_degenerate_collision_among_other_gap_poles():
+    # Two independent divergent modes with unequal residues, plus a
+    # two-dimensional zero. Split the central weight over two records.
+    a = np.diag([0.,0.,.6,.36])
+    x = np.array([[.2,.1j],[-.15j,.3+.2j]])
+    h = np.block([[np.zeros((2,2)), x], [x.conj().T, np.zeros((2,2))]])
+    unit = np.eye(4)
+    rng = np.random.default_rng(591)
+    u, _ = np.linalg.qr(rng.normal(size=(4,4))+1j*rng.normal(size=(4,4)))
+    terms = [(1,(unit-a+h)/2), (0,.25*a), (-1,(unit-a-h)/2), (0,.75*a)]
+    s = z.MatrixSpectrum(poles=[z.MatrixPole(e,rotate(w,u)) for e,w in terms])
+    poles = z.matrix_bath_poles(s)
+    assert len(poles) == 5 and poles[2].energy == 0.
+    assert sum(np.linalg.matrix_rank(p.weight, tol=1e-13) for p in poles) == 6
+    # Reconstruct the bath on the imaginary axis directly from the
+    # supplied G. This tests all positions and residues jointly.
+    bath = z.MatrixSpectrum(poles=poles)
+    np.testing.assert_allclose(bath.moment(0), rotate(unit-a-h@h,u), rtol=0, atol=1e-14)
+    for w in (.1j, .7j, 1+.3j):
+        ref = w*unit-s.moment(1)-np.linalg.inv(s(w))
+        np.testing.assert_allclose(bath(w), ref, rtol=0, atol=1e-13)
+
+
+def test_collision_in_a_continuum_gap():
+    # Two triangular bands and an atom at x=0. Only the regular part
+    # contributes to D00 and to B01 in the Laurent expansion.
+    q = .2j
+    a = np.array([[1.,q],[q.conjugate(),.25]])
+    s = z.MatrixSpectrum([-2,-1,1,2], [a.conj(),a*0,a*0,a], [z.MatrixPole(0,np.diag([0.,.75]))])
+    pole, = z.matrix_bath_poles(s)
+    expected = 1/(2*np.log(2)-1+abs(2*q*(1-np.log(2)))**2/.75)
+    assert pole.energy == 0.
+    np.testing.assert_allclose(pole.weight, np.diag([expected,0.]), rtol=0, atol=4e-15)

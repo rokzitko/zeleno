@@ -114,18 +114,14 @@ inline Matrix bath_mass_root(const MatrixSpectrum &s, double tolerance, double r
 struct MatrixGapValue {
   Matrix g, slope, divergent;
   double scale, slope_scale;
+  bool band_edge = false;
 };
 
 inline MatrixGapValue matrix_gap_value(const MatrixSpectrum &s, double lower, GapPoint point,
-                                       const Matrix *basis = nullptr) {
+                                       const Matrix *basis = nullptr, std::optional<double> separate = {}) {
   const auto n = basis ? basis->cols() : s.dimension();
   MatrixGapValue out{Matrix(n,n),basis ? Matrix(n,n) : Matrix(),Matrix::Zero(n,n),0.,0.};
   std::vector<Sum> g(n*n), slope(n*n);
-  const auto divergent = [&](const Matrix &a) {
-    if (basis) throw std::runtime_error("Matrix bath zero on a support edge");
-    const double norm = a.stableNorm();
-    if (norm > 0) out.divergent += a/norm;
-  };
   const auto add = [&](const Matrix &weight, double factor, double derivative) {
     // At a zero, compress each spectral factor BEFORE accumulating G and
     // -G'. A nearby pole in an orthogonal channel can swamp the derivative.
@@ -150,8 +146,11 @@ inline MatrixGapValue matrix_gap_value(const MatrixSpectrum &s, double lower, Ga
   for (const auto &p : s.poles()) {
     if (p.weight.isZero(0.)) continue;
     const double d = point.distance(p.energy);
-    if (d == 0.) divergent(p.weight);
-    else add(p.weight,1/d,(1/d)/d);
+    if (d == 0. || p.energy == separate) {
+      // Retain the actual total residue W for the Schur complement.
+      // In the projected sum only the regular part is needed.
+      if (!basis) out.divergent += p.weight;
+    } else add(p.weight,1/d,(1/d)/d);
   }
   const auto &x = s.grid();
   const auto &y = s.density();
@@ -164,7 +163,13 @@ inline MatrixGapValue matrix_gap_value(const MatrixSpectrum &s, double lower, Ga
     if (d == 0.) {
       // The constant and logarithmic terms proportional to near vanish
       // after compression onto the kernel of the divergent weights.
-      divergent(near);
+      if (basis) throw std::runtime_error("Matrix bath zero on a band edge");
+      out.band_edge = true;
+      // Only the joint range matters here. An atom and a density have
+      // different units and must be scaled independently.
+      const double mass = out.divergent.stableNorm(), density = near.stableNorm();
+      if (mass > 0) out.divergent /= mass;
+      if (density > 0) out.divergent += near/density;
       add(far,sign,0.);
     } else {
       const auto a = gap_panel(d,h,1.,0.,0.,0.), b = gap_panel(d,h,0.,1.,0.,0.);
@@ -179,16 +184,83 @@ inline MatrixGapValue matrix_gap_value(const MatrixSpectrum &s, double lower, Ga
   return out;
 }
 
-inline Eigen::Index negative_at_edge(const MatrixGapValue &v, bool right, double roundoff) {
+struct GapSystem {
+  Matrix g, transform;
+  double scale;
+};
+
+// Near a rank-deficient level W/t a direct eigensolve loses O(eps/|t|)
+// in the finite block. Keep W separate and scale its large directions
+// down to the size of the regular part before adding it. Congruence
+// preserves inertia; a zero mode of T^* G T maps back by T.
+inline GapSystem gap_system(const MatrixSpectrum &s, double lower, GapPoint point,
+                            std::optional<double> level, double roundoff) {
+  auto v = matrix_gap_value(s,lower,point,nullptr,level);
+  Matrix t = Matrix::Identity(s.dimension(),s.dimension());
+  if (!level) return {std::move(v.g),std::move(t),v.scale};
+  const double d = point.distance(*level), norm = v.divergent.stableNorm();
+  if (norm <= std::abs(d)*v.scale || s.dimension() == 1) {
+    v.g += v.divergent/d;
+    return {std::move(v.g),std::move(t),v.scale+norm/std::abs(d)};
+  }
+  const auto singular = gap_eigen(v.divergent);
+  t = singular.eigenvectors();
+  Eigen::VectorXd diagonal = singular.eigenvalues();
+  for (Eigen::Index k = 0; k < diagonal.size(); ++k) {
+    double &w = diagonal(k);
+    if (w <= (roundoff/8)*norm) w = 0.;
+    else if (w > std::abs(d)*v.scale) {
+      t.col(k) *= std::sqrt(std::abs(d)*v.scale/w);
+      w = std::copysign(v.scale,d);
+    } else w /= d;
+  }
+  Matrix g = t.adjoint()*v.g*t;
+  g.diagonal() += diagonal;
+  return {std::move(g),std::move(t),v.scale+diagonal.stableNorm()};
+}
+
+struct MatrixGapEdge {
+  Eigen::Index negative;
+  Matrix modes, mixing;
+};
+
+inline MatrixGapEdge matrix_gap_edge(const MatrixSpectrum &s, double lower, double energy,
+                                     bool right, double roundoff) {
+  const auto v = matrix_gap_value(s,lower,energy);
   const auto singular = gap_eigen(v.divergent);
   const auto rank = (singular.eigenvalues().array() > (roundoff/8)*v.divergent.stableNorm()).count();
   const auto nullity = v.g.rows()-rank;
-  if (!nullity) return right ? rank : 0;
-  const auto u = singular.eigenvectors().leftCols(nullity);
-  const auto finite = gap_eigen(u.adjoint()*v.g*u,Eigen::EigenvaluesOnly);
-  if (finite.eigenvalues().cwiseAbs().minCoeff() <= roundoff*v.scale)
+  MatrixGapEdge edge{right ? rank : 0,{},{}};
+  if (!nullity) return edge;
+  const auto kernel = singular.eigenvectors().leftCols(nullity);
+  const auto finite = gap_eigen(kernel.adjoint()*v.g*kernel);
+  const double tol = roundoff*v.scale;
+  const auto first = (finite.eigenvalues().array() < -tol).count();
+  const auto count = (finite.eigenvalues().array().abs() <= tol).count();
+  edge.negative += first;
+  if (!count) return edge;
+  if (!rank || v.band_edge)
     throw std::runtime_error("Unresolved matrix Green function sign at a gap boundary");
-  return (right ? rank : 0)+(finite.eigenvalues().array() < 0.).count();
+
+  // Recheck the candidate kernel without large spectator contributions.
+  const Matrix span = kernel*finite.eigenvectors().middleCols(first,count);
+  const auto block = matrix_gap_value(s,lower,energy,&span);
+  const auto small = gap_eigen(block.g);
+  const double cutoff = roundoff*block.scale;
+  const auto below = (small.eigenvalues().array() < -cutoff).count();
+  const auto zeros = (small.eigenvalues().array().abs() <= cutoff).count();
+  // A finite eigenvalue vanishing here is negative immediately to the
+  // right, whereas an eigenvalue diverging as W/(x-energy) is positive.
+  edge.negative += below+(right ? 0 : zeros);
+  if (right || !zeros) return edge;
+
+  // G = W/t + B - tD + ... . Eliminating ran W adds B W^+ B to D
+  // on ker W. Store the mixing term as a factor, without forming W^+.
+  edge.modes = span*small.eigenvectors().middleCols(below,zeros);
+  edge.mixing = singular.eigenvectors().rightCols(rank).adjoint()*hermitian_part(v.g)*edge.modes;
+  for (Eigen::Index k = 0; k < rank; ++k)
+    edge.mixing.row(k) /= std::sqrt(singular.eigenvalues()(nullity+k));
+  return edge;
 }
 } // namespace detail
 
@@ -205,12 +277,44 @@ inline std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s,
       support.emplace_back(s.grid()[j-1],s.grid()[j]);
 
   std::vector<MatrixPole> result;
+  const auto append = [&](double energy, const Matrix &u, const detail::MatrixGapValue &projected) {
+    const auto slope = detail::gap_eigen(projected.slope);
+    if (slope.eigenvalues().minCoeff() <= roundoff*projected.slope_scale)
+      throw std::runtime_error("Unresolved derivative on the matrix null space");
+    const Matrix factor = mass_root*u*slope.operatorInverseSqrt();
+    Matrix weight = factor*factor.adjoint();
+    detail::check_matrix(weight);
+    if (!result.empty() && energy <= result.back().energy)
+      throw std::runtime_error("Unresolved matrix bath pole separation");
+    result.push_back({energy,std::move(weight)});
+  };
   const auto search = [&](double lower, double upper) {
     detail::require(lower < upper && std::isfinite(upper-lower), "Invalid matrix gap bounds");
-    const auto evaluate = [&](detail::GapPoint p) { return detail::matrix_gap_value(s,lower,p); };
-    auto i = detail::negative_at_edge(evaluate(lower),false,roundoff);
-    const auto end = detail::negative_at_edge(evaluate(upper),true,roundoff);
+    const auto left = detail::matrix_gap_edge(s,lower,lower,false,roundoff);
+    const auto end = detail::matrix_gap_edge(s,lower,upper,true,roundoff).negative;
+    auto i = left.negative;
     if (i > end) throw std::runtime_error("Inconsistent matrix gap inertia");
+    // Visit each isolated level just once, before the gap to its right.
+    // An explicitly requested open interval excludes both endpoints.
+    if (!gap && left.modes.cols()) {
+      auto projected = detail::matrix_gap_value(s,lower,lower,&left.modes);
+      const Matrix correction = left.mixing.adjoint()*left.mixing;
+      projected.slope += correction;
+      projected.slope_scale += correction.stableNorm();
+      append(lower,left.modes,projected);
+    }
+    if (i == end) return;
+    // The requested interval can be narrower than the spectral gap.
+    std::optional<double> lo, hi;
+    for (const auto &p : s.poles()) {
+      if (p.weight.isZero(0.)) continue;
+      if (p.energy <= lower && (!lo || *lo < p.energy)) lo = p.energy;
+      if (p.energy >= upper && (!hi || *hi > p.energy)) hi = p.energy;
+    }
+    const auto evaluate = [&](detail::GapPoint p) {
+      const auto near = !lo || (hi && p.distance(*lo) > -p.distance(*hi)) ? hi : lo;
+      return detail::gap_system(s,lower,p,near,roundoff);
+    };
     while (i < end) {
       // For a candidate common kernel [i,j], minimize the largest
       // absolute eigenvalue by balancing the two extreme eigenvalues.
@@ -226,16 +330,16 @@ inline std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s,
         const auto e = detail::gap_eigen(v.g);
         const double tol = roundoff*v.scale;
         if (e.eigenvalues()(i) < -tol || e.eigenvalues()(j) > tol) break;
+        const Matrix span = v.transform*e.eigenvectors().middleCols(i,j-i+1);
         if (j > i) {
           // A large spectator eigenvalue must not set the resolution of
           // a much smaller candidate multiplet. Recheck in its own span.
-          const Matrix span = e.eigenvectors().middleCols(i,j-i+1);
           const auto block = detail::matrix_gap_value(s,lower,candidate,&span);
           if (detail::gap_eigen(block.g,Eigen::EigenvaluesOnly).eigenvalues().cwiseAbs().maxCoeff()
               > roundoff*block.scale) break;
         }
         point = candidate;
-        u = e.eigenvectors().middleCols(i,j-i+1);
+        u = span;
       }
       if (!u.cols()) throw std::runtime_error("Unresolved matrix zero multiplicity");
       auto projected = detail::matrix_gap_value(s,lower,point,&u);
@@ -249,18 +353,11 @@ inline std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s,
         if (!(point.energy > lower && point.energy < upper))
           throw std::runtime_error("Matrix bath pole unresolved at double precision");
         // The zero mode itself can rotate rapidly near a different level.
-        u = detail::gap_eigen(evaluate(point).g).eigenvectors().col(i);
+        const auto v = evaluate(point);
+        u = v.transform*detail::gap_eigen(v.g).eigenvectors().col(i);
         projected = detail::matrix_gap_value(s,lower,point,&u);
       }
-      const auto slope = detail::gap_eigen(projected.slope);
-      if (slope.eigenvalues().minCoeff() <= roundoff*projected.slope_scale)
-        throw std::runtime_error("Unresolved derivative on the matrix null space");
-      const Matrix factor = mass_root*u*slope.operatorInverseSqrt();
-      Matrix weight = factor*factor.adjoint();
-      detail::check_matrix(weight);
-      if (!result.empty() && point.energy <= result.back().energy)
-        throw std::runtime_error("Unresolved matrix bath pole separation");
-      result.push_back({point.energy,std::move(weight)});
+      append(point.energy,u,projected);
       i += u.cols();
     }
   };

@@ -132,7 +132,7 @@ Choose a fixed interval that isolates the same pole throughout. If any sample fi
 
 ## Matrix zeros and degenerate bath levels
 
-With Eigen, `matrix_bath_poles(spectrum, gap=None, normalization_tolerance=1e-10)` returns a list of `MatrixPole` objects in increasing energy order. Pass a `MatrixSpectrum` for a canonical fermion in an orthonormal basis. The default scans all common gaps. To select one open interval free of spectral weight, pass `gap=(lower, upper)` in Python or `std::pair{lower, upper}` in C++. The endpoints may carry spectral weight.
+With Eigen, `matrix_bath_poles(spectrum, gap=None, normalization_tolerance=1e-10)` takes a canonical fermionic `MatrixSpectrum` in an orthonormal basis and returns `MatrixPole` objects in increasing energy order. It scans all common gaps and isolated lines. Specifying `gap=(a,b)` in Python or `std::pair{a,b}` in C++ restricts the search to one open gap. Its endpoints may carry weight and are excluded from the result.
 
 For a normalized $d\times d$ spectral measure $dA$, the matrix $G(x)$ is Hermitian in a gap and
 
@@ -140,9 +140,9 @@ $$
 D(x)=-G'(x)=\int\frac{dA(E)}{(x-E)^2}
 $$
 
-is positive definite. Each ordered eigenvalue of $G$ decreases strictly. The increase in the number of negative eigenvalues across a gap counts its zeros with multiplicity. There can be up to $d$ crossings, including several at the same energy. The determinant need not change sign. At a singular endpoint the diverging directions are counted with their one-sided sign; the finite part is tested on the orthogonal complement.
+is positive definite. Each ordered eigenvalue of $G$ decreases strictly. The increase in the number of negative eigenvalues counts all crossings with multiplicity, even when the determinant keeps its sign. At singular endpoints, count the diverging directions with their one-sided sign and test the finite part on the orthogonal complement.
 
-Suppose $G(x_0)$ has an $r$-dimensional kernel. Let the columns of the $d\times r$ matrix $U$ be any orthonormal basis of this kernel. The kernel block of $G(z)$ starts at $-(z-x_0)U^\dagger D(x_0)U$. The coupling to the remaining block enters its Schur complement only at second order. Thus the residue of $-G^{-1}$ is
+Let the columns of $U$ form an orthonormal basis of $\ker G(x_0)$ of dimension $r$. The kernel block starts at $-(z-x_0)U^\dagger D(x_0)U$. Coupling to the remaining block enters its Schur complement only at second order. Thus the residue of $-G^{-1}$ is
 
 $$
 R=U\left[U^\dagger D(x_0)U\right]^{-1}U^\dagger .
@@ -150,10 +150,36 @@ $$
 
 This positive semidefinite matrix has rank $r$. It is independent of the chosen null vectors and transforms as $R\mapsto V R V^\dagger$ under an orbital rotation $V$. For degenerate bath levels coupled by vectors $v_j$, it gives their sum $\sum_j v_jv_j^\dagger$. The individual vectors are not uniquely determined. As in the scalar case, assigning the whole residue to the bath requires a regular $\zeta$.
 
+### A local pole and a zero at the same energy
+
+An isolated line at $e$ can give a pole of $G$ in one orbital combination and a pole of $-G^{-1}$ in another. Let $W$ be the sum of all local weights at exactly $e$. With $t=z-e$, write
+
+$$
+G(e+t)=\frac{W}{t}+B-tD_{\mathrm{reg}}+O(t^2).
+$$
+
+Here $B$ and $D_{\mathrm{reg}}$ are $G(e)$ and $-G'(e)$ evaluated with that line omitted. Let $P$ project onto $\ker W$ and $W^+$ invert $W$ on its range and vanish on its kernel. The inverse of the divergent block starts at $tW^+$. Eliminating this block gives the Schur complement on $\ker W$:
+
+$$
+PBP-tP(D_{\mathrm{reg}}+BW^+B)P+O(t^2).
+$$
+
+Choose the columns of $U$ as an orthonormal basis for the vectors in $\ker W$ annihilated by $PBP$. If there are any, the residue of $-G^{-1}$ at $e$ is
+
+$$
+R=U\left[U^\dagger(D_{\mathrm{reg}}+BW^+B)U\right]^{-1}U^\dagger .
+$$
+
+The mixing term $BW^+B$ enters at **first** order. For example, take two impurity orbitals with hopping $0.3i$ and a single bath orbital coupled to the first by $0.4$, all at zero site energy. The scalar inverse of the first orbital alone includes both hoppings and gives $0.25$ for the residue of $-1/G_{00}$. The matrix calculation gives $R_{00}=0.16$, the bath coupling squared.
+
+The full scan returns this pole once. A line touching or embedded in a continuum is outside the scope of the expansion. In particular, a zero at a band threshold cannot be identified as an isolated pole by this argument.
+
 ### Numerical resolution
 
 The search requires Hermitian positive semidefinite densities and weights up to roundoff. It checks $\Vert M_0-I\Vert_2$ against `normalization_tolerance` and requires a nonsingular positive mass. It reports residues for the symmetrically normalized propagator $M_0^{-1/2}G M_0^{-1/2}$, leaving the input unchanged.
 
-Zeleno bisects ordered eigenvalues and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
+Near a discrete level the large eigenvalues of $W/t$ can obscure much smaller eigenvalues of $G$. Zeleno scales the divergent directions before adding the regular part. The transformation $G\mapsto T^\dagger G T$ with invertible $T$ preserves the number of negative eigenvalues. If $u$ is a zero mode of the transformed matrix, $Tu$ is a zero mode of $G$.
 
-Numerical rank uses a cutoff of $8d\epsilon$ times the Frobenius norm of the weight. The zero test uses $64d\epsilon$ times the sum of the Frobenius norms of the contributions to $G$. Modes below these scales can be lost or grouped. Numerical degeneracy alone does not establish a symmetry. An unresolved boundary sign or singular projected derivative raises an exception. A pole in one channel coincident with a zero in another lies outside the common-gap calculation.
+Zeleno bisects the crossings and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
+
+Numerical rank uses a cutoff of $8d\epsilon$ times the Frobenius norm of the weight. The zero test uses $64d\epsilon$ times a sum of contribution norms in the tested subspace. At an isolated line the test applies to the regular part on $\ker W$. A zero within roundoff of the line can be reported at the line energy. Modes below the resolution can be lost or grouped. Numerical degeneracy alone does not establish a symmetry. An unresolved boundary sign or singular projected derivative raises an exception.

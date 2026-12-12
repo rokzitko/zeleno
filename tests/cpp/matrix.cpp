@@ -35,6 +35,23 @@ TEST_CASE("A degenerate zero in a continuum gap has one full-rank residue") {
   CHECK_THROWS(matrix_bath_poles(MatrixSpectrum({}, {}, {{-1.,-unit},{1.,2*unit}})));
 }
 
+TEST_CASE("A local pole and a bath pole at the same energy") {
+  // Two orbitals with hopping 0.3i and one bath orbital coupled by 0.4.
+  // All three site energies are equal. Split the middle spectral line.
+  Matrix a(2,2), center = Matrix::Zero(2,2), residue = Matrix::Zero(2,2);
+  a << 0.5, Complex(0,0.3), Complex(0,-0.3), 0.18;
+  center(1,1) = 0.64;
+  residue(0,0) = 0.16;
+  const double e = 1e8;
+  const MatrixSpectrum s({}, {}, {{e+0.5,a},{e,0.25*center},{e-0.5,a.conjugate()},{e,0.75*center}});
+  const auto poles = matrix_bath_poles(s);
+  REQUIRE(poles.size() == 1);
+  CHECK(poles[0].energy == e);
+  CHECK((poles[0].weight-residue).norm() < 5e-16);
+  CHECK(matrix_bath_poles(s,std::pair{e-0.5,e}).empty());
+  CHECK(matrix_bath_poles(s,std::pair{e,e+0.5}).empty());
+}
+
 TEST_CASE("Negative damping direction is invisible on the diagonal") {
   Matrix f(2,2);
   f << Complex(0,-1),2.,-2.,Complex(0,-1);

@@ -40,6 +40,7 @@ print(z.format_report(z.diagnose_fermion(
 | How do I reconstruct a matrix self-energy or DMFT bath? | [Dyson equations and hybridization](docs/dyson.md) |
 | Does a gap in the DOS give a pole in the hybridization? | [Gapped bands](examples/gapped-bands/) and [pole uncertainties](examples/bath-pole/) |
 | Can two bath orbitals give a single matrix pole? | [Degenerate bath levels](examples/matrix-poles/) |
+| Can the bath and the impurity both have a pole at zero? | [Coincident pole and zero](examples/matrix-coincidence/) |
 | How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |
