@@ -47,11 +47,16 @@ if(ZELENO_BUILD_PYTHON)
   find_package(nanobind CONFIG REQUIRED)
   nanobind_add_module(_core bindings/module.cpp bindings/nrg.cpp)
   target_link_libraries(_core PRIVATE zeleno)
+  target_compile_definitions(_core PRIVATE ZELENO_VERSION="${PROJECT_VERSION}"
+    ZELENO_COMPILER="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
   if(ZELENO_WITH_EIGEN)
     target_sources(_core PRIVATE bindings/matrix.cpp)
     target_link_libraries(_core PRIVATE zeleno::matrix)
   endif()
   install(TARGETS _core LIBRARY DESTINATION zeleno)
+  nanobind_add_stub(zeleno_stubs MODULE _core OUTPUT _core.pyi
+    PYTHON_PATH $<TARGET_FILE_DIR:_core> DEPENDS _core)
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_core.pyi" DESTINATION zeleno)
 endif()
 
 if(ZELENO_BUILD_TESTS)

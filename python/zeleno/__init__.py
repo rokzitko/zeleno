@@ -19,6 +19,9 @@ from ._core import (
     adaptive_convolve, nrg_broaden, nrg_convolve, thermal_convolve, diagnose_thermal_mesh, z_average,
 )
 from . import _core
+__version__: str = getattr(_core, "__version__")
+build_info = {"version": __version__, "compiler": _core.__compiler__, "cxx_standard": 20,
+              "eigen": hasattr(_core, "damping")}
 from .io import NRGSpectrum, read_nrg_h5, read_tdnrg, read_bins, read_density, report_dict, format_report
 from .uncertainty import (
     Jackknife, jackknife, jackknife_mean, jackknife_bath_pole, propagate, propagate_dyson,
@@ -37,3 +40,6 @@ if hasattr(_core, "damping"):
         matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,
         MatrixDysonResult, Projection, TailFit,
     )
+
+from ._display import install_reprs as _install_reprs
+_install_reprs(_core)

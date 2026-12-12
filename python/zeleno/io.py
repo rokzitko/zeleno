@@ -1,12 +1,13 @@
 """Explicit input conventions for NRG Ljubljana and portable diagnostic records."""
 from dataclasses import dataclass
+from os import PathLike
 
 import numpy as np
 
 from ._core import AdaptivePole, AdaptiveRun, Pole, Quench, Spectrum, Transition
 
 
-def read_tdnrg(path):
+def read_tdnrg(path: str | PathLike) -> Quench:
     """Read the six-column text file tdnrg_spec_<name>.bin, preserving both quadratures."""
     data = np.loadtxt(path, ndmin=2)
     if data.shape[1] != 6 or not np.isfinite(data).all() or (data[:, 1] < 0).any():
@@ -19,7 +20,7 @@ def read_tdnrg(path):
     return Quench(terms)
 
 
-def read_bins(path, *, complex_weights=False):
+def read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum:
     """Read native double pairs or triples (energy, Re weight[, Im weight])."""
     from pathlib import Path
     columns = 3 if complex_weights else 2
@@ -41,7 +42,7 @@ class NRGSpectrum:
     adaptive: AdaptiveRun | None
 
 
-def read_nrg_h5(path):
+def read_nrg_h5(path: str | PathLike) -> NRGSpectrum:
     """Read an NRG Ljubljana version-1 HDF5 spectrum, including both quadratures."""
     import h5py
 
@@ -94,7 +95,7 @@ def read_nrg_h5(path):
         return NRGSpectrum(name, count, bool(imaginary), run, ordinary, joint)
 
 
-def read_density(path):
+def read_density(path: str | PathLike) -> Spectrum:
     """Read an energy and a real or complex density, never the imaginary part of G."""
     data = np.loadtxt(path, ndmin=2)
     if data.shape[1] not in (2, 3):
@@ -103,7 +104,7 @@ def read_density(path):
     return Spectrum(data[:, 0], y)
 
 
-def report_dict(report):
+def report_dict(report) -> dict:
     """Return a JSON-serializable record including unavailable tests."""
     return {"schema": 1, "findings": [
         dict(test=f.test, status=f.status.name, value=f.value, expected=f.expected,
@@ -111,7 +112,7 @@ def report_dict(report):
     ]}
 
 
-def format_report(report):
+def format_report(report) -> str:
     """Format the numerical findings as a Markdown table."""
     lines = ["| Test | Result | Value | Reference | Frequency | Note |",
              "|---|---|---:|---:|---:|---|"]

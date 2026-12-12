@@ -129,6 +129,8 @@ print(z.format_report(z.diagnose_fermion(
 
 The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. Python sequences are normally copied; `TransformPlan.evaluate_into` uses NumPy buffers directly. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
 
+Check `z.__version__` and `z.build_info` to identify the installed compiler, C++ standard and Eigen support. The installed `_core.pyi` is generated from that particular build. Use `help(z.Spectrum)` or `help(z.self_energy)` for argument names, defaults and physical conventions. Numerical vectors such as `s.density` and `DysonSeries.value` are independent NumPy arrays. Editing a returned array does not update the stored spectrum.
+
 ## Conventions at the interface
 
 The reference uses Python argument names. In C++ qualify functions and types with `zeleno::`, use scoped enumerators such as `Statistics::boson` and pass arguments positionally. For a `std::span<const Complex>` a `std::vector<zeleno::Complex>` suffices; a real vector is not implicitly a complex vector. A missing crossing or an exterior integral that is undefined in isolation is `std::nullopt` in C++ and `None` in Python. Check the optional before using its value.

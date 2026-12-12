@@ -13,11 +13,12 @@ def _center(rows):
 
 @dataclass(frozen=True)
 class Jackknife:
+    """Full estimate, paired delete-one replicas (bin axis first) and componentwise standard errors."""
     value: np.ndarray
     replicas: np.ndarray
     error: np.ndarray
 
-    def covariance(self):
+    def covariance(self) -> np.ndarray:
         """Real covariance; flattened real components followed by imaginary ones."""
         n = len(self.replicas)
         rows = self.replicas.reshape(n, -1)
@@ -64,7 +65,7 @@ def _means(bins):
     return mean
 
 
-def jackknife(estimator, *bins):
+def jackknife(estimator, *bins) -> Jackknife:
     """Apply estimator to paired bin means, deleting one whole bin at a time."""
     data = [np.asarray(b) for b in bins]
     if not data or any(b.ndim == 0 or len(b) < 2 or len(b) != len(data[0]) for b in data):
@@ -75,12 +76,12 @@ def jackknife(estimator, *bins):
         return _evaluate(estimator, [_means(b) for b in data], len(data[0]))
 
 
-def jackknife_mean(bins):
+def jackknife_mean(bins) -> Jackknife:
     """Keep the full and delete-one means for subsequent paired propagation."""
     return jackknife(lambda x: x, bins)
 
 
-def propagate(estimator, *inputs):
+def propagate(estimator, *inputs) -> Jackknife:
     """Apply a function to paired Jackknife results and fixed arguments."""
     counts = {len(x.replicas) for x in inputs if isinstance(x, Jackknife)}
     if len(counts) != 1 or min(counts) < 2:
@@ -93,7 +94,7 @@ def propagate(estimator, *inputs):
     return _evaluate(estimator, [sample(x) for x in inputs], counts.pop())
 
 
-def propagate_dyson(g0, other, *, inverse=False, matrix=False):
+def propagate_dyson(g0, other, *, inverse: bool = False, matrix: bool = False) -> Jackknife:
     """Compute G (inverse=False) or Sigma (inverse=True) on a common mesh."""
     if matrix and not hasattr(_core, "matrix_dyson"):
         raise ImportError("Matrix Dyson propagation requires Eigen")
@@ -119,7 +120,7 @@ def propagate_dyson(g0, other, *, inverse=False, matrix=False):
 
 
 def propagate_transform(energy, density, frequencies, *, interpolation=_core.Interpolation.linear,
-                        coefficients=None, constant=0.):
+                        coefficients=None, constant=0.) -> Jackknife:
     """Propagate a scalar continuum and optional exterior density through its Cauchy transform."""
     w = np.asarray(frequencies)
     if w.ndim != 1 or not w.size:
@@ -133,7 +134,7 @@ def propagate_transform(energy, density, frequencies, *, interpolation=_core.Int
     return propagate(evaluate, density, coefficients, constant)
 
 
-def propagate_low_energy(omega, sigma, half_width, fit=_core.SlopeFit.linear):
+def propagate_low_energy(omega, sigma, half_width: float, fit=_core.SlopeFit.linear) -> Jackknife:
     """Propagate a fixed-window fit, returning [Z, damping] and their joint statistics."""
     def evaluate(values):
         r = _core.low_energy(omega, values, half_width, fit)
@@ -143,13 +144,14 @@ def propagate_low_energy(omega, sigma, half_width, fit=_core.SlopeFit.linear):
 
 @dataclass(frozen=True)
 class ResolutionShift:
+    """Change from a reference, largest magnitude, its index and optional paired statistical error."""
     shift: np.ndarray
     maximum: float
     index: tuple
     error: np.ndarray | None
 
 
-def resolution_scan(reference, **variants):
+def resolution_scan(reference, **variants) -> dict[str, ResolutionShift]:
     """Compare named alternatives to one reference, retaining paired errors of the shifts."""
     def difference(a, b):
         a, b = np.asarray(a), np.asarray(b)
@@ -174,7 +176,7 @@ def resolution_scan(reference, **variants):
     return results
 
 
-def jackknife_bath_pole(make_spectrum, lower, upper, *bins, normalization_tolerance=1e-10):
+def jackknife_bath_pole(make_spectrum, lower, upper, *bins, normalization_tolerance=1e-10) -> Jackknife:
     """Track [energy, residue] in one fixed gap of each spectrum built from paired bin means."""
     def estimate(*means):
         pole = _core.bath_pole(make_spectrum(*means), lower, upper, normalization_tolerance)
