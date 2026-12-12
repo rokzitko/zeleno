@@ -14,6 +14,8 @@ c++ -std=c++20 -I../../include example.cpp -o /tmp/zeleno-example
 | Integrate a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) | C++, Python |
 | Reconstruct the real part from the imaginary part | [Asymmetric band](kramers-kronig/) | C++, Python |
 | Compute an energy-weighted transform at large frequencies | [Cubic band](weighted-band/) | C++, Python |
+| Extract a hybridization without subtracting large terms | [Asymmetric dimer](hybridization/) | C++, Python |
+| Diagnose a well-conditioned solve with an inaccurate bath | [Two-orbital dimer](matrix-bath/) | Python with Eigen |
 | Compare NRG crossover prescriptions after twist averaging | [NRG crossover](nrg-crossover/) | C++, Python |
 | Thermally broaden a narrow line and an elastic pole | [Adaptive NRG](nrg-adaptive/) | Python |
 | Transform imaginary-time data and include moments | [Hubbard atom](hubbard-atom/) | C++, Python |

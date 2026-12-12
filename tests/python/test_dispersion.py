@@ -84,3 +84,23 @@ def test_tail_bound_and_far_field():
     for v in (1.1j, 3-4j, -1.5):
         estimate = s.tail(v,8)
         assert abs(estimate.value-s(v)) < estimate.truncation_bound
+
+
+def test_shifted_weights_preserve_knots_and_poles():
+    # Independent quadrature in coordinates relative to the chosen origin.
+    m = 1e8
+    s = z.Spectrum([m-2,m,m+1], [0,1,0], [z.Pole(m+.5, .2j)], steffen)
+    with mp.workdps(55):
+        for n in (0, 1, 2, 5):
+            moment = mp.quad(lambda x: x**n*band(x), [-2, 0, 1])+.2j*.5**n
+            assert abs(s.moment_about(n,m)-complex(moment)) < 2e-15
+            if n <= 2:
+                for w in (.5+.25j, -8j):
+                    ref = mp.quad(lambda x: x**n*band(x)/(w-x), [-2, 0, 1])+.2j*.5**n/(w-.5)
+                    assert abs(s.weighted_about(m+w,n,m)-complex(ref)) < 5e-15
+    edge = z.Spectrum([m,m+1], [1.,1.], [z.Pole(m,2.)])
+    assert abs(edge.weighted_about(m,1,m)+1) < 1e-15
+    with pytest.raises(ValueError):
+        edge.weighted_about(m,0,m)
+    with pytest.raises(ValueError):
+        edge.moment_about(1, np.nan)

@@ -37,6 +37,7 @@ print(z.format_report(z.diagnose_fermion(
 | How much weight lies below the Fermi level? | [Bound states and continuum](examples/mixed-spectrum/) |
 | How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
 | How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
+| How do I reconstruct a matrix self-energy or DMFT bath? | [Dyson equations and hybridization](docs/dyson.md) |
 | How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |

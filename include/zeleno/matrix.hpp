@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "common.hpp"
+#include "diagnostics.hpp"
 #include <Eigen/Eigenvalues>
 #include <Eigen/LU>
 #include <Eigen/QR>
@@ -13,6 +13,11 @@ using Matrix = Eigen::MatrixXcd;
 namespace detail {
 inline void check_matrix(const Matrix &m) {
   require(m.rows() > 0 && m.rows() == m.cols() && m.allFinite(), "Expected a finite nonempty square matrix");
+}
+
+inline void check_like(const Matrix &a, const Matrix &b) {
+  check_matrix(b);
+  require(a.rows() == b.rows(), "Matrix dimensions differ");
 }
 } // namespace detail
 
@@ -47,21 +52,133 @@ struct MatrixDysonResult {
   double relative_residual;
 };
 
+struct MatrixEstimate {
+  Matrix value;
+  double reciprocal_condition;
+  double relative_residual;
+  double cancellation;
+};
+
+namespace detail {
+// A and B have already been checked for shape and finite entries.
+inline MatrixDysonResult solve(const Matrix &a, const Matrix &b) {
+  Eigen::FullPivLU<Matrix> lu(a);
+  if (!lu.isInvertible()) throw std::domain_error("Numerically singular matrix equation");
+  Matrix x = lu.solve(b);
+  check_matrix(x);
+  const double scale = a.stableNorm()*x.stableNorm()+b.stableNorm();
+  const double error = (a*x-b).stableNorm(), rcond = lu.rcond();
+  if (!std::isfinite(scale) || !std::isfinite(error) || !std::isfinite(rcond))
+    throw std::overflow_error("Matrix solve diagnostics overflow");
+  return {std::move(x),rcond,scale == 0 ? 0 : error/scale};
+}
+
+inline double matrix_cancellation(const Matrix &a, const Matrix &b, const Matrix &value, const Matrix *offset = nullptr) {
+  const double norm = value.stableNorm();
+  if (norm == 0) return std::numeric_limits<double>::infinity();
+  if (!std::isfinite(norm)) throw std::overflow_error("Matrix norm overflow");
+  return a.stableNorm()/norm + b.stableNorm()/norm + (offset ? offset->stableNorm()/norm : 0.);
+}
+
+// Both the symmetric equation-of-motion estimator and the lattice bath
+// are Schur complements. Solve G X = R; L and R are independent inputs.
+inline MatrixEstimate schur(const Matrix &g, const Matrix &left, const Matrix &right, const Matrix &composite,
+                            const Matrix *offset = nullptr) {
+  check_matrix(g);
+  check_like(g,left);
+  check_like(g,right);
+  check_like(g,composite);
+  if (offset) check_like(g,*offset);
+  const auto solution = solve(g,right);
+  const Matrix product = left*solution.value;
+  Matrix value(g.rows(),g.cols());
+  for (Eigen::Index i = 0; i < value.size(); ++i) {
+    Sum sum;
+    if (offset) sum += (*offset)(i);
+    sum += composite(i);
+    sum += -product(i);
+    value(i) = sum.value();
+  }
+  const double factor = matrix_cancellation(composite,product,value,offset);
+  return {std::move(value),solution.reciprocal_condition,solution.relative_residual,factor};
+}
+} // namespace detail
+
 // Solve (1-G0 Sigma) G = G0. This order matters for noncommuting matrices.
 inline MatrixDysonResult matrix_dyson(const Matrix &g0, const Matrix &sigma) {
   detail::check_matrix(g0);
-  detail::check_matrix(sigma);
-  detail::require(g0.rows() == sigma.rows(), "Dyson matrix dimensions differ");
+  detail::check_like(g0,sigma);
   const Matrix a = Matrix::Identity(g0.rows(),g0.cols()) - g0*sigma;
   detail::check_matrix(a);
-  Eigen::FullPivLU<Matrix> lu(a);
-  if (!lu.isInvertible()) throw std::domain_error("Numerically singular Dyson equation");
-  Matrix g = lu.solve(g0);
+  return detail::solve(a,g0);
+}
+
+// G0 Sigma G = G-G0. Transpose the second equation for a right solve.
+inline MatrixEstimate matrix_self_energy(const Matrix &g0, const Matrix &g) {
+  detail::check_matrix(g0);
+  detail::check_like(g0,g);
+  const Matrix difference = g-g0;
+  detail::check_matrix(difference);
+  const auto x = detail::solve(g0,difference);
+  const auto y = detail::solve(g.transpose(),x.value.transpose());
+  return {y.value.transpose(),std::min(x.reciprocal_condition,y.reciprocal_condition),
+          std::max(x.relative_residual,y.relative_residual),detail::matrix_cancellation(g,g0,difference)};
+}
+
+inline MatrixEstimate matrix_improved_self_energy(const Matrix &hartree, const Matrix &g, const Matrix &left,
+                                                  const Matrix &right, const Matrix &composite) {
+  return detail::schur(g,left,right,composite,&hartree);
+}
+
+inline MatrixEstimate matrix_hybridization(const Matrix &zeta, const Matrix &g) {
   detail::check_matrix(g);
-  const double scale = a.stableNorm()*g.stableNorm()+g0.stableNorm();
-  const double error = (a*g-g0).stableNorm();
-  if (!std::isfinite(scale) || !std::isfinite(error)) throw std::overflow_error("Dyson residual overflow");
-  return {std::move(g), lu.rcond(), scale == 0 ? 0 : error/scale};
+  detail::check_like(g,zeta);
+  const auto inverse = detail::solve(g,Matrix::Identity(g.rows(),g.cols()));
+  Matrix value = zeta-inverse.value;
+  detail::check_matrix(value);
+  const double factor = detail::matrix_cancellation(zeta,inverse.value,value);
+  return {std::move(value),inverse.reciprocal_condition,inverse.relative_residual,factor};
+}
+
+// Normalized lattice averages: G=<Gk>, L=<Tk Gk>, R=<Gk Tk>, Q=<Tk Gk Tk>.
+// The combination is invariant under a constant shift of the hopping.
+inline MatrixEstimate matrix_lattice_hybridization(const Matrix &g, const Matrix &left, const Matrix &right,
+                                                   const Matrix &second) {
+  return detail::schur(g,left,right,second);
+}
+
+namespace detail {
+template<class Result>
+Report solve_report(std::span<const double> omega, std::span<const Result> results,
+                    double min_rcond, double max_residual) {
+  require(!omega.empty() && omega.size() == results.size() && min_rcond >= 0 && min_rcond <= 1 &&
+          max_residual >= 0 && std::isfinite(max_residual), "Invalid conditioning scan or thresholds");
+  size_t ill = 0, worst = 0;
+  for (size_t j = 0; j < results.size(); ++j) {
+    const auto &r = results[j];
+    require(std::isfinite(omega[j]) && r.reciprocal_condition >= 0 && std::isfinite(r.reciprocal_condition) &&
+            r.relative_residual >= 0 && std::isfinite(r.relative_residual), "Invalid matrix diagnostic sample");
+    if (r.reciprocal_condition < results[ill].reciprocal_condition) ill = j;
+    if (r.relative_residual > results[worst].relative_residual) worst = j;
+  }
+  const double condition = results[ill].reciprocal_condition, residual = results[worst].relative_residual;
+  return {{"Reciprocal condition",condition < min_rcond ? Status::inconclusive : Status::pass,
+           condition,min_rcond,omega[ill],"Smallest estimated reciprocal condition number"},
+          {"Solve residual",residual > max_residual ? Status::fail : Status::pass,
+           residual,max_residual,omega[worst],"Largest scaled residual"}};
+}
+} // namespace detail
+
+inline Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixDysonResult> results,
+                                    double min_rcond, double max_residual) {
+  return detail::solve_report(omega,results,min_rcond,max_residual);
+}
+
+inline Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixEstimate> results,
+                                    double min_rcond, double max_residual, double max_cancellation) {
+  auto report = detail::solve_report(omega,results,min_rcond,max_residual);
+  report.push_back(detail::worst_cancellation(omega,results,max_cancellation));
+  return report;
 }
 
 // Particle components first, then holes; U = diag(1, exp(i phase)).

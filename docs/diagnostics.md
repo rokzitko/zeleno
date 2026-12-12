@@ -12,22 +12,19 @@ Each `Finding` has `test`, `status`, `value`, `expected`, `frequency` and `note`
 
 ## Dyson equation and self-energy
 
-For scalar inputs, `dyson(g0, sigma)` and `self_energy(g0, g)` return `value` and `cancellation`. The equations are
+For a scalar subtraction $a-b$, `cancellation` is $(|a|+|b|)/|a-b|$. A large number means that relative errors in the two terms can be greatly magnified. It is infinite for a zero result. `diagnose_cancellation(omega, results, max_cancellation)` reports the worst frequency for a list of `DysonResult` objects.
+
+Matrix routines use full-pivoting LU decomposition. For $AX=B$, `reciprocal_condition` estimates the inverse condition number of $A$ in the matrix 1-norm. The scaled `relative_residual` is
 
 $$
-G=\frac{1}{G_0^{-1}-\Sigma},\qquad
-\Sigma=G_0^{-1}-G^{-1}.
+\frac{\Vert AX-B\Vert_F}{\Vert A\Vert_F\Vert X\Vert_F+\Vert B\Vert_F}.
 $$
 
-For the subtraction $a-b$, the diagnostic is $(|a|+|b|)/|a-b|$. A large number means that relative errors in the two terms can be greatly magnified. It is infinite for an exact cancellation. A zero denominator in an inversion raises an exception. With compatible equations of motion, `improved_self_energy(hartree, g, left, right, irreducible)` returns $\Sigma_H+I-F_lG^{-1}F_r$. Supply correlators with their own operator order; the two mixed correlators need not be equal.
+`matrix_dyson` returns `MatrixDysonResult` with these diagnostics and `value`. The matrix self-energy and bath routines return `MatrixEstimate`, which also reports `cancellation`: the sum of the Frobenius norms of the terms divided by the norm of their sum. For `matrix_self_energy` this concerns $G-G_0$; the condition and residual are the smaller reciprocal condition and larger residual of its two solves. For the other estimators the factor concerns the final combination. A matrix norm can hide a poorly resolved individual entry.
 
-With Eigen enabled, `matrix_dyson(g0, sigma)` solves $(1-G_0\Sigma)G=G_0$ by full-pivoting LU decomposition. In addition to `value` it returns the estimated reciprocal condition number of $B=1-G_0\Sigma$ and the relative residual
+Use `diagnose_conditioning(omega, results, min_rcond, max_residual)` for matrix Dyson solves. For `MatrixEstimate` supply `max_cancellation` as the fifth argument. The report locates the worst frequency for each diagnostic independently. Use a real coordinate for each result, for example $\omega_n$ for data evaluated at $i\omega_n$. Limits are explicit: an excessive residual fails the test, while a low reciprocal condition or large cancellation makes the estimate inconclusive. An infinite cancellation factor is recorded with an absent value and an explanation.
 
-$$
-\frac{\Vert BG-G_0\Vert_F}{\Vert B\Vert_F\Vert G\Vert_F+\Vert G_0\Vert_F}.
-$$
-
-A small residual need not imply a small error if `reciprocal_condition` is small. A numerically singular matrix raises an exception. For a scalar multiple of the identity the condition number alone cannot detect cancellation when forming $B$.
+A small residual alone does not establish accuracy. For example, subtracting two nearly equal scalar multiples of the identity can lose a bath signal even when the solve has condition number one.
 
 ## Matrix causality and Nambu convention
 

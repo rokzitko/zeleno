@@ -50,8 +50,10 @@ NB_MODULE(_core, m) {
     .def("__call__",&Spectrum::operator(),"z"_a)
     .def("continuum",&Spectrum::continuum,"energy"_a)
     .def("weighted",&Spectrum::weighted,"z"_a,"order"_a)
+    .def("weighted_about",&Spectrum::weighted_about,"z"_a,"order"_a,"origin"_a)
     .def("tail",&Spectrum::tail,"z"_a,"terms"_a)
     .def("moment",&Spectrum::moment,"n"_a)
+    .def("moment_about",&Spectrum::moment_about,"n"_a,"origin"_a)
     .def("occupation",&Spectrum::occupation,"temperature"_a,"atol"_a=1e-11)
     .def("imaginary_time",&Spectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
   m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, double width, Kernel k) {
@@ -81,6 +83,8 @@ NB_MODULE(_core, m) {
   m.def("dyson",&dyson,"g0"_a,"sigma"_a);
   m.def("self_energy",&self_energy,"g0"_a,"g"_a);
   m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"irreducible"_a);
+  m.def("hybridization",&hybridization,"zeta"_a,"g"_a);
+  m.def("lattice_hybridization",&lattice_hybridization,"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10);
   nb::enum_<Status>(m,"Status")
     .value("passed",Status::pass).value("failed",Status::fail)
     .value("inconclusive",Status::inconclusive).value("not_applicable",Status::not_applicable);
@@ -91,6 +95,9 @@ NB_MODULE(_core, m) {
   m.def("diagnose_fermion",&diagnose_fermion,"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
         "temperature"_a=nb::none(),"measured_occupation"_a=nb::none());
   m.def("diagnose_quench",&diagnose_quench,"quench"_a,"t2"_a,"atol"_a=1e-8);
+  m.def("diagnose_cancellation",[](const Grid &w, const std::vector<DysonResult> &r, double limit) {
+    return diagnose_cancellation(w,r,limit);
+  },"omega"_a,"results"_a,"max_cancellation"_a);
   nb::class_<LowEnergy>(m,"LowEnergy")
     .def_ro("half_width",&LowEnergy::half_width).def_ro("points",&LowEnergy::points)
     .def_ro("z",&LowEnergy::z).def_ro("damping",&LowEnergy::damping)

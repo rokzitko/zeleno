@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "dyson.hpp"
 #include "two_time.hpp"
 #include <optional>
 #include <sstream>
@@ -27,7 +28,28 @@ inline Finding comparison(std::string name, Complex observed, double expected, d
   return {std::move(name), std::abs(observed-expected) <= atol ? Status::pass : Status::fail,
           observed.real(), expected, {}, note.str()};
 }
+
+template<class Result>
+Finding worst_cancellation(std::span<const double> omega, std::span<const Result> results, double limit) {
+  require(!omega.empty() && omega.size() == results.size() && limit >= 1 && std::isfinite(limit),
+          "Invalid cancellation scan or threshold");
+  size_t worst = 0;
+  for (size_t j = 0; j < results.size(); ++j) {
+    require(std::isfinite(omega[j]) && results[j].cancellation >= 0, "Invalid cancellation sample");
+    if (results[j].cancellation > results[worst].cancellation) worst = j;
+  }
+  const double factor = results[worst].cancellation;
+  if (!std::isfinite(factor))
+    return {"Cancellation",Status::inconclusive,{},limit,omega[worst],"Zero result or unrepresentable factor"};
+  return {"Cancellation",factor > limit ? Status::inconclusive : Status::pass,factor,limit,omega[worst],
+          "Largest cancellation factor"};
+}
 } // namespace detail
+
+inline Report diagnose_cancellation(std::span<const double> omega, std::span<const DysonResult> results,
+                                    double max_cancellation) {
+  return {detail::worst_cancellation(omega,results,max_cancellation)};
+}
 
 // For one diagonal, canonical fermion, with energies relative to mu.
 inline Report diagnose_fermion(const Spectrum &s, double atol = 1e-8,

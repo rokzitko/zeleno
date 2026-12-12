@@ -11,10 +11,10 @@ namespace detail {
 // Integrate a power of energy times the interpolant in the Bernstein basis.
 // The binomial coefficients cancel against the beta integrals of the basis.
 inline Complex continuum_moment(std::span<const double> x, std::span<const Complex> y,
-                                std::span<const Complex> d, unsigned n, double unit = 1) {
+                                std::span<const Complex> d, unsigned n, double unit = 1, double origin = 0) {
   Sum result;
   for (size_t j = 1; j < x.size(); ++j) {
-    const double h = x[j]-x[j-1], a = x[j-1]/unit, b = x[j]/unit;
+    const double h = x[j]-x[j-1], a = (x[j-1]-origin)/unit, b = (x[j]-origin)/unit;
     const Shape s = shape(d,j,h,y[j]-y[j-1]);
     const double scale = h/double((n+1)*(n+2));
     for (unsigned k = 0; k <= n; ++k) {
@@ -27,9 +27,9 @@ inline Complex continuum_moment(std::span<const double> x, std::span<const Compl
   return result.value();
 }
 
-// Coefficients in q=(E-midpoint)/(h/2). Multiply the polynomial by E
+// Coefficients in q=(E-midpoint)/(h/2). Multiply the polynomial by E-origin
 // before integration, rather than forming z*G(z)-M0 at large |z|.
-inline Complex panel(double a, double b, Complex left, Complex right, Shape s, Complex z, unsigned order) {
+inline Complex panel(double a, double b, Complex left, Complex right, Shape s, Complex z, unsigned order, double origin) {
   const double h = b-a;
   const Complex u = z-a, v = z-b;
   const Complex center = u - h/2;
@@ -37,7 +37,7 @@ inline Complex panel(double a, double b, Complex left, Complex right, Shape s, C
   const Complex even = (s.l+s.r)/8., odd = (s.r-s.l)/8.;
   std::array<Complex,6> c{left/2.+right/2.+even, slope/2.+odd, -even, -odd};
   unsigned degree = (s.l == 0. && s.r == 0.) ? 1 : 3;
-  const double mid = std::midpoint(a,b);
+  const double mid = std::midpoint(a-origin,b-origin);
   for (unsigned n = 0; n < order; ++n) {
     for (unsigned j = ++degree; j > 0; --j) c[j] = mid*c[j]+(h/2)*c[j-1];
     c[0] *= mid;
@@ -63,7 +63,7 @@ inline Complex panel(double a, double b, Complex left, Complex right, Shape s, C
   // shared knots. Omit the two cancelling logs there, including at z=0.
   Complex fz = std::abs(u) < std::abs(v) ? left + slope*(u/h) : right + slope*(v/h);
   fz += (u/h)*(-v/h)*((-v/h)*s.l+(u/h)*s.r);
-  for (unsigned n = 0; n < order; ++n) fz *= z;
+  for (unsigned n = 0; n < order; ++n) fz *= z-origin;
   const Complex log_u = u == 0.0 ? Complex{} : std::log(u);
   const Complex log_v = v == 0.0 ? Complex{} : std::log(v);
   const Complex w = 2.*(center/h);
@@ -76,20 +76,20 @@ inline Complex panel(double a, double b, Complex left, Complex right, Shape s, C
 }
 
 inline Complex transform(std::span<const double> x, std::span<const Complex> y,
-                         std::span<const Complex> d, Complex z, unsigned order = 0) {
+                         std::span<const Complex> d, Complex z, unsigned order = 0, double origin = 0) {
   require(finite(z), "Nonfinite frequency");
   require(order <= 2, "Energy weighting supports powers 0, 1 and 2");
   if (z.imag() == 0) z.imag(0.0); // upper rim, including negative zero
-  if ((order == 0 || z != 0.) && ((z == x.front() && y.front() != 0.0) || (z == x.back() && y.back() != 0.0)))
+  if ((order == 0 || z != origin) && ((z == x.front() && y.front() != 0.0) || (z == x.back() && y.back() != 0.0)))
     throw std::domain_error("Logarithmic divergence at a nonzero band edge");
   // When the band is centered, opposite panels of H1 also cancel.
   // Extract M1 analytically and evaluate the even-weighted remainder.
-  if (order == 1 && std::abs(z)/2 > std::max(std::abs(x.front()),std::abs(x.back())))
-    return checked((continuum_moment(x,y,d,1)+transform(x,y,d,z,2))/z);
+  if (order == 1 && std::abs(z-origin)/2 > std::max(std::abs(x.front()-origin),std::abs(x.back()-origin)))
+    return checked((continuum_moment(x,y,d,1,1.,origin)+transform(x,y,d,z,2,origin))/(z-origin));
   Sum result;
   for (size_t j = 1; j < x.size(); ++j) {
     const Shape s = shape(d,j,x[j]-x[j-1],y[j]-y[j-1]);
-    result += panel(x[j-1],x[j],y[j-1],y[j],s,z,order);
+    result += panel(x[j-1],x[j],y[j-1],y[j],s,z,order,origin);
   }
   return result.value();
 }

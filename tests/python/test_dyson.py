@@ -1,0 +1,146 @@
+"""Bath and equation-of-motion estimators against independent reference systems."""
+import json
+
+import mpmath as mp
+import numpy as np
+import pytest
+import zeleno as z
+
+
+matrix = pytest.mark.skipif(not hasattr(z, "matrix_dyson"), reason="requires Eigen")
+
+
+def test_two_level_bath_and_cancellation():
+    # Equal masses at m +/- t are the bonding and antibonding states
+    # of a dimer. Eliminating the second site gives Delta=t^2/(z-m).
+    for m in (0., .5, -2.):
+        dos = z.Spectrum(poles=[z.Pole(m-1, .5), z.Pole(m+1, .5)])
+        for w in (.1j, .7-.3j, 1+1e-12j, 1e12j):
+            estimate = z.lattice_hybridization(dos, w+m)
+            assert abs(estimate.value*w-1.) < 3e-15
+            assert estimate.cancellation < 12
+    direct = [z.hybridization(1j, -.5j), z.hybridization(2j, -.5j)]
+    report = z.diagnose_cancellation([1., 2.], direct, max_cancellation=10)
+    assert report[0].status == z.Status.inconclusive
+    assert report[0].frequency == 2.
+    json.dumps(z.report_dict(report), allow_nan=False)
+    with pytest.raises(ValueError):
+        z.diagnose_cancellation([1., 2.], direct, np.nan)
+
+
+def test_asymmetric_continuum_and_normalization():
+    # Uniform band with mean 1/2, plus a level at -2. Compare to the
+    # logarithmic resolvent with enough digits for direct subtraction.
+    dos = z.Spectrum([-1., 2.], [.25, .25], [z.Pole(-2., .25)])
+    with mp.workdps(75):
+        for w in (1e-10j, .2+.1j, -4-.3j, -1e15j):
+            arg = mp.mpc(w)
+            g = (mp.log(arg+1)-mp.log(arg-2)+1/(arg+2))/4
+            reference = complex(arg+mp.mpf(".125")-1/g)
+            actual = z.lattice_hybridization(dos, w)
+            assert abs(actual.value/reference-1.) < 5e-14
+    # A finite accepted DOS normalization error must not generate a
+    # spurious contribution proportional to frequency.
+    scaled = z.Spectrum([-1., 1.], [.500001, .500001])
+    with pytest.raises(ValueError, match="unit weight"):
+        z.lattice_hybridization(scaled, 1j)
+    out = z.lattice_hybridization(scaled, 1e12j, normalization_tolerance=1e-5)
+    assert abs(out.value*1e12j-1/3) < 3e-16
+    with pytest.raises(ValueError):
+        z.lattice_hybridization(z.Spectrum([-1., 1.], [.5+.1j, .5-.1j]), 1j)
+    with pytest.raises(ValueError):
+        z.hybridization(1j, 0.)
+
+
+def test_large_common_energy_offset():
+    # At this offset E^2 and the square of the mean cannot distinguish
+    # a bandwidth-scale variance in double precision.
+    m = 1e8
+    flat = z.Spectrum([m-1, m+1], [.5, .5])
+    pair = z.Spectrum(poles=[z.Pole(m-1, .5), z.Pole(m+1, .5)])
+    for band, variance in ((flat, 1/3), (pair, 1.)):
+        delta = z.lattice_hybridization(band, m+1e12j)
+        assert abs(delta.value*1e12j-variance) < 1e-15
+        assert delta.cancellation < 2.
+
+
+@matrix
+def test_interacting_impurity_lehmann_estimator():
+    # Two interacting spinless orbitals coupled to a third, free level.
+    # A complex hopping loop prevents identifying left and right by symmetry.
+    h = np.array([[-.7, .1+.2j, .45], [.1-.2j, .3, -.25j], [.45, .25j, .15]])
+    c = np.array([[0., 1.], [0., 0.]])
+    parity = np.diag([1., -1.])
+    eye = np.eye(2)
+    d = [np.kron(np.kron(c,eye),eye), np.kron(np.kron(parity,c),eye), np.kron(np.kron(parity,parity),c)]
+    h0 = sum(h[i,j]*d[i].T@d[j] for i in range(3) for j in range(3))
+    interaction = 1.6*(d[0].T@d[0])@(d[1].T@d[1])
+    energies, u = np.linalg.eigh(h0+interaction)
+    p = np.exp(-3.2*(energies-energies.min()))
+    p /= sum(p)
+    electrons = d[:2]
+    q = [a@interaction-interaction@a for a in electrons]
+    ops = np.array([u.conj().T@a@u for a in electrons+q])
+    def correlator(kernel):
+        return np.einsum("imn,jmn,mn->ij", ops, ops.conj(), kernel)
+    weight = p[:,None]+p[None,:]
+    hartree = correlator(weight)[2:,:2]
+    for w in (-1.3+.1j, 1j, 2.2-.3j):
+        block = correlator(weight/(w+energies[:,None]-energies[None,:]))
+        g, left, right, composite = block[:2,:2], block[2:,:2], block[:2,2:], block[2:,2:]
+        g0 = np.linalg.inv(w*np.eye(3)-h)[:2,:2]
+        reference = np.linalg.inv(g0)-np.linalg.inv(g)
+        estimate = z.matrix_improved_self_energy(hartree, g, left, right, composite)
+        assert np.linalg.norm(left-right) > .001
+        assert np.linalg.norm(right-left.conj().T) > .001
+        np.testing.assert_allclose(estimate.value, reference, rtol=0, atol=3e-14)
+        np.testing.assert_allclose(z.matrix_self_energy(g0, g).value, reference, rtol=0, atol=3e-15)
+        zeta = w*np.eye(2)-h[:2,:2]-estimate.value
+        bath = z.matrix_hybridization(zeta, g)
+        np.testing.assert_allclose(bath.value, np.outer(h[:2,2], h[2,:2])/(w-h[2,2]), rtol=0, atol=3e-14)
+
+
+@matrix
+def test_noncommuting_lattice_bath():
+    # Fourier sectors of a two-site ring. Eliminate one whole site
+    # independently, without using any of the averaged lattice quantities.
+    onsite = np.array([[0, .5j], [-.5j, .75]])
+    t = np.array([[.25, .25+.5j], [.25-.5j, -.25]])
+    direct, stable = [], []
+    frequencies = [1., 1e8, 1e12]
+    for w in frequencies:
+        zeta = 1j*w*np.eye(2)-onsite
+        plus, minus = np.linalg.inv(zeta-t), np.linalg.inv(zeta+t)
+        g, odd = (plus+minus)/2, (plus-minus)/2
+        reference = t@np.linalg.solve(zeta,t)
+        direct.append(z.matrix_hybridization(zeta,g))
+        stable.append(z.matrix_lattice_hybridization(g,t@odd,odd@t,t@g@t))
+        assert np.linalg.norm(stable[-1].value-reference) < 2e-15*np.linalg.norm(reference)
+        if w == 1.:
+            # A common noncommuting onsite shift cancels out of the bath.
+            a, b = onsite+t, onsite-t
+            shifted = z.matrix_lattice_hybridization(
+                g, (a@plus+b@minus)/2, (plus@a+minus@b)/2, (a@plus@a+b@minus@b)/2)
+            np.testing.assert_allclose(shifted.value, reference, rtol=0, atol=5e-16)
+    for estimates in (direct, stable):
+        report = z.diagnose_conditioning(frequencies, estimates, 1e-8, 1e-14, 1e6)
+        assert report[0].status == report[1].status == z.Status.passed
+        assert report[2].status == (z.Status.inconclusive if estimates is direct else z.Status.passed)
+    assert direct[-1].cancellation > 1e15
+    assert stable[-1].cancellation < 2.
+
+
+@matrix
+def test_mesh_conditioning_and_rank_loss():
+    unit = np.eye(2)
+    inputs = [unit*.5, np.diag([1.-1e-11, .5])]
+    values = [z.matrix_dyson(unit, sigma) for sigma in inputs]
+    report = z.diagnose_conditioning([0., .25], values, min_rcond=1e-7, max_residual=1e-13)
+    assert report[0].status == z.Status.inconclusive and report[0].frequency == .25
+    assert report[1].status == z.Status.passed
+    with pytest.raises(ValueError):
+        z.diagnose_conditioning([], [], 1e-7, 1e-13)
+    with pytest.raises(ValueError):
+        z.matrix_self_energy(unit, np.ones((2,2)))
+    with pytest.raises(ValueError):
+        z.matrix_improved_self_energy(unit, unit, np.ones((2,3)), unit, unit)

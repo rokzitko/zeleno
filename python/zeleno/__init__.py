@@ -3,6 +3,7 @@ from ._core import (
     DysonResult, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Transition, TwoTime, broaden, chain, diagnose_fermion, diagnose_quench,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
+    diagnose_cancellation, hybridization, lattice_hybridization,
     kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
     AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
@@ -15,5 +16,7 @@ from .uncertainty import Jackknife, jackknife
 if hasattr(_core, "damping"):
     from ._core import (
         damping, matrix_dyson, project_damping, fit_tail, nambu_rotate,
+        diagnose_conditioning, matrix_self_energy, matrix_improved_self_energy,
+        matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,
         MatrixDysonResult, Projection, TailFit,
     )

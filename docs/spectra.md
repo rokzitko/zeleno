@@ -73,6 +73,8 @@ $$
 
 The second expression for $H_1$ applies for $z\ne 0$. It is numerically preferable at large frequencies, especially for a centered band with $M_1=0$. Zeleno uses this form beyond twice the support radius and otherwise integrates the weighted polynomial directly. For a polynomial $P(E)=E^n A_c(E)$, the singular term is $P(z)$ times the difference of logarithms. The remaining integrand $[P(E)-P(z)]/(z-E)$ is a polynomial of degree at most four. The power is applied after interpolation: interpolating samples of $E^n A(E)$ instead would describe a different measure.
 
+`s.moment_about(n, origin)` and `s.weighted_about(z, order, origin)` replace $E^n$ by $(E-c)^n$ for real `origin` $c$, with the same order limits. Only the numerator changes. The denominator remains $z-E$ and the mesh retains its original spacings. This avoids subtracting large raw moments to find the variance of a narrow band far from zero.
+
 ## High-frequency series and its error
 
 For a known compact spectrum, `s.tail(z, terms)` returns `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all knots and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives

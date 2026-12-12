@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "common.hpp"
+#include "spectrum.hpp"
 
 namespace zeleno {
 
@@ -33,7 +33,45 @@ inline DysonResult self_energy(Complex g0, Complex g) {
 }
 
 inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Complex right, Complex irreducible) {
-  return detail::checked(hartree + irreducible - left*detail::inverse(g)*right);
+  detail::Sum sum;
+  sum += hartree;
+  sum += irreducible;
+  sum += -left*detail::inverse(g)*right;
+  return sum.value();
+}
+
+// zeta already excludes the local level and the self-energy.
+inline DysonResult hybridization(Complex zeta, Complex g) {
+  detail::require(detail::finite(zeta), "Nonfinite inverse local propagator");
+  const auto inverse = detail::inverse(g);
+  return {detail::checked(zeta-inverse),detail::cancellation(zeta,inverse,zeta-inverse)};
+}
+
+// z is the argument of the DOS Hilbert transform. Subtract the mean
+// dispersion only once. The two forms are identical for the represented
+// measure, including when its weight differs from one by quadrature error.
+inline DysonResult lattice_hybridization(const Spectrum &dos, Complex z, double normalization_tolerance = 1e-10) {
+  detail::require(normalization_tolerance >= 0 && std::isfinite(normalization_tolerance),
+                  "Invalid DOS normalization tolerance");
+  const auto positive = [](Complex w) { return w.imag() == 0 && w.real() >= 0; };
+  for (const auto &w : dos.density()) detail::require(positive(w), "Expected a nonnegative real DOS");
+  for (const auto &p : dos.poles()) detail::require(positive(p.weight), "Expected nonnegative real DOS weights");
+  const double mass = dos.moment(0).real();
+  detail::require(mass > 0 && std::abs(mass-1) <= normalization_tolerance, "DOS must have unit weight");
+  const auto g = dos(z);
+  if (g == 0.) throw std::domain_error("Hybridization undefined at a zero of the local Green function");
+  // Center the weights *before* integration. Retain the residual first
+  // moment because even the best representable origin may not equal M1/M0.
+  const double origin = dos.moment(1).real()/mass;
+  const auto f = dos.weighted_about(z,1,origin), q = dos.weighted_about(z,2,origin);
+  const auto ratio = detail::checked(f/g), mean = detail::checked(dos.moment_about(1,origin)/mass);
+  const auto product = detail::checked(f*ratio);
+  // Near a sharp line the Schur complement may lose digits. Conversely
+  // at high frequency a nonzero band center can swamp the ratio's tail.
+  const double c1 = detail::cancellation(ratio,mean,ratio-mean);
+  const double c2 = detail::cancellation(q,product,q-product);
+  if (c1 < c2) return {detail::checked(ratio-mean),c1};
+  return {detail::checked((q-product)/mass),c2};
 }
 
 } // namespace zeleno

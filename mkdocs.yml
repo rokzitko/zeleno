@@ -5,6 +5,7 @@ nav:
   - Spectra and dispersion relations: spectra.md
   - Broadening NRG spectra: nrg.md
   - Time and frequency: time.md
+  - Dyson equations and hybridization: dyson.md
   - Diagnostics: diagnostics.md
   - Data exchange: exchange.md
 markdown_extensions:

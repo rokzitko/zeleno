@@ -113,3 +113,25 @@ TEST_CASE("Diagnostics distinguish normalization, positivity, and loss of precis
   CHECK_THROWS(dyson(1.,1.));
   CHECK_THROWS(broaden(std::vector{Pole{0.,1.}},std::vector{1.},0.1,Kernel::log_gaussian));
 }
+
+TEST_CASE("The static term survives cancellation of equal composite correlators") {
+  CHECK(improved_self_energy(1.,1.,1e10,1e10,1e20) == 1.);
+  CHECK(improved_self_energy(1e20,1.,1e10,1e10,1.) == 1.);
+  CHECK_THROWS(improved_self_energy(0.,0.,1.,1.,1.));
+}
+
+TEST_CASE("A pair of equal poles at plus and minus t gives Delta=t^2/z") {
+  Spectrum band({}, {}, {{-0.5,0.5},{0.5,0.5}});
+  const Complex z(0.,1e12);
+  const auto stable = lattice_hybridization(band,z);
+  CHECK(std::abs(z*stable.value-0.25) < 1e-15);
+  CHECK(stable.cancellation < 2.);
+  const auto direct = hybridization(z,band(z));
+  CHECK(direct.cancellation > 1e14);
+  const auto report = diagnose_cancellation(std::vector{1.,1e12},std::vector{stable,direct},1e8);
+  CHECK(report[0].status == Status::inconclusive);
+  CHECK(report[0].frequency == 1e12);
+  CHECK_THROWS_AS(lattice_hybridization(band,0.),std::domain_error);
+  CHECK_THROWS_AS(lattice_hybridization(Spectrum{},z),std::invalid_argument);
+  CHECK_THROWS_AS(lattice_hybridization(Spectrum({}, {}, {{0.,1.1},{1.,-0.1}}),z),std::invalid_argument);
+}

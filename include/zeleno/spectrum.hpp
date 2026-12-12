@@ -49,17 +49,17 @@ class Spectrum {
   Interpolation method_;
   std::vector<Complex> derivatives_;
 
-  double radius() const {
-    double r = x_.empty() ? 0 : std::max(std::abs(x_.front()),std::abs(x_.back()));
-    for (const auto &p : poles_) if (p.weight != 0.) r = std::max(r,std::abs(p.energy));
+  double radius(double origin = 0) const {
+    double r = x_.empty() ? 0 : std::max(std::abs(x_.front()-origin),std::abs(x_.back()-origin));
+    for (const auto &p : poles_) if (p.weight != 0.) r = std::max(r,std::abs(p.energy-origin));
     return r;
   }
 
-  Complex scaled_moment(unsigned n, double unit) const {
+  Complex scaled_moment(unsigned n, double unit, double origin = 0) const {
     detail::Sum sum;
     for (const auto &p : poles_)
-      if (p.weight != 0.) sum += p.weight*std::pow(p.energy/unit,int(n));
-    sum += detail::continuum_moment(x_,density_,derivatives_,n,unit);
+      if (p.weight != 0.) sum += p.weight*std::pow((p.energy-origin)/unit,int(n));
+    sum += detail::continuum_moment(x_,density_,derivatives_,n,unit,origin);
     return sum.value();
   }
 
@@ -110,28 +110,34 @@ public:
     return detail::interpolate(density_[j-1],density_[j],s,(e-x_[j-1])/h);
   }
 
-  Complex weighted(Complex z, unsigned order) const {
-    detail::require(detail::finite(z), "Nonfinite frequency");
+  // Change only the numerator. In particular retain the original knot
+  // spacings and z-E even when the origin is far from a cluster of knots.
+  Complex weighted_about(Complex z, unsigned order, double origin) const {
+    detail::require(detail::finite(z) && std::isfinite(origin), "Nonfinite frequency or energy origin");
     detail::require(order <= 2, "Energy weighting supports powers 0, 1 and 2");
-    if (order == 1 && !poles_.empty() && std::abs(z)/2 > radius())
-      return detail::checked((moment(1)+weighted(z,2))/z);
+    if (order == 1 && !poles_.empty() && std::abs(z-origin)/2 > radius(origin))
+      return detail::checked((moment_about(1,origin)+weighted_about(z,2,origin))/(z-origin));
     detail::Sum sum;
-    if (!x_.empty()) sum += detail::transform(x_,density_,derivatives_,z,order);
+    if (!x_.empty()) sum += detail::transform(x_,density_,derivatives_,z,order,origin);
     for (auto [e,w] : poles_) {
-      if (w == 0.0 || (e == 0.0 && order > 0)) continue;
+      if (w == 0.0 || (e == origin && order > 0)) continue;
       if (z == e) throw std::domain_error("Evaluation at a discrete pole");
-      for (unsigned k = 0; k < order; ++k) w *= e;
+      for (unsigned k = 0; k < order; ++k) w *= e-origin;
       sum += w/(z-e);
     }
     return sum.value();
   }
 
+  Complex weighted(Complex z, unsigned order) const { return weighted_about(z,order,0.); }
   Complex operator()(Complex z) const { return weighted(z,0); }
 
-  Complex moment(unsigned n) const {
+  Complex moment_about(unsigned n, double origin) const {
+    detail::require(std::isfinite(origin), "Nonfinite energy origin");
     detail::require(n <= 32, "Moment order must be at most 32");
-    return scaled_moment(n,1.);
+    return scaled_moment(n,1.,origin);
   }
+
+  Complex moment(unsigned n) const { return moment_about(n,0.); }
 
   // Finite geometric series for a known compact measure. Bound the total
   // variation componentwise since Steffen acts separately on Re and Im.

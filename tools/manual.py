@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path, default=root/"docs/zeleno.pdf")
 args = parser.parse_args()
 sections = []
-for chapter in ("index", "spectra", "nrg", "time", "diagnostics", "exchange"):
+for chapter in ("index", "spectra", "nrg", "time", "dyson", "diagnostics", "exchange"):
     sections.append((root/f"docs/{chapter}.md").read_text())
 
 for folder in sorted((root/"examples").glob("*/example.py")):

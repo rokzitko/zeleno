@@ -22,7 +22,47 @@ TEST_CASE("Noncommuting matrix Dyson and singularity") {
   const auto result = matrix_dyson(g0,sigma);
   CHECK((result.value-(g0.inverse()-sigma).inverse()).norm() < 1e-14);
   CHECK(result.relative_residual < 1e-14);
+  const auto reconstructed = matrix_self_energy(g0,result.value);
+  CHECK((reconstructed.value-sigma).norm() < 1e-14);
+  CHECK(reconstructed.relative_residual < 1e-14);
+  CHECK(std::isinf(matrix_self_energy(g0,g0).cancellation));
   CHECK_THROWS(matrix_dyson(Matrix::Identity(2,2),Matrix::Identity(2,2)));
+}
+
+TEST_CASE("The ordered matrix estimator solves G X = right") {
+  Matrix g(2,2), x(2,2), left(2,2);
+  g << 1., Complex(1.,-1.), 0., 2.;
+  x << Complex(0,1), 0.5, -1., 1.;
+  left << 1., 2., Complex(0,1), 0.;
+  const Matrix unit = Matrix::Identity(2,2);
+  const Matrix right = g*x, composite = left*x;
+  const auto result = matrix_improved_self_energy(unit,g,left,right,composite);
+  CHECK((result.value-unit).norm() < 1e-15);
+  CHECK(result.relative_residual < 1e-15);
+  CHECK_THROWS(matrix_improved_self_energy(unit,g,left,right,Matrix::Zero(3,3)));
+  CHECK_THROWS(matrix_improved_self_energy(unit,Matrix::Zero(2,2),left,right,composite));
+  CHECK_THROWS(matrix_lattice_hybridization(g,left,Matrix::Constant(2,2,NAN),composite));
+  CHECK_THROWS(matrix_self_energy(Matrix::Zero(2,2),g));
+  CHECK_THROWS(matrix_hybridization(g,Matrix::Zero(2,2)));
+  const auto large = matrix_improved_self_energy(unit,unit,1e10*unit,1e10*unit,1e20*unit);
+  CHECK(large.value == unit);
+  CHECK(large.cancellation > 1e20);
+}
+
+TEST_CASE("Condition and cancellation can be worst at different frequencies") {
+  const Matrix unit = Matrix::Identity(2,2);
+  Matrix g = unit;
+  g(1,1) = 1e-10;
+  const std::vector results{matrix_hybridization(unit,g),matrix_hybridization(unit,unit)};
+  const auto report = diagnose_conditioning(std::vector{-3.,2.},results,1e-8,1e-12,1e5);
+  REQUIRE(report.size() == 3);
+  CHECK(report[0].status == Status::inconclusive);
+  CHECK(report[0].frequency == -3.);
+  CHECK(report[1].status == Status::pass);
+  CHECK(report[2].status == Status::inconclusive);
+  CHECK(report[2].frequency == 2.);
+  CHECK_FALSE(report[2].value.has_value());
+  CHECK_THROWS(diagnose_conditioning(std::vector{0.},results,1e-8,1e-12,1e5));
 }
 
 TEST_CASE("Recover high-frequency moments with a static Hartree shift") {

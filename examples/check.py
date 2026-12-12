@@ -14,7 +14,9 @@ args = parser.parse_args()
 for script in sorted(Path(__file__).parent.glob("*/example.py")):
     directory = script.parent
     name = directory.name
-    if name in ("matrix", "triqs") and not getattr(args, name):
+    if name in ("matrix", "matrix-bath") and not args.matrix:
+        continue
+    if name == "triqs" and not args.triqs:
         continue
     commands = [[sys.executable, script.name]]
     if args.cpp_dir and (directory / "example.cpp").exists():
