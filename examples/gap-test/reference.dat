@@ -1,0 +1,4 @@
+# cutoff  hard left  hard right  soft left  soft right
+0.20     -0.55       0.55       -0.20       0.20
+0.05     -0.5125     0.5125     -0.05       0.05
+0         -0.5        0.5         0           0

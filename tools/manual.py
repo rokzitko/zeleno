@@ -3,32 +3,58 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
+from worked import calculations, examples, listings
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path, default=root/"docs/zeleno.pdf")
 args = parser.parse_args()
+
+
+def keep_listing(listing, label=""):
+    # Reserve the line heights of the footnotesize listing and its caption.
+    height = 32 + 10*(len(listing.splitlines())-2)
+    return f"\\Needspace{{{height}pt}}\n\n{label}{listing}"
+
+
 sections = []
 for chapter in ("index", "spectra", "nrg", "time", "contour", "dyson", "diagnostics", "exchange"):
-    sections.append((root/f"docs/{chapter}.md").read_text())
+    text = (root/f"docs/{chapter}.md").read_text()
+    sections.append(re.sub(r"^```.+?^```$", lambda m: keep_listing(m[0]), text, flags=re.M | re.S))
 
-for folder in sorted((root/"examples").glob("*/example.py")):
-    directory = folder.parent
-    text = (directory/"README.md").read_text()
-    text = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", text)
-    text += f"\nDirectory: `examples/{directory.name}`.\n"
-    for name, lang in [("input.dat","text"), ("example.py","python"), ("example.cpp","cpp"), ("reference.dat","text")]:
-        path = directory/name
-        if path.exists():
-            text += f"\n**{name}**\n\n```{lang}\n{path.read_text().rstrip()}\n```\n"
+for page, label in [("README", "worked"), ("operations", "operations")]:
+    text = (examples/f"{page}.md").read_text()
+    text = text.replace("\n", f" {{#{label}}}\n", 1)
+    # Page numbers make the index usable in a printed copy too.
+    sections.append(re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text))
+
+for _, name in calculations():
+    text = (examples/name/"README.md").read_text()
+    text = text.replace("\n", f" {{#ex-{name}}}\n", 1)
+    # Keep the contents focused on calculation titles rather than repeated subheads.
+    text = re.sub(r"^## (.+)$", r"### \1 {-}", text, flags=re.M)
+    # Keep data with the discussion, then give each program an unbroken listing.
+    blocks = dict(listings(name))
+    text += f"\n\\Needspace{{6\\baselineskip}}\n\nDirectory: `examples/{name}`.\n"
+    for file in ("input.dat", "reference.dat", "example.py", "example.cpp"):
+        if file not in blocks:
+            continue
+        text += "\n"+keep_listing(blocks[file], f"**{file}**\n\n")+"\n"
     sections.append(text)
 
-# Start the first chapter on its own page as the example list grows.
-document = "\\clearpage\n\n" + "\n\n\\clearpage\n\n".join(sections)
+# Keep the title and contents free of chapter headers.
+document = "\\clearpage\n\\pagestyle{manual}\n\n" + "\n\n\\clearpage\n\n".join(sections)
+document = re.sub(r"\]\(\.\./examples/([\w-]+)/\)", r"](#ex-\1)", document)
+document = document.replace("(../examples/README.md)", "(#worked)").replace("(operations.md)", "(#operations)")
+document = document.replace("(../examples/operations.md)", "(#operations)")
+# Ubuntu 24.04 ships Pandoc with the older name for LaTeX listings.
+help_text = subprocess.check_output(["pandoc", "--help"], text=True)
+highlight = "--syntax-highlighting=idiomatic" if "--syntax-highlighting" in help_text else "--listings"
 subprocess.run([
     "pandoc", "-f", "markdown+tex_math_dollars+raw_tex", "--pdf-engine=xelatex",
-    "--toc", "--toc-depth=2", "--number-sections", "--listings",
+    "--toc", "--toc-depth=2", "--number-sections", highlight,
     "-M", "title=Zeleno", "-M", "subtitle=User’s and Reference Manual · 0.1.0",
     "-V", "geometry:margin=23mm", "-V", "papersize:a4", "-V", "colorlinks=true",
+    "-V", "linkcolor:zeleno", "-V", "urlcolor:zeleno", "-V", "toccolor:black",
     "-H", str(root/"tools/manual.tex"), "-o", str(args.output.resolve())
 ], cwd=root/"docs", input=document, text=True, check=True)

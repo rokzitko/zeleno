@@ -18,5 +18,6 @@ int main() {
   const auto tail = s.tail({0.,5.}, 8);
   std::cout << std::setprecision(16) << s.moment(0).real() << ' ' << s.moment(2).real()
             << ' ' << z*z*s.weighted(z,1).real() << '\n'
-            << s({0.,1.}).imag() << ' ' << tail.value.imag() << ' ' << tail.truncation_bound << '\n';
+             << s({0.,1.}).imag() << ' ' << tail.value.imag() << ' ' << tail.truncation_bound << '\n';
+  std::cout << "# H1 about 0.5: " << s.weighted_about({0.,1.},1,.5) << '\n';
 }

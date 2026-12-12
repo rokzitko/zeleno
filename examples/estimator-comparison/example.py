@@ -9,3 +9,8 @@ for scan in (r.ratio, r.symmetric):
     print(scan.violations, scan.clipped, scan.minimum_damping,
           min(-np.imag(scan.corrected)))
 print("# maximum difference and frequency", r.max_difference, r.frequency)
+ratio = z.scan_self_energy(w, f/g)
+print("# worst ratio frequency", ratio.frequency)
+sym = z.improved_self_energy(1., g[2], f[2], f[2], 2*f[2])
+sp = z.spectral_self_energy(w, 1., g, f, 2*f, endpoint=z.KKEndpoint.subtracted)
+print("# damping at zero: symmetric, spectral", -sym.imag, -sp.raw[2].imag)

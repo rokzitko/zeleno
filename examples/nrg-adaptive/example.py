@@ -5,6 +5,7 @@ runs = []
 for twist, e, s, w, elastic in np.loadtxt("input.dat"):
     bins = [z.AdaptivePole(e, s, w)]
     runs.append(z.AdaptiveRun(twist, 2., .1, 1., "spectrum", False, bins, elastic))
+    runs[-1].validate()
 
 omega = [-.1, 0., .05, .1, .15]
 first = z.adaptive_broaden(runs, omega, alpha=1.)

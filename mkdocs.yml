@@ -1,5 +1,7 @@
 site_name: Zeleno
 repo_url: https://github.com/rokzitko/zeleno
+hooks:
+  - tools/worked.py
 nav:
   - Getting started: index.md
   - Spectra and dispersion relations: spectra.md

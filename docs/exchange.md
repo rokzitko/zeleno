@@ -1,5 +1,19 @@
 # Data exchange
 
+## Identify the stored quantity before choosing a reader
+
+The pair of numbers $(0,0.25)$ could mean a pole at zero with mass $0.25$, a density of $0.25$ per energy at zero, or a damping of $0.25$ in energy units. The corresponding terms in a dispersion integral differ. An immediate check is to ask what should happen when the spacing of the output grid is halved.
+
+| File quantity | Contribution to a spectral integral | What is conserved? |
+|---|---|---|
+| Pole or histogram mass $w_j$ | $w_j F(e_j)$ | Sum of weights under rebinning |
+| Smooth density $A_j$ | Integrate the interpolant times $F$ | Area under mesh refinement |
+| Signed imaginary part of a diagonal retarded $G$ | Convert to $A_j=-\mathrm{Im}\thinspace G_j/\pi$ | Same area after conversion |
+| Bath damping $\Gamma$ | Use $\Gamma/\pi$ for the spectrum of $\Delta$ | Integrated coupling squared |
+| Complex values of $G(i\omega_n)$ | Use the Matsubara sum with $1/\beta$ | Specified frequency and moment convention |
+
+For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. Treating the five knots of a step-$0.5$ grid as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
+
 ## NRG Ljubljana
 
 The following Python routines handle common output files. Check the operator ordering and spectral convention before comparing results. In NRG Ljubljana a request for a pair of operators conjugates the first operator.
@@ -12,6 +26,17 @@ The following Python routines handle common output files. Check the operator ord
 For HDF5 input, `ordinary` is a pole-only `Spectrum` from `/bins`. The optional `adaptive` view is an `AdaptiveRun` from `/sensitivity/bins` and `/sensitivity/elastic` for a single twist. Absent metadata or an absent adaptive view is represented by `None`. **Choose one view.** The ordinary bins may have been trimmed and already include the zero-frequency weight in the lowest positive bin. Adding the elastic weight again would count it twice.
 
 In a broadened density file the third column is the imaginary part of the spectral density, not the imaginary part of the retarded Green function. By contrast a Matsubara table often has columns $\omega_n,\mathrm{Re}\thinspace G,\mathrm{Im}\thinspace G$. For the latter, combine the last two columns into complex values; do not use `read_density`. Check whether the solver wrote only nonnegative indices before passing values to the inverse Fourier transform.
+
+### A sign check for a transient file
+
+The last four TDNRG columns encode two real functions, not four independent weights. Resolving the sines and cosines into exponentials gives coefficients
+
+$$
+W_+=\frac{a_c+b_s+i(a_s-b_c)}2,\qquad
+W_-=\frac{a_c-b_s-i(a_s+b_c)}2
+$$
+
+of $e^{-i|\Omega|t}$ and $e^{+i|\Omega|t}$ respectively. A row `-1 2 0.25 0 -0.25 0` selects only the second term. Its residue is $+0.25i$ at $t=\pi/4$. Swapping the sine sign leaves the weight at $t=0$ unchanged but reverses this imaginary part. Test at a nonzero time as in the [two-site quench](../examples/quench/). The [ordinary and adaptive file example](../examples/nrg-files/) separately tests the normalization of equilibrium files.
 
 ## TRIQS and HDF5
 
@@ -26,6 +51,7 @@ python -m pip install .
 `from_triqs(g)` copies a `Gf` into `Samples(mesh, data, name)` or a `BlockGf` into an ordered mapping of block names to samples. `points` returns the literal mesh coordinates. Scalar data have shape `(N,)` and matrix data `(N, rows, columns)`. Both real and complex double samples are accepted. `to_triqs(samples)` constructs a new owning object.
 
 ```python
+from tempfile import TemporaryDirectory
 import numpy as np
 from triqs.gfs import MeshReFreqPts
 from zeleno.triqs import Samples, write_archive, read_archive
@@ -33,11 +59,16 @@ from zeleno.triqs import Samples, write_archive, read_archive
 w = np.array([-1., -0.01, 0., 0.2, 2.])
 g = 1/(w+0.1j)
 s = Samples(MeshReFreqPts(w), g[:, None, None])
-write_archive("example.h5", "G", s)
-restored = read_archive("example.h5", "G")
+with TemporaryDirectory() as tmp:
+    path = f"{tmp}/example.h5"
+    write_archive(path, "G", s)
+    restored = read_archive(path, "G")
+np.testing.assert_array_equal(restored.points, w)
 np.testing.assert_array_equal(restored.data, s.data)
 ```
 
 `write_archive` creates a new file and refuses to replace an existing path. `read_archive` expects the selected key to contain a native `Gf` or `BlockGf`. Supported meshes are `MeshReFreq`, `MeshReFreqPts`, `MeshReFreqLog`, `MeshImTime` and `MeshImFreq`. No interpolation, analytic continuation or spin summation is performed.
 
 The mesh preserves its native thermal information. A real-frequency table by itself cannot specify the chemical potential, the meaning of the operator pair or the Nambu spinor. Record these independently. Separate pole lists and assumptions about missing tails cannot be recovered from samples alone.
+
+For the [nonuniform archive](../examples/triqs/), the fourth mesh point is $0.2$ and its sample $4-2i$. A round trip should reproduce both the points and complex data with zero maximum difference. Checking only the length, endpoints and data array would miss relabeling these samples with a uniform grid. For a `BlockGf` check the ordered block names and the orbital dimension of each block as well. Two identical spin blocks are two copies of a per-spin observable, not a spin-summed spectral density.

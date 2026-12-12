@@ -18,6 +18,19 @@ $$
 
 First solve $G_0 X=G-G_0$, then solve $G^{\mathsf{T}}\Sigma^{\mathsf{T}}=X^{\mathsf{T}}$. Reversing the matrix order gives a different result. Subtracting nearly equal measured propagators can still amplify their errors.
 
+### A solvable inversion and its error
+
+Take the half-filled atom with interaction $U$ measured relative to its Hartree shift. Then $G_0=1/z$ and $G=z/(z^2-U^2/4)$. Dyson inversion gives $\Sigma=U^2/(4z)$. In the unshifted convention the bare level is $-U/2$ and the inferred self-energy instead has a static term $U/2$. The dressed $G$ is identical. Agreement on the measured spectrum does not establish agreement on the choice of bare Hamiltonian.
+
+For $U=2$ and $z=i/10$, $G_0=-10i$, $G=-0.0990099i$ and the centered self-energy is $-10i$. How does a small error enter? To first order in the measured deviations,
+
+$$
+\delta\Sigma=G^{-1}(\delta G)G^{-1}
+-G_0^{-1}(\delta G_0)G_0^{-1}+O(\delta G^2,\delta G_0^2).
+$$
+
+For scalars and fixed $G_0$ the amplification of an **absolute** error in $G$ is $1/|G|^2$, about 102 here. This large factor near a zero of $G$ is distinct from the loss of relative precision at large $|z|$, where $G_0^{-1}$ and $G^{-1}$ nearly coincide. At $z=100i$ their magnitudes are 100 and 100.01, so the cancellation factor for their difference is 20001. If the measured quantities fluctuate together, propagate the paired bins through the inversion rather than adding the two errors independently.
+
 ## Symmetric equation-of-motion estimator
 
 Let $d_i$ annihilate an impurity fermion in orbital $i$, including spin in the index when appropriate. Define $q_i=[d_i,H_{\mathrm{int}}]$. Write $G_{ab}$ for the matrix of Green functions of $a_i$ and $b_j^\dagger$, with the same frequency and thermal convention in every block. The required correlators are
@@ -41,7 +54,7 @@ For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](ht
 
 ### Comparing estimators on the same grid
 
-For scalar retarded data, `compare_self_energy(omega, hartree, g, left, right, composite, floor=0)` evaluates $F_l/G$ and the symmetric estimator on a common increasing grid. Supply a real Hartree term and complex correlators, including the full $C$. The returned `ratio` and `symmetric` scans retain both `raw` and `corrected` samples. `max_difference` is the maximum absolute difference **before** clipping; `frequency` locates it. A zero of $G$ is an error. For exact data satisfying the equations of motion these estimates agree. Broadening and taking a ratio need not commute.
+For scalar retarded data, `compare_self_energy(omega, hartree, g, left, right, composite, floor=0)` evaluates $F_l/G$ and the symmetric estimator on a common increasing grid. Supply a real Hartree term and complex correlators, including the full $C$. The `EstimatorComparison` contains `ratio` and `symmetric` scans retaining both `raw` and `corrected` samples. `max_difference` is the maximum absolute difference **before** clipping; `frequency` locates it. A zero of $G$ is an error. For exact data satisfying the equations of motion these estimates agree. Broadening and taking a ratio need not commute.
 
 ### Reconstructing from the spectral matrix
 
@@ -66,6 +79,18 @@ Below the interval $p=0$, above it $p=1$. A vanishing $\mathrm{Im}\thinspace G$ 
 
 The routine returns a `SelfEnergyScan`. It reconstructs the real part from $S$ by Kramers–Kronig with the supplied Hartree term, repeating the reconstruction for $S$ capped at `-floor` if any points changed. Optional arguments after `crossover` are `floor=0`, `interpolation=Interpolation.linear`, `endpoint=KKEndpoint.physical`. A nonzero edge value, including one caused by a positive floor, requires an explicit endpoint prescription. Use `KKEndpoint.subtracted` to reproduce the NRG endpoint convention. The C++ mesh estimators are in `<zeleno/estimators.hpp>`.
 
+### Which estimates agree after broadening?
+
+In the [broadened Hubbard atom](../examples/estimator-comparison/) write $a=1/(\omega+1+0.3i)$ and $b=1/(\omega-1+0.1i)$. For the unshifted interaction convention take $G=(a+b)/2$, $F=b$, $C=2b$ and $\Sigma_H=1$. At zero frequency the following numbers all come from the **same** correlators:
+
+| Construction | Result at zero |
+|---|---|
+| Ratio $F/G$ | $1.5-5i$ |
+| Complex symmetric estimate | $1-5i$ |
+| Spectral estimate of the damping alone | $0.145631\ldots$ |
+
+The real shift of the ratio comes from using unequal widths. In contrast, the difference between the last two dampings persists even with equal widths. For a common width $\eta$ the complex expression gives damping $1/\eta$ at zero, whereas the spectral expression gives $\eta/(1+\eta^2)$. In the limit $\eta\to0^+$ the former resolves a pole and the latter tends to zero there. This is a useful failure case for applying a continuum prescription in a gap.
+
 ## From a local Green function to a bath
 
 For a normal-state impurity with local one-particle Hamiltonian $h$, chemical potential $\mu$ and complex frequency $\nu$, define
@@ -77,6 +102,28 @@ $$
 `hybridization(zeta, g)` and `matrix_hybridization(zeta, g)` take the **assembled** $\zeta$. For a Nambu basis assemble the particle and hole blocks with the appropriate chemical-potential signs. The output is the complex $\Delta$; the retarded scalar damping is $-\mathrm{Im}\thinspace\Delta^R$, without a factor of $1/\pi$.
 
 At large $|\nu|$, subtracting two terms of order $\nu$ to obtain a bath of order $1/\nu$ loses precision. If lattice data are available, use weighted resolvents instead.
+
+### Exact DMFT check: a semicircular lattice
+
+For a centered semicircular density of half-bandwidth $D=2t$ and a local self-energy, let $z=\nu+\mu-\Sigma(\nu)$ and $G_{\rm loc}=2/(z+\sqrt{z^2-D^2})$ with the branch asymptotic to $z$. Rationalizing the denominator gives
+
+$$
+t^2G_{\rm loc}^2-zG_{\rm loc}+1=0,\qquad
+\Delta=z-G_{\rm loc}^{-1}=t^2G_{\rm loc}.
+$$
+
+Thus the lattice sum, Dyson subtraction and the bath obtained by multiplying $G_{\rm loc}$ by $t^2$ can be compared at the **same** input self-energy. No self-consistency iteration is needed to test this identity.
+
+```python
+import zeleno as z
+
+for arg in (0j, 1j, 10j):
+    g = z.semicircle(arg, 1.)
+    bath = z.hybridization(arg, g)
+    print(arg, g, bath.value, .25*g, bath.cancellation)
+```
+
+For $D=1$ the first row gives $G^R(0)=-2i$, $\Delta^R(0)=-i/2$; at $i$ the two values are about $-0.828427i$ and $-0.207107i$. At large $z$ the coefficient of $1/z$ in $\Delta$ is $D^2/4$, equal to the variance of the DOS. The proportionality to $G_{\rm loc}$ is special to the semicircle. The [asymmetric dimer](../examples/hybridization/) instead gives $\Delta=0.75/(z-0.5)$ even though $G_{\rm loc}$ has two lines.
 
 ### Single band
 
@@ -162,6 +209,8 @@ $$
 Use the **local** self-energy of the retained orbitals. Do not subtract poles of an eliminated orbital or poles expressed in a different frequency variable. In a matrix calculation subtract the two matrices in the same basis before finding the surviving eigenmodes.
 
 ```python
+import zeleno as z
+
 atom = z.Spectrum(poles=[z.Pole(-1, .5), z.Pole(1, .5)])
 row, = z.separate_bath_poles(z.bath_poles(atom), [z.Pole(0, 1)])
 assert row.status == z.PoleStatus.cancelled and row.bath is None
@@ -169,7 +218,7 @@ assert row.status == z.PoleStatus.cancelled and row.bath is None
 
 `separate_bath_poles(inverse, self_energy, energy_tolerance=0, resolution=0)` takes a strictly energy-ordered list of inverse poles and the declared self-energy poles in the same search region. With Eigen, `separate_matrix_bath_poles` takes `MatrixPole` lists. Supply one nonzero positive (matrix: positive semidefinite) total residue per energy. Each declaration must match exactly one inverse pole within the absolute `energy_tolerance`, in energy units. Ambiguous or missing matches raise an exception. Choose this tolerance from the uncertainty in a known common position; proximity alone does not establish a shared pole.
 
-Each result retains `inverse`, the optional matched `self_energy`, the unmodified `difference` of weights and a `status`. An undeclared self-energy residue is taken as zero. Only `resolved` gives a `bath` pole, at the inverse pole's energy.
+Each `BathSeparation` or `MatrixBathSeparation` retains `inverse`, the optional matched `self_energy`, the unmodified `difference` of weights and a `status`. An undeclared self-energy residue is taken as zero. Only `resolved` gives a `bath` pole, at the inverse pole's energy.
 
 - `cancelled`: all directions vanish to roundoff.
 - `resolved`: the remainder has positive weight, possibly in only part of the original subspace.
@@ -237,3 +286,16 @@ Near a discrete level the large eigenvalues of $W/t$ can obscure much smaller ei
 Zeleno bisects the crossings and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
 
 Numerical rank uses a cutoff of $8d\epsilon$ times the Frobenius norm of the weight. The zero test uses $64d\epsilon$ times a sum of contribution norms in the tested subspace. At an isolated line the test applies to the regular part on $\ker W$. A zero within roundoff of the line can be reported at the line energy. Modes below the resolution can be lost or grouped. Numerical degeneracy alone does not establish a symmetry. An unresolved boundary sign or singular projected derivative raises an exception.
+
+### Distinguishing two channels from two energies
+
+In the [six-level example](../examples/matrix-poles/) the degenerate bath energy $0.17$ carries hopping columns $v_1=(0.12i,0.25)^T$ and $v_2=(-0.17,-0.19i)^T$. The observable residue is
+
+$$
+R=v_1v_1^\dagger+v_2v_2^\dagger
+=\begin{pmatrix}0.0433&-0.0023i\\0.0023i&0.0986\end{pmatrix}.
+$$
+
+Its trace is $0.1419$ and both eigenvalues are positive. As $z$ passes through the common energy the determinant of $G$ vanishes quadratically without a sign change. Rotating the bath columns by a unitary matrix leaves $R$ invariant. Splitting the energies instead changes $G$: each distinct pole now carries a rank-one residue. When studying an apparent splitting, compare the **summed** weight as well as the positions and individual ranks while refining the data.
+
+If an independent self-energy calculation identifies $v_1v_1^\dagger$ as a local contribution, the surviving bath matrix has rank one and trace $0.065$. This interpretation differs from merely rotating the degenerate bath. It changes which degrees of freedom are included in $\Sigma$.

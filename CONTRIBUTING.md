@@ -21,7 +21,7 @@ In a Python virtual environment:
 ```sh
 python -m pip install '.[test]' -Ccmake.define.ZELENO_WITH_EIGEN=ON
 python -m pytest -q tests/python
-python examples/check.py --cpp-dir build --matrix
+python examples/check.py --cpp-dir build --matrix --hdf5
 ```
 
 Without Eigen omit the CMake and pip Eigen settings and `--matrix`. TRIQS tests require a separate installation of TRIQS 4; see [Data exchange](docs/exchange.md). Run `python examples/check.py --triqs` in that environment. CI exercises these optional features in dedicated jobs.
@@ -61,13 +61,18 @@ Check dimensions, spin factors, zero modes, endpoint prescriptions, the order of
 
 ## Documentation
 
-Edit Markdown in `docs/` and the runnable examples in `examples/`. Use GitHub-compatible dollar-delimited math. The figure can be regenerated with the installed package and Matplotlib. The manual needs Pandoc, XeLaTeX, and the LaTeX `listings` package.
+Edit Markdown in `docs/` and the runnable examples in `examples/`. Use GitHub-compatible dollar-delimited math. List each calculation once in `examples/README.md`: this determines the order of the worked chapters in both the PDF and MkDocs. For each one specify the physical question and conventions, input columns, an equation or independent derivation, expected numbers and their interpretation. Distinguish numerical shifts from statistical errors. Use the `matrix` prefix for examples requiring Eigen. The manual needs Pandoc, XeLaTeX and the LaTeX `listings`, `fancyhdr`, `float` and `needspace` packages.
+
+`examples/check.py` also runs each fenced Python listing in `docs/*.md` in a fresh interpreter from the repository root. The exchange chapter runs with `--triqs`. With `--cpp-dir build`, the checker compiles each C++ chapter listing with `CXX` (default `c++`) and runs it separately. Keep these listings self-contained with the standard-library build. The chapter check tests execution; the comparison with `reference.dat` applies to the worked programs.
+
+With CPython 3.12 or later, the Eigen-enabled bindings and h5py, `python tools/example_coverage.py --write` rebuilds `examples/operations.md`. Run without `--write` to check it. The audit traces direct Python function and method calls from the examples (including evaluation by `__call__`). It checks optional TRIQS calls in the exchange script and scans C++ sources for `zeleno::` functions and methods on explicitly typed variables. For instance, use `const zeleno::TwoTime r = ...` if `r` is the only example of a method. Calls on temporaries or `auto` variables can be missed. The header scan assumes free functions in column zero and public methods indented by two spaces, outside `detail`; update it for new declaration styles. Overloads count once. The reference check looks for function, type and method names in code spans and blocks of `docs/*.md`, independently of the worked programs. It does not assess interpretation, argument variants, accessors or numerical accuracy.
 
 ```sh
-python -m pip install matplotlib "mkdocs<2" pymdown-extensions
+python -m pip install matplotlib "mkdocs>=1.6,<2" pymdown-extensions
 python tools/plot_quench.py
+python tools/plot_gap.py
 python tools/manual.py
 python -m mkdocs build --strict
 ```
 
-Inspect the figure and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. The scripts do not need a solver, a network connection or external research data.
+Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. The scripts do not need a solver, a network connection or external research data.

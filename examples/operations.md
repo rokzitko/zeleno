@@ -1,0 +1,150 @@
+# Operation index
+
+Follow a link to the physical problem, derivation and expected results.
+The columns identify direct calls in each language, including numerical checks.
+`Type()` denotes evaluation of a callable object. A dash means no indexed call
+in that language. Constructors, accessors and individual options are excluded.
+
+`tools/example_coverage.py` traces Python calls during execution. It identifies
+explicit C++ calls on named, typed objects and optional TRIQS calls in source.
+`examples/check.py` compares numerical results separately.
+
+## Functions
+
+| Operation | C++ | Python |
+|------------------------------------|---------------------------|---------------------------|
+| `adaptive_broaden` | [nrg-adaptive](nrg-adaptive/) | [nrg-adaptive](nrg-adaptive/) |
+| `adaptive_convolve` | [nrg-adaptive](nrg-adaptive/) | [nrg-adaptive](nrg-adaptive/) |
+| `band_root` | [band-shapes](band-shapes/) | — |
+| `bath_pole` | [bath-pole](bath-pole/), [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
+| `bath_poles` | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) |
+| `bin_poles` | [resolution](resolution/) | [resolution](resolution/) |
+| `broaden` | [resolution](resolution/) | [resolution](resolution/) |
+| `chain` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
+| `compare_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
+| `completed_boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `completed_imaginary_time` | [spectral-tail](spectral-tail/) | [spectral-tail](spectral-tail/) |
+| `completed_occupation` | [spectral-tail](spectral-tail/) | [spectral-tail](spectral-tail/) |
+| `completed_transform` | [resolution](resolution/), [spectral-tail](spectral-tail/) | [resolution](resolution/), [spectral-tail](spectral-tail/) |
+| `contour_dyson` | [contour](contour/), [memory](memory/) | [contour](contour/), [memory](memory/) |
+| `damping` | [matrix](matrix/) | [matrix](matrix/) |
+| `diagnose_cancellation` | [hybridization](hybridization/) | [hybridization](hybridization/) |
+| `diagnose_conditioning` | [matrix-bath](matrix-bath/), [matrix-dyson](matrix-dyson/) | [matrix-bath](matrix-bath/), [matrix-dyson](matrix-dyson/) |
+| `diagnose_equal_time` | [wigner](wigner/) | [wigner](wigner/) |
+| `diagnose_fdt` | [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
+| `diagnose_fermion` | [mixed-spectrum](mixed-spectrum/) | [mixed-spectrum](mixed-spectrum/) |
+| `diagnose_jump` | [moment-convergence](moment-convergence/) | [moment-convergence](moment-convergence/) |
+| `diagnose_low_energy` | [low-energy](low-energy/) | [low-energy](low-energy/) |
+| `diagnose_memory` | [memory](memory/) | [memory](memory/) |
+| `diagnose_quench` | [quench](quench/) | [quench](quench/) |
+| `diagnose_thermal_mesh` | [thermal-mesh](thermal-mesh/) | [thermal-mesh](thermal-mesh/) |
+| `diagnose_window` | [wigner](wigner/) | [wigner](wigner/) |
+| `dyson` | [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
+| `fermi` | [contour](contour/), [fluctuation](fluctuation/) | [contour](contour/), [fluctuation](fluctuation/) |
+| `fit_tail` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
+| `format_report` | — | [low-energy](low-energy/) |
+| `fourier` | [memory](memory/) | [memory](memory/) |
+| `from_triqs` | — | [triqs](triqs/) |
+| `hilbert` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
+| `hybridization` | [hybridization](hybridization/) | [hybridization](hybridization/) |
+| `improved_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
+| `iw_to_tau` | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
+| `iw_to_tau_moments` | [moment-convergence](moment-convergence/) | [moment-convergence](moment-convergence/) |
+| `jackknife` | [bath-pole](bath-pole/), [fit-errors](fit-errors/), [jackknife](jackknife/) | [jackknife](jackknife/) |
+| `jackknife_bath_pole` | — | [bath-pole](bath-pole/) |
+| `jackknife_mean` | — | [fit-errors](fit-errors/), [gap-test](gap-test/) |
+| `kramers_kronig` | [kramers-kronig](kramers-kronig/) | [kramers-kronig](kramers-kronig/) |
+| `langreth` | [memory](memory/) | [memory](memory/) |
+| `lattice_hybridization` | [hybridization](hybridization/) | [hybridization](hybridization/) |
+| `low_energy` | [fit-errors](fit-errors/), [low-energy](low-energy/) | [fit-errors](fit-errors/) |
+| `low_energy_secant` | [low-energy](low-energy/) | [low-energy](low-energy/) |
+| `matrix_bath_poles` | [matrix-coincidence](matrix-coincidence/), [matrix-poles](matrix-poles/) | [matrix-coincidence](matrix-coincidence/), [matrix-poles](matrix-poles/) |
+| `matrix_completed_boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `matrix_completed_imaginary_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `matrix_completed_occupation` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `matrix_completed_transform` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `matrix_dyson` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
+| `matrix_hybridization` | [matrix-bath](matrix-bath/) | [matrix-bath](matrix-bath/) |
+| `matrix_improved_self_energy` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
+| `matrix_lattice_hybridization` | [matrix-bath](matrix-bath/) | [matrix-bath](matrix-bath/) |
+| `matrix_self_energy` | [matrix-dyson](matrix-dyson/) | [matrix-dyson](matrix-dyson/) |
+| `matsubara` | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
+| `nambu_rotate` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
+| `nrg_broaden` | [nrg-crossover](nrg-crossover/) | [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/) |
+| `nrg_broaden_file` | [nrg-files](nrg-files/) | [nrg-files](nrg-files/) |
+| `nrg_convolve` | [thermal-mesh](thermal-mesh/) | [thermal-mesh](thermal-mesh/) |
+| `project_damping` | [matrix](matrix/) | [matrix](matrix/) |
+| `propagate` | — | [fit-errors](fit-errors/) |
+| `propagate_dyson` | — | [fit-errors](fit-errors/) |
+| `propagate_low_energy` | — | [fit-errors](fit-errors/) |
+| `propagate_transform` | — | [gap-test](gap-test/) |
+| `read_archive` | — | [triqs](triqs/) |
+| `read_bins` | — | [nrg-files](nrg-files/) |
+| `read_density` | — | [gapped-bands](gapped-bands/) |
+| `read_nrg_h5` | — | [nrg-files](nrg-files/) |
+| `read_tdnrg` | — | [quench](quench/) |
+| `reconstruct_matrix_spectrum` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
+| `reconstruct_spectrum` | [reconstruction](reconstruction/) | [reconstruction](reconstruction/) |
+| `report_dict` | — | [mixed-spectrum](mixed-spectrum/) |
+| `resolution_scan` | — | [resolution](resolution/) |
+| `scan_low_energy` | [low-energy](low-energy/) | [low-energy](low-energy/) |
+| `scan_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
+| `self_energy` | [fit-errors](fit-errors/), [fluctuation](fluctuation/) | [fluctuation](fluctuation/) |
+| `semicircle` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
+| `separate_bath_poles` | [pole-separation](pole-separation/) | [pole-separation](pole-separation/) |
+| `separate_matrix_bath_poles` | [matrix-poles](matrix-poles/) | [matrix-poles](matrix-poles/) |
+| `spectral_distance` | [gap-test](gap-test/) | [gap-test](gap-test/) |
+| `spectral_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
+| `suppression` | [gap-test](gap-test/) | [gap-test](gap-test/) |
+| `tau_to_iw` | [moment-convergence](moment-convergence/) | [moment-convergence](moment-convergence/) |
+| `thermal_convolve` | [thermal-mesh](thermal-mesh/) | [thermal-mesh](thermal-mesh/) |
+| `to_triqs` | — | [triqs](triqs/) |
+| `truncate_memory` | [memory](memory/) | [memory](memory/) |
+| `volterra` | [memory](memory/) | [memory](memory/) |
+| `write_archive` | — | [triqs](triqs/) |
+| `z_average` | [nrg-crossover](nrg-crossover/) | [nrg-crossover](nrg-crossover/) |
+
+## Methods
+
+| Operation | C++ | Python |
+|------------------------------------|---------------------------|---------------------------|
+| `AdaptiveRun.validate` | [nrg-files](nrg-files/) | [nrg-adaptive](nrg-adaptive/) |
+| `Jackknife.covariance` | — | [bath-pole](bath-pole/), [fit-errors](fit-errors/) |
+| `Keldysh()` | [memory](memory/) | [contour](contour/), [memory](memory/) |
+| `Keldysh.occupation` | [wigner](wigner/) | [wigner](wigner/) |
+| `Keldysh.wigner_trace` | [wigner](wigner/) | [wigner](wigner/) |
+| `MatrixSpectrum()` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.continuum` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.element` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.imaginary_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.moment` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.moment_about` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.occupation` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `PowerBand()` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `PowerBand.continuum` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `PowerBand.imaginary_time` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `PowerBand.moment` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `PowerBand.occupation` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `Quench.at` | [quench](quench/) | [quench](quench/) |
+| `Quench.retarded` | [quench](quench/) | [quench](quench/) |
+| `Quench.time_average` | [quench](quench/) | [quench](quench/) |
+| `RelativeTime.transform` | [wigner](wigner/) | [memory](memory/), [wigner](wigner/) |
+| `RelativeTime.truncated` | [wigner](wigner/) | [wigner](wigner/) |
+| `Spectrum()` | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
+| `Spectrum.boson_time` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `Spectrum.continuum` | [mixed-spectrum](mixed-spectrum/) | [mixed-spectrum](mixed-spectrum/) |
+| `Spectrum.imaginary_time` | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
+| `Spectrum.moment` | [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [quench](quench/), [weighted-band](weighted-band/) | [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [quench](quench/), [weighted-band](weighted-band/) |
+| `Spectrum.moment_about` | [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
+| `Spectrum.occupation` | [mixed-spectrum](mixed-spectrum/) | [mixed-spectrum](mixed-spectrum/), [spectral-tail](spectral-tail/) |
+| `Spectrum.tail` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `Spectrum.weighted` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `Spectrum.weighted_about` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `TransformPlan()` | [batch](batch/) | [batch](batch/) |
+| `TransformPlan.evaluate` | [batch](batch/) | [batch](batch/) |
+| `TransformPlan.evaluate_into` | [batch](batch/) | [batch](batch/) |
+| `TransformPlan.kk` | [batch](batch/) | [batch](batch/) |
+| `TwoTime()` | [memory](memory/) | [memory](memory/) |
+| `TwoTime.transform` | [memory](memory/) | [memory](memory/) |
+| `TwoTime.wigner_trace` | [memory](memory/) | [memory](memory/) |

@@ -2,6 +2,24 @@
 
 Use `Contour(real, branch=None)` for a scalar kernel on the forward and backward real-time branches, optionally followed by the vertical branch from $t_0$ to $t_0-i\beta$. The `real` member is a `Keldysh` table. Supply the free propagator $g$ and a **regular**, possibly nonstationary self-energy $\Sigma$ on matching contours. Incorporate instantaneous one-body and Hartree terms into $g$; a discrete sample on the diagonal does not represent a contour delta function. The routines solve the integral equation for a supplied self-energy. Any self-consistency iteration belongs to the calling calculation. In C++ include `<zeleno/contour.hpp>`.
 
+## Which data specify the initial state?
+
+Consider a half-filled Hubbard atom in the centered convention $H=U(n_\uparrow-1/2)(n_\downarrow-1/2)$. At $t=0$ change $U_i$ to $U_f$. The opposite spin is conserved. Its probability to be occupied is $1/2$, but the conditional occupation of the measured spin in that sector is $f_i=1/(1+e^{\beta U_i/2})$. The initial double occupancy is $f_i/2$. Averaging the two sectors gives
+
+$$
+G^<(t,0)=\frac{i}{2}\cos(U_ft/2)+(f_i-1/2)\sin(U_ft/2).
+$$
+
+Every preparation in this family has $G^<(0,0)=i/2$ and the same post-quench retarded function $-i\theta(t)\cos(U_ft/2)$. The real part of $G^<(t,0)$ nevertheless distinguishes attraction from repulsion in the **initial** state. A solver initialized solely from the occupation can reproduce both the retarded function and the density while missing this entire signal.
+
+In the [interaction quench](../examples/contour/) the two conditional propagators are represented by a two-level resolvent with energies $\pm U/2$. Rotating their equal-weight sum to the first orbital changes the diagonal energies into a hopping $U/2$. Elimination of the second orbital then gives
+
+$$
+\Sigma(z,z')=\frac{U(z)}2 g_{\rm zero}(z,z')\frac{U(z')}2 .
+$$
+
+The arguments here denote contour times. Each vertex uses the coupling on its own branch. In particular a mixed component contains $U_iU_f/4$, not $U_f^2/4$. This sign matters for a change from attraction to repulsion.
+
 ## Langreth rules
 
 Write $\cdot$ for integration with $dt$ from $t_0$ to $t_f$ and $\star$ for integration with $-i\thinspace d\tau$ from $0$ to $\beta$. Use $r$ for a real first and imaginary second argument, $l$ for the reverse order, and $v$ for two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A*B$ are
@@ -10,7 +28,7 @@ $$
 \begin{aligned}
 C^R &= A^R\cdot B^R, & C^A &= A^A\cdot B^A,\\
 C^x &= A^R\cdot B^x + A^x\cdot B^A + A^r\star B^l,
-& x &\in\{<,>\},\\
+& x &\in\lbrace<,>\rbrace,\\
 C^r &= A^R\cdot B^r + A^r\star B^v,\\
 C^l &= A^l\cdot B^A + A^v\star B^l,\\
 C^v &= A^v\star B^v .
@@ -29,6 +47,8 @@ With just two real branches omit every vertical integral. In the lesser and grea
 | `left` | $m\times n$ | $G(t_0-i\tau_i,t_j)$ |
 | `vertical` | $m\times m$ | $G(t_0-i\tau_i,t_0-i\tau_j)$, plus limit for $i=j$ |
 | `minus` | $m$ | Vertical diagonal from $\tau_i=\tau_j^-$ |
+
+In C++ `TimeTable` is `std::vector<std::vector<Complex>>` with the first index selecting a row. In particular, even if $n=m$, `right` and `left` have different argument order. The [C++ atom program](../examples/contour/) constructs both arrays and the two vertical limits explicitly.
 
 `vertical` equals **$i$ times** the usual imaginary-time Green function. For an equilibrium fermion fill the lower triangle, including the diagonal, with $iG_M(\tau_i-\tau_j)$, the strictly upper triangle with $-iG_M(\beta+\tau_i-\tau_j)$ and `minus` with $-iG_M(\beta^-)$. For bosons use the periodic continuation without the minus sign. Supply the mixed components independently. The routines do not infer them from the initial occupation. In a quench, distinguish the initial Hamiltonian on the vertical branch from the final Hamiltonian on the real branches.
 
@@ -54,12 +74,42 @@ $$
 
 ## Dependence on memory length
 
+At time zero couple two uncorrelated half-occupied levels by a unit hopping. The bare levels have zero energy, so their isolated lesser and greater functions are constant. The self-energy from eliminating the second level is its bare propagator times the square of the hopping.
+
 ```python
+import numpy as np
+import zeleno as z
+
+t = np.linspace(0., 2., 65)
+half = np.full((len(t), len(t)), .5j)
+g = z.Contour(z.Keldysh(t, half, -half))
+sigma, cutoff = g, 1.
 full = z.contour_dyson(g, sigma)
 short = z.contour_dyson(g, z.truncate_memory(sigma, cutoff))
 print(z.format_report(z.diagnose_memory(full, short, atol=1e-4)))
 ```
 
+The maximum retarded change is $0.41003$ at indices $(64,0)$. The changes in the lesser and greater components reach $0.20502$, yet the occupation stays at $1/2$ to roundoff. In this symmetric preparation the single-particle density matrix is proportional to the identity. Monitoring only its diagonal would miss the loss of coherent propagation.
+
 `truncate_memory` sets the real lesser and greater self-energy samples to zero for $|t_i-t_j|$ strictly greater than `cutoff`. It keeps the mixed and vertical components. This is a hard cutoff at sampled lags, including the equal-time sample even at zero cutoff. The trapezoid straddling a cutoff connects the last retained sample to the first zero. Vary the cutoff relative to the mesh and test the time discretization separately. This diagnostic uses dense storage.
 
 `diagnose_memory` reports the maximum absolute changes of the retarded, lesser and greater functions and of the occupation, with the time indices of each maximum. A drift above tolerance is `inconclusive`. Agreement at two cutoffs does not bound the missing history. Changing the observation window in a Wigner transform is a different test: memory truncation changes the evolution itself.
+
+## Convergence experiments with different physical limits
+
+For a [bath consisting of one coherent level](../examples/memory/), take unit hopping and both site energies zero. Write $G^R(s)=-ix(s)$ at positive lag. The full equation gives $x(s)=\cos s$. With memory restricted to $s\le1$ in the self-energy,
+
+$$
+x_c'(s)=-\int_{\max(0,s-1)}^s x_c(u)\thinspace du .
+$$
+
+Up to time one the two solutions coincide. For $1<s<2$ the difference $y=x_c-x$ solves $y''+y=\cos(s-1)$ with $y(1)=y'(1)=0$, so $y(2)=\sin(1)/2$. The cutoff error is finite even on an exact time grid.
+
+| What is varied? | Quantity compared | Observed behavior |
+|---|---|---|
+| Real and imaginary spacings in the atom | Error in $G^<(1.7,0)$ | $4.33\times10^{-4}$ to $2.71\times10^{-5}$ from 16 to 64 intervals |
+| Presence of the initial branch in the atom | Same error without the branch | Approaches 0.27683 |
+| Bath memory at final time 2 | Maximum change in $G^R$ | Approaches 0.42074 for cutoff one |
+| [Wigner observation length](../examples/wigner/) in the interacting dimer | Transform at $\omega=0.37$ | Change of about 0.109 for lags 1 versus 1.5 |
+
+These are separate model calculations. Only the first error should disappear with time-step refinement. The last comparison can be made from one stored trajectory; the two preceding comparisons require solving the equation again.

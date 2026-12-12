@@ -11,3 +11,10 @@ for u, center, w, shorter, steps in np.loadtxt("input.dat", ndmin=2):
     r = trace.transform(w)
     drift, spacing = z.diagnose_window(trace, [w], shorter, atol=.01)
     print(int(steps), r.real, r.imag, drift.value)
+    window = trace.truncated(shorter)
+    print("# shorter Hann:", window.transform(w, z.TimeWindow.hann))
+    np.testing.assert_allclose(abs(r-window.transform(w)), drift.value)
+    i = int(steps)//2
+    print("# center occupation:", data.occupation(i))
+    checks = z.diagnose_equal_time(data, i, measured_occupation=np.cos(center)**2)
+    assert all(f.status == z.Status.passed for f in checks)

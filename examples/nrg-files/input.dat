@@ -1,0 +1,4 @@
+# energy  weight  sensitivity (unused for the elastic line)
+-1        0.50    0.2
+ 0        0.25    0
+ 1        0.25    0.3

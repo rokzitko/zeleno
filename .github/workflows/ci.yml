@@ -52,10 +52,13 @@ jobs:
           python -m pip install '.[test]' -Ccmake.define.ZELENO_WITH_EIGEN=${{ matrix.eigen }}
           python -m pytest -q tests/python --ignore=tests/python/test_triqs.py
           if [[ "${{ matrix.eigen }}" == ON ]]; then
-            python examples/check.py --cpp-dir build --matrix
+            python examples/check.py --cpp-dir build --matrix --hdf5
           else
-            python examples/check.py --cpp-dir build
+            python examples/check.py --cpp-dir build --hdf5
           fi
+      - name: Audit example and reference coverage
+        if: matrix.python == '3.12'
+        run: python tools/example_coverage.py
 
   sanitizers:
     runs-on: ubuntu-24.04
@@ -100,7 +103,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern qpdf
-          python -m pip install "mkdocs<2" pymdown-extensions
+          python -m pip install "mkdocs>=1.6,<2" pymdown-extensions
           python tools/manual.py
           qpdf --check docs/zeleno.pdf
           python -m mkdocs build --strict

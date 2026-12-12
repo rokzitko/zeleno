@@ -5,6 +5,17 @@ A list of transitions gives a sum over poles. A table of densities gives a conti
 
 Throughout this manual $\hbar=k_{\mathrm B}=1$. Choose one energy unit, for example the half-bandwidth $D$. Then time and inverse temperature are in units of $1/D$. The chemical potential is the origin of energy for thermal integrals. Normalize a canonical fermion spectrum per spin and orbital. Spin summation is explicit.
 
+## How to use this manual
+
+The chapters derive the relations used by the numerical routines. The [worked calculations](../examples/README.md) include all input rows, programs and reference values. The [operation index](../examples/operations.md) locates specific calls. In the PDF, follow the links to the calculations at the back; each can be reproduced without downloading solver output.
+
+Run chapter programs from the repository root. Compile C++ as in the first calculation below. For worked examples, change to the directory containing `input.dat` first. The tables give rounded values; use `reference.dat` for numerical comparisons.
+
+- **From transitions to thermodynamics.** Start with [a continuum and two bound states](../examples/mixed-spectrum/). Follow the missing weight into the occupation and compare the [two Fourier directions](../examples/moment-convergence/) with the exact result for a single level.
+- **From lattice data to an impurity.** Compare [three local band shapes](../examples/band-shapes/), extract the [hybridization of a dimer](../examples/hybridization/) and decide [which part of an inverse pole belongs to the bath](../examples/pole-separation/). Repeat the inversion with [noncommuting matrices](../examples/matrix-dyson/).
+- **From NRG bins to a low-energy scale.** Check [the input mass](../examples/nrg-files/), resolve [an elastic line](../examples/nrg-adaptive/) and compare [two self-energy estimators](../examples/estimator-comparison/) before interpreting a [low-energy fit](../examples/low-energy/).
+- **After a quench.** Compare [earlier-time](../examples/quench/) and [center-time](../examples/wigner/) spectra of the same dimer. Then distinguish the effects of [state preparation](../examples/contour/) and [discarding memory](../examples/memory/) on a Dyson solution.
+
 ## A first calculation
 
 The half-filled Hubbard atom has two charge excitations. For $U=2$ their energies are $-1$ and $1$, with equal weights. The local Green function is
@@ -35,7 +46,14 @@ c++ -std=c++20 -Iinclude atom.cpp -o atom
 ./atom
 ```
 
-The real part vanishes by particle-hole symmetry. The imaginary part is approximately $-0.34023$, and the occupation is $1/2$. Try unequal weights: which of these statements survives?
+The real part vanishes by particle-hole symmetry. The imaginary part is approximately $-0.34023$, and the occupation is $1/2$. Which statements survive if the lower line has weight $p=3/4$? Keep both energies fixed and assign $1-p$ to the upper line. This now describes an asymmetric two-level spectrum. At positive $\omega$,
+
+$$
+G(i\omega)=\frac{2p-1-i\omega}{1+\omega^2},\qquad
+n=p+(1-2p)f(1,T).
+$$
+
+The imaginary part stays the same at **every** Matsubara frequency, whereas the occupation rises to $0.7498323$ at $\beta=8$. Retaining only the imaginary column of a solver file would make the two spectra indistinguishable. The real part carries the missing asymmetry.
 
 ## Installation and version selection
 
@@ -77,6 +95,51 @@ print(z.format_report(z.diagnose_fermion(
 ```
 
 The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. Python sequences are normally copied; `TransformPlan.evaluate_into` uses NumPy buffers directly. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
+
+## Conventions at the interface
+
+The reference uses Python argument names. In C++ qualify functions and types with `zeleno::`, use scoped enumerators such as `Statistics::boson` and pass arguments positionally. For a `std::span<const Complex>` a `std::vector<zeleno::Complex>` suffices; a real vector is not implicitly a complex vector. A missing crossing or an exterior integral that is undefined in isolation is `std::nullopt` in C++ and `None` in Python. Check the optional before using its value.
+
+In C++ a `Spectrum` owns its grid, densities and poles. Pass vectors by value to retain a separate copy or use `std::move` to transfer their storage. `s.grid()`, `s.density()` and `s.poles()` give read-only references into the spectrum. In Python the corresponding properties are `s.grid`, `s.density` and `s.poles`. To change a density, construct a new spectrum so that the interpolant is recomputed.
+
+### Units and normalization
+
+Changing the energy unit from eV to meV multiplies pole energies by $10^3$ but leaves orbital pole weights unchanged. The numerical orbital density and inverse temperature are divided by $10^3$ and a bath residue is multiplied by $10^6$. These rescalings leave $n$ and $\beta E$ invariant.
+
+| Input or result | Physical meaning | Units for a canonical orbital |
+|---|---|---|
+| `Pole.weight` | Area of a spectral line | dimensionless |
+| `Spectrum.density` | Weight per energy of the regular part | inverse energy |
+| `s(z)` | Resolvent, retarded for positive imaginary part | inverse energy |
+| `s.imaginary_time(tau,beta)` | Thermal correlator with the overall minus sign | dimensionless |
+| `matsubara(n,beta)` | Real frequency multiplying $i$ | energy |
+| `hybridization(...).value` | Complex $\Delta$, including its real part | energy |
+| `pole.weight` from `bath_pole` | Integrated mass in the spectrum of $\Delta$ | energy squared |
+
+### A result, an absent result or an error?
+
+Consider the asymmetric two-line spectrum above. The numerator of $G(z)$ is $z-1/2$. Consequently `bath_pole` finds a zero of $G$ at $1/2$ inside $(-1,1)$, but none inside $(-1,0)$. Both intervals are empty of spectral weight. In contrast $(-2,0)$ contains a line and is not a valid gap. The following C++ program distinguishes the three cases.
+
+```cpp
+#include <zeleno/bath.hpp>
+#include <iostream>
+#include <utility>
+
+int main() {
+  const zeleno::Spectrum s({}, {}, {{-1., .75}, {1., .25}});
+  for (auto [lo, hi] : {std::pair{-1., 1.}, std::pair{-1., 0.}, std::pair{-2., 0.}}) {
+    try {
+      const auto pole = zeleno::bath_pole(s, lo, hi);
+      if (pole) std::cout << pole->energy << ' ' << pole->weight.real() << '\n';
+      else std::cout << "no zero in the gap\n";
+    } catch (const std::invalid_argument &error) {
+      std::cout << error.what() << '\n';
+    }
+  }
+}
+```
+
+The first line gives `0.5 0.75`, the second reports no zero and the third identifies the invalid interval. The residue $0.75$ is the squared hopping of the [asymmetric dimer](../examples/hybridization/). The same two spectral lines interpreted as an interacting impurity need independent self-energy information before this residue can be assigned to an external orbital.
 
 ## Choosing a representation
 

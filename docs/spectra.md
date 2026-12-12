@@ -1,5 +1,25 @@
 # Spectra and dispersion relations
 
+## From transitions to a spectral measure
+
+What must be known to determine a retarded propagator? In thermal equilibrium let $K=H-\mu N$ have eigenstates $|m\rangle$ and eigenvalues $K_m$, and set $p_m=e^{-\beta K_m}/\sum_n e^{-\beta K_n}$. For annihilation operators $d_i$ in an orthonormal basis, define $u_i^{mn}=\langle m|d_i|n\rangle$. Inserting a complete set in the fermionic anticommutator gives
+
+$$
+G^R_{ij}(t)=-i\theta(t)\langle\lbrace d_i(t),d_j^\dagger\rbrace\rangle,\qquad
+A_{ij}(E)=\sum_{mn}(p_m+p_n)u_i^{mn}u_j^{mn*}
+\delta(E-K_n+K_m).
+$$
+
+Each transition contributes a positive semidefinite outer product. For an orbital superposition $v$ its weight is $(p_m+p_n)|v^\dagger u^{mn}|^2$. The diagonals are nonnegative; an off-diagonal element can have either sign or a phase. Summing over transitions gives $M_0=I$. Weighting by one power of energy instead gives
+
+$$
+(M_1)_{ij}=\langle\lbrace [d_i,K],d_j^\dagger\rbrace\rangle .
+$$
+
+This is an independent normalization and energy-origin check. For a single Hubbard orbital with onsite energy $\epsilon_d$ and interaction $Un_\uparrow n_\downarrow$, the diagonal first moment is $\epsilon_d-\mu+U\langle n_{\bar\sigma}\rangle$. Using $H$ instead of $K$ would shift it by $\mu$. For a commutator replace the sum of probabilities by $p_m-p_n$; the positivity argument on the full axis no longer holds.
+
+Multiplying a fermionic line at $E=K_n-K_m$ by $f(E,T)$ replaces $p_m+p_n$ by $p_n$. Thus the occupation counts the occupied initial states of a removal experiment. No extra Fermi factor belongs in the **retarded** spectrum. In the thermodynamic limit some transitions form a continuum, while isolated bound states can persist.
+
 ## Poles, continua and moments
 
 For a retarded one-particle Green function use the Fourier convention $e^{+i\omega t}$ and approach the real axis from above. In `s = Spectrum(energy, density, poles)`, the first two arguments specify the regular part $A_c$. Each `Pole(e,w)` represents a discrete transition with energy $e$ and integrated weight $w$. Either contribution may be empty. The result `s(z)` is
@@ -23,6 +43,18 @@ $$
 The expansion converges outside a circle enclosing the support. Orders 0 through 32 are supported. Each polynomial interval is integrated analytically. For example, on a linear panel of length $h$ the zeroth moment is $h(A_l+A_r)/2$; the first is $h[(2E_l+E_r)A_l+(E_l+2E_r)A_r]/6$.
 Large powers can overflow: express energies in bandwidth units first. A vanishing total weight can be correct for a cross correlator.
 
+### A missing half of the sum rule
+
+In the [mixed spectrum](../examples/mixed-spectrum/) a triangle of height $1/4$ on $[-2,2]$ integrates to $1/2$. At zero temperature its occupied area is $1/4$. Compare three interpretations of the same table:
+
+| Treatment | Total mass | $M_1$ | Occupation |
+|---|---:|---:|---:|
+| Take the table alone | 0.5 | 0 | 0.25 |
+| Double every density | 1 | 0 | 0.50 |
+| Add known masses 0.2 at $-3$ and 0.3 at $+3$ | 1 | 0.3 | 0.45 |
+
+Both proposed completions satisfy unit normalization. Only the last has the measured first moment and filling. Conversely, a mass deficit alone does not determine the positions or number of missing lines. Check independent moments before imposing the [positivity and moment constraints](../examples/reconstruction/).
+
 ## Choosing the interpolant
 
 Pass `interpolation=Interpolation.steffen` to `Spectrum`, `hilbert` or `kramers_kronig` to select a continuously differentiable cubic through at least three knots. In C++ use `Interpolation::steffen` after the pole list, complex argument or static constant, respectively. The default is `Interpolation.linear` in Python and `Interpolation::linear` in C++. The spectrum retains its choice in `interpolation` and uses it for **all** integrals and transforms.
@@ -44,6 +76,14 @@ With Eigen, `MatrixSpectrum(energy, density, poles)` accepts a common grid, one 
 The constructor accepts general correlators. For a canonical fermionic propagator, the weights and densities should be Hermitian positive semidefinite and $M_0=I_d$. The bath calculation checks these conditions. At an interior frequency away from a discrete pole, the spectral density is `damping(s(w))/pi`, including the complex off-diagonal entries.
 
 `s(z)`, `continuum`, `moment`, `moment_about`, `occupation` and `imaginary_time` return matrices with the scalar conventions. In particular, if $G_{ij}$ pairs $d_i$ with $d_j^\dagger$, the occupation matrix has entries $\langle d_j^\dagger d_i\rangle$. Absolute thermal integration tolerances apply per entry. `s.element(i,j)` returns a scalar `Spectrum` for zero-based indices $i,j$.
+
+For a retarded matrix the discontinuity reads
+
+$$
+A_{ij}(\omega)=\frac{G^R_{ji}(\omega)^*-G^R_{ij}(\omega)}{2\pi i}.
+$$
+
+An imaginary off-diagonal density can therefore come from a **real** antisymmetric part of the propagator. In the [two-orbital causality check](../examples/matrix/) the off-diagonal entries $2,-2$ produce $A_{01}=2i/\pi$ despite having zero imaginary parts. For a positive two-by-two matrix one must have $|A_{01}|^2\le A_{00}A_{11}$. Check the eigenvalues for larger matrices; nonnegative two-by-two principal minors alone are insufficient.
 
 ## Occupation and the zero-temperature limit
 
@@ -85,7 +125,7 @@ The second expression for $H_1$ applies for $z\ne 0$. It is numerically preferab
 
 ## High-frequency series and its error
 
-For a known compact spectrum, `s.tail(z, terms)` returns `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all knots and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives
+For a known compact spectrum, `s.tail(z, terms)` returns a `TailEstimate` with `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all knots and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives
 
 $$
 \left|G(z)-\sum_{k=0}^{N-1}\frac{M_k}{z^{k+1}}\right|
@@ -114,6 +154,18 @@ print(re[0])  # -log(2)
 ```
 
 At a nonzero endpoint the physical hard-cut transform diverges. For comparison with NRG Ljubljana, `endpoint=KKEndpoint.subtracted` evaluates the integral at each outer knot $e$ with $S(E)$ replaced by $S(E)-S(e)$. The static term stays in place. Interior and exterior arguments are unaffected. This finite diagnostic is not the physical limit from inside the band. The default is `KKEndpoint.physical`.
+
+### Does a small omitted tail matter near zero?
+
+If the missing density lies entirely at $|E|\ge D$ and has finite absolute weight $W$, its effect at $|\omega|<D$ obeys
+
+$$
+|\delta G(\omega)|\le \frac{W}{D-|\omega|},\qquad
+\delta G(0)=-\int_{\rm out}\frac{A(E)}{E}\thinspace dE,\qquad
+\delta G'(0)=-\int_{\rm out}\frac{A(E)}{E^2}\thinspace dE.
+$$
+
+Even tails cancel in the value at zero but **add** in the slope. For the [inverse-square completion](../examples/spectral-tail/) $D=1$ and $A_{\rm out}=1/(4E^2)$: $\delta G(0)=0$ yet $\delta G'(0)=-1/6$. A KK check at the symmetry point can pass even when a derivative inferred from nearby frequencies is biased. Repeat the analysis with a physically motivated exterior and retain the shift as a sensitivity to that assumption.
 
 ## Completing the spectrum outside a table
 
@@ -144,13 +196,13 @@ $$
 
 Near zero we sum $J_n(q)=-\sum_{k\ge0}q^k/(n+k)$ instead. At a continuous join the two logarithms cancel before evaluation. When the common density there is nonzero only `value` exists; `exterior` is absent. A density jump gives a logarithmic divergence at the join and raises an exception. Matching is tested to $32\epsilon$ times the larger endpoint magnitude.
 
-With Eigen, `matrix_completed_transform` accepts a `MatrixSpectrum`, coefficient matrices and an optional constant matrix. The integral acts on each complex entry. For a physical equilibrium fermion check positivity of the **whole** spectral matrix, including the exterior, and Hermiticity of the static term. The routines impose a dispersion relation for the specified data; they do not infer missing coefficients or guarantee positivity.
+With Eigen, `matrix_completed_transform` accepts a `MatrixSpectrum`, coefficient matrices and an optional constant matrix. The integral acts on each complex entry. The Python results are `CompletedTransform` and `MatrixCompletedTransform`; C++ uses `CompletedTransform<Complex>` and `CompletedTransform<Matrix>`. For a physical equilibrium fermion check positivity of the **whole** spectral matrix, including the exterior, and Hermiticity of the static term. The routines impose a dispersion relation for the specified data; they do not infer missing coefficients or guarantee positivity.
 
 The coefficients are not moments in a series for $G(z)$. The original `Spectrum`, its compact moments and its thermal integrals are unchanged. In C++ include `<zeleno/completion.hpp>` or `<zeleno/matrix_spectrum.hpp>`.
 
 ### Thermal integrals with exterior weight
 
-Use `completed_occupation(s, temperature, coefficients)` or `completed_imaginary_time(s, tau, beta, coefficients)` for a fermion. `completed_boson_time(s, tau, beta, coefficients, static_weight=0)` uses the commutator kernel. Each accepts a final `atol=1e-11`. The corresponding `matrix_completed_` routines take coefficient matrices, and the optional static bosonic weight is a matrix. These integrals require **finite absolute mass**, hence $c_0=c_1=0$. A constant exterior permitted in a symmetrically cut off dispersion integral would give a divergent occupation.
+Use `completed_occupation(s, temperature, coefficients)` or `completed_imaginary_time(s, tau, beta, coefficients)` for a fermion. `completed_boson_time(s, tau, beta, coefficients, static_weight=0)` uses the commutator kernel. Each accepts a final `atol=1e-11`. The corresponding `matrix_completed_occupation`, `matrix_completed_imaginary_time` and `matrix_completed_boson_time` take coefficient matrices, and the optional static bosonic weight is a matrix. These integrals require **finite absolute mass**, hence $c_0=c_1=0$. A constant exterior permitted in a symmetrically cut off dispersion integral would give a divergent occupation.
 
 On each side with endpoint $e$, substitute $E=e/u$. After including the Jacobian the density becomes
 
@@ -159,6 +211,8 @@ $$
 $$
 
 In particular odd powers change sign between sides. The compact part includes any explicit poles once. For a fermion check that $-G(\beta^-)$ agrees with the completed occupation, and compare the endpoint sum with the **completed** mass.
+
+In the [matrix thermal calculation](../examples/matrix-thermal/) only one normalized direction $v=(1,i)^T/\sqrt2$ has missing weight. With $P=vv^\dagger$, the deficit is $P/2$. At half filling the truncated occupation matrix is $I/2-P/4$, so $\langle d_1^\dagger d_0\rangle=i/8$ in zero-based notation. Completing the spectrum sets this apparent orbital coherence to zero. A scalar rescaling of the trace cannot remove it. In the bosonic part of the same calculation the exterior coefficient multiplies $1/E^3$; that odd sign is essential to obtain the nonzero midpoint contribution.
 
 ## Analytic band edges
 
@@ -170,6 +224,8 @@ $$
 $$
 
 Inside the band the chain has inverse square-root singularities at either end. Both densities vanish outside. With $r=\sqrt{z-D}\sqrt{z+D}$ chosen so $r\sim z$, the results are $2/(z+r)$ and $1/r$ respectively. The former avoids a subtraction for large $z$. The latter diverges at $z=\pm D$. These functions also provide independent checks of calculations using a tabulated density.
+
+In C++ `band_root(z,D)` returns $r$. Below the lower edge $r$ must be **negative** on the real axis. Taking the principal square root of the product $z^2-D^2$ would instead make the chain propagator positive there. Check $z=-2D$ where $G_{\rm chain}=-1/(\sqrt3 D)$, and $z=0+i0^+$ where $G_{\rm chain}=-i/D$. The retarded branch must pass both checks.
 
 ### Integrable power laws
 
@@ -209,3 +265,16 @@ K(\omega,e)=\frac{\exp[-(\log|\omega/e|/b)^2]}{b\sqrt{\pi}\thinspace|\omega|}.
 $$
 
 On the other half-axis the kernel vanishes. A zero-energy pole requires another prescription. These kernels integrate to one on their full domains, but a finite sampled mesh need not capture the full area. Broadening can shift moments and obscure nearby lines. Compare widths before interpreting a satellite.
+
+### A line broadened in two different ways
+
+For a real unit mass at $e$, evaluating $G(\omega+ib)=1/(\omega-e+ib)$ gives a Lorentzian exactly. For a complex weight $W=u+iv$, however,
+
+$$
+-\frac1\pi\mathrm{Im}\frac{W}{\omega-e+ib}
+=\frac{ub-v(\omega-e)}{\pi[(\omega-e)^2+b^2]} .
+$$
+
+`broaden` returns the **complex density** $W K$. Its real part contains only the first term. For $W=i$, $e=0$ and $b=0.1$, the real part of this density vanishes everywhere, whereas the retarded expression at $\omega=0.1$ is $-5/\pi$. This dispersive contribution is essential for the [transient spectrum](../examples/quench/). For a diagonal equilibrium fermion with real residues the two prescriptions agree on the imaginary part, provided the same Lorentzian width is used.
+
+For a Gaussian with the same numerical $b$ the maximum is $1/(b\sqrt\pi)$ and the half-width at half maximum is $b\sqrt{\log 2}$. The Lorentzian has maximum $1/(\pi b)$ and half-width $b$. Matching the area and matching the peak height therefore require different comparisons. The Lorentzian has no finite absolute first moment on the full line, even when the underlying discrete spectrum has moments of every order.

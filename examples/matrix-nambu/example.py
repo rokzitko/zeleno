@@ -14,3 +14,6 @@ r = z.reconstruct_matrix_spectrum(raw, [unit], nambu=True, atol=1e-14)
 for pole in r.spectrum.poles:
     w = pole.weight.real
     print(pole.energy, w[0,0], w[2,2], w[0,3])
+rotated = z.nambu_rotate(r.spectrum.poles[1].weight, np.pi/2)
+print("# rotated anomalous weight:", rotated[0,3])
+np.testing.assert_allclose(rotated[0,3], -.5j*gap/e)

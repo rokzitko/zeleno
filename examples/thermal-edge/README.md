@@ -1,5 +1,34 @@
 # A divergent band edge and a static fluctuation
 
-Compare two low-energy contributions at the temperatures in `input.dat`. The fermion band has $A(E)=1/(2\sqrt E)$ for $0<E<1$. Substitution $E=u^2$ gives the reference occupation $\int_0^1 f(u^2)\thinspace du$. The occupation tends to zero as $\sqrt T$ at low temperature.
+Large spectral intensity close to zero and a strictly static fluctuation can both affect thermal data. They behave differently as $T\to0$. Compile `example.cpp` or run `python example.py` to compare two independent systems. Each row gives inverse temperature $\beta$, static weight $C$ and oscillator energy $\Omega$.
 
-Independently, a bosonic coordinate has commutator weights $+1,-1$ at $\Omega,-\Omega$ and a frozen fluctuation $C$. Its midpoint correlator is $-1/\sinh(\beta\Omega/2)-C$ and the zero Matsubara component is $-2/\Omega-\beta C$. The output gives $\beta$, fermion occupation and the two bosonic quantities. A zero-energy commutator pole would give a divergent kernel.
+## A fermion band starting at the chemical potential
+
+The density diverges at its lower edge but the integral exists. `PowerBand` accepts the exponent $-1/2$ without sampling the singularity. For unit total weight,
+
+$$
+A(E)=\frac{1}{2\sqrt{E}},\quad 0<E<1,\qquad
+n(T)=\int_0^1\frac{du}{e^{u^2/T}+1}=-G(\beta^-).
+$$
+
+The substitution is $E=u^2$. Scaling $u$ by $\sqrt T$ shows that the occupied weight vanishes as $\sqrt T$. At $E=1/4$ the density is one and $\mathrm{Im}\thinspace G^R=-\pi$, as printed in the comment line.
+
+## A fluctuating bosonic coordinate
+
+The commutator spectrum has weights $+1,-1$ at $\Omega,-\Omega$. A time-independent correlation $C$ has no commutator weight, but it survives in the thermal function:
+
+$$
+G_B(\beta/2)=-\frac{1}{\sinh(\beta\Omega/2)}-C,\qquad
+G_B(i\nu_0)=-\frac{2}{\Omega}-\beta C .
+$$
+
+`boson(0.)` evaluates only the dispersive term. The program subtracts $\beta C$ explicitly in frequency space, and passes the positive correlation to `boson_time` in imaginary time.
+
+## Expected results
+
+| $\beta$ | $n$ | $G_B(\beta/2)$ | $G_B(i\nu_0)$ |
+|---:|---:|---:|---:|
+| 2 | 0.35244913 | -1.37599174 | -3.0 |
+| 8 | 0.18951216 | -0.33166009 | -4.5 |
+
+On cooling, the oscillator contribution to the midpoint dies away exponentially. The constant $-0.25$ remains, with an integral growing in magnitude like $\beta$. Set $C=0$ to isolate the oscillator: the last column then stays at $-2.5$. A zero-energy commutator pole would instead give a divergent Bose kernel.

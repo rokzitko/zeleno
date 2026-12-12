@@ -2,6 +2,20 @@
 % Pandoc adds image alt text; older graphicx has no such key.
 \@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}
 \makeatother
+\usepackage{needspace}
+\usepackage{float}
+\floatplacement{figure}{H}
+\usepackage{fancyhdr}
+\definecolor{zeleno}{HTML}{006553}
+\setlength{\headheight}{14pt}
+\fancypagestyle{manual}{
+  \fancyhf{}
+  \fancyhead[L]{\small\color{zeleno}\textbf{Zeleno}}
+  \fancyhead[R]{\footnotesize\nouppercase{\leftmark}}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0.3pt}
+}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
 \lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
   keepspaces=true,showstringspaces=false,upquote=true}
 \setlength{\emergencystretch}{3em}
