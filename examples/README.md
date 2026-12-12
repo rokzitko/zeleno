@@ -32,6 +32,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Compute both retarded components from a density | [Retarded propagator](retarded/) | C++, Python |
 | Quantify missing tails on an entire KK grid | [Finite-window dispersion](kk-grid/) | C++, Python |
 | Sample an asymmetric band at imaginary frequencies | [Density to Matsubara](density-iw/) | C++, Python |
+| Recover the occupation from thermal endpoints | [Density to imaginary time](density-tau/) | C++, Python |
 
 ## Further calculations
 

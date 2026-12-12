@@ -15,6 +15,7 @@ curves = {
     "retarded": (r"$\omega$", "Inverse energy", {1:"A", 2:r"Re $G^R$", 3:r"Im $G^R$"}),
     "kk-grid": (r"$\omega$", "Re G minus exact", {3:"Cut at 1", 4:"Cut at 4"}),
     "density-iw": (r"$\omega_n$", "Inverse energy", {1:"Re G", 2:"Im G"}),
+    "density-tau": (r"$\tau/\beta$", r"$G(\tau)$", {1:r"$\beta=4$", 2:r"$\beta=16$"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
