@@ -22,6 +22,7 @@ curves = {
     "nrg-observables": (r"$\omega$", "Spectral density", {1:"Single twist", 2:"Four twists"}),
     "bethe-step": (r"$\omega_n$", "Imaginary part", {1:"Local G", 2:"Bath", 3:"Weiss G"}),
     "matrix-orbitals": (r"$\omega$", "Spectral density", {1:r"$A_{00}$", 2:r"$A_{11}$", 3:r"Im $A_{01}$"}),
+    "oscillator": (r"$\tau$", r"$D(\tau)$", {1:"Oscillator", 2:"With static weight"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")
