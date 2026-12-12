@@ -36,7 +36,7 @@ for script in sorted(examples.glob("*/example.py")):
         print(name, cmd[0], "OK")
 
 # Chapter listings must also work as standalone programs from the project root.
-for chapter in sorted((examples.parent/"docs").glob("*.md")):
+for chapter in [examples.parent/"README.md", *sorted((examples.parent/"docs").glob("*.md"))]:
     if chapter.stem == "exchange" and not args.triqs:
         continue
     text = chapter.read_text()

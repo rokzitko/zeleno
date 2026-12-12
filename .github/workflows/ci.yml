@@ -56,6 +56,8 @@ jobs:
           else
             python examples/check.py --cpp-dir build --hdf5
           fi
+      - name: Check file-to-observable workflows and regenerate independent references
+        run: python -m pytest -q tests/workflows
       - name: Audit example and reference coverage
         if: matrix.python == '3.12'
         run: |
