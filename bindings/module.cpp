@@ -85,6 +85,10 @@ NB_MODULE(_core, m) {
   m.def("improved_self_energy",&improved_self_energy,"hartree"_a,"g"_a,"left"_a,"right"_a,"irreducible"_a);
   m.def("hybridization",&hybridization,"zeta"_a,"g"_a);
   m.def("lattice_hybridization",&lattice_hybridization,"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10);
+  m.def("bath_pole",&bath_pole,"spectrum"_a,"lower"_a,"upper"_a,"normalization_tolerance"_a=1e-10,
+        nb::call_guard<nb::gil_scoped_release>());
+  m.def("bath_poles",&bath_poles,"spectrum"_a,"normalization_tolerance"_a=1e-10,
+        nb::call_guard<nb::gil_scoped_release>());
   nb::enum_<Status>(m,"Status")
     .value("passed",Status::pass).value("failed",Status::fail)
     .value("inconclusive",Status::inconclusive).value("not_applicable",Status::not_applicable);

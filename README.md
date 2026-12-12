@@ -38,6 +38,7 @@ print(z.format_report(z.diagnose_fermion(
 | How do I reconstruct a retarded function on an irregular grid? | [Hilbert and Kramers–Kronig transforms](docs/spectra.md) |
 | How do I avoid losing the first energy-weighted transform to roundoff? | [Cubic interpolation and moments](examples/weighted-band/) |
 | How do I reconstruct a matrix self-energy or DMFT bath? | [Dyson equations and hybridization](docs/dyson.md) |
+| Does a gap in the DOS give a pole in the hybridization? | [Gapped bands](examples/gapped-bands/) and [pole uncertainties](examples/bath-pole/) |
 | How do I average NRG twists and broaden elastic and inelastic lines? | [NRG broadening](docs/nrg.md) |
 | How do moments affect the imaginary-time discontinuity? | [Hubbard atom](examples/hubbard-atom/) |
 | Is negative spectral weight after a quench unphysical? | [Two-time functions](docs/time.md) |

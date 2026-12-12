@@ -89,3 +89,43 @@ $$
 `matrix_lattice_hybridization(g, left, right, second)` takes these four averages in order. The combination is invariant under replacing $T_k$ in all numerators by $T_k+B$ for a constant matrix $B$, even when $B$ and $G_k$ do not commute. Centering the hopping reduces cancellation. In particular $Q$ involves $T_k$ on **both** sides of $G_k$.
 
 These formulas require invertible local $G$. A zero of $G$ can signal a bath pole. The routines raise an exception at a singular solve; they do not prescribe a pole weight or add an imaginary regulator.
+
+## Isolated poles in scalar gaps
+
+Let $dP(E)$ be the normalized, nonnegative spectral measure of a scalar propagator. Inside an open interval free of spectral weight, $G(x)$ is real and strictly decreasing:
+
+$$
+G(x)=\int\frac{dP(E)}{x-E},\qquad
+G'(x)=-\int\frac{dP(E)}{(x-E)^2}<0 .
+$$
+
+There is exactly one zero $x_0$ if the one-sided limits at the left and right ends are respectively positive and negative. Otherwise the interval contains no zero. For $\Delta(z)=z-m-1/G(z)$ the singular part is
+
+$$
+\Delta_{\mathrm{pole}}(z)=\frac{R}{z-x_0},\qquad
+R=-\frac{1}{G'(x_0)}>0 .
+$$
+
+The residue has units of energy squared. It is the weight of the delta function in $-\mathrm{Im}\thinspace\Delta^R/\pi$, or $|V|^2$ for a bath orbital coupled by $V$.
+
+`bath_pole(spectrum, lower, upper)` searches one open interval. It returns a `Pole` with `energy` $x_0$ and `weight` $R$, or an empty optional (`None` in Python) if there is no interior zero. The endpoints may be discrete levels or band edges. Any positive spectral weight **inside** the interval is an error. `bath_poles(spectrum)` searches all gaps between connected components of the support and returns the poles in increasing energy order. Both accept the same `normalization_tolerance=1e-10` as `lattice_hybridization`. In C++ include `<zeleno/bath.hpp>`.
+
+```python
+import zeleno as z
+
+dos = z.Spectrum(poles=[z.Pole(-1, .75), z.Pole(1, .25)])
+pole = z.bath_pole(dos, -1, 1)
+print(pole.energy, pole.weight.real)  # 0.5 0.75
+```
+
+For a purely discrete spectrum with $N$ distinct levels of positive weight there are $N-1$ interlacing bath poles. Their residues sum to the band variance. With a continuum, some weight can remain in the continuous part of the bath. A single vanishing knot does not split a band. Use unbroadened data: even a small positive background fills a gap. Each search evaluates the whole spectrum repeatedly; scanning all gaps of a discrete spectrum costs order $N^2$.
+
+Zeleno bisects the gap and integrates the derivative on the same linear or Steffen panels as the propagator. It retains the displacement from the nearer endpoint when calculating $R$. If the reported energy would round to an endpoint or a boundary sign is unresolved, the search raises an exception. The sign check flags nonzero boundary values no larger in magnitude than $32\epsilon$ times the sum of absolute contributions, where $\epsilon$ is double-precision machine epsilon. At a band edge where the density vanishes, a computed zero is also inconclusive. A rounding error there can mimic an isolated pole.
+
+**Which frequency is the pole in?** For a lattice DOS these are poles in the Hilbert-transform argument $z$. If $z=z(\nu)$ is analytic and $z(\nu_0)=x_0$ with $z'(\nu_0)\ne0$, the residue in $\nu$ is $R/z'(\nu_0)$. For a measured impurity spectrum the pole of $-1/G$ belongs entirely to the bath only when $\zeta$ is regular there. For example, the half-filled Hubbard atom with $U=2$ has $G(z)=z/(z^2-1)$ and $\zeta=z-1/z$. The pole of $-1/G$ at zero cancels against the self-energy contribution in $\zeta$: the atom has no bath.
+
+### Tracking a pole across samples
+
+Near a simple zero of $G$, the inverse at a fixed frequency can vary strongly between samples. Track the zero and the residue together instead. In Python, `jackknife_bath_pole(make_spectrum, lower, upper, *bins)` calls `make_spectrum` on the paired means of independent bins to construct a `Spectrum` for the full sample and each deletion. The optional keyword `normalization_tolerance` defaults to `1e-10`. The `Jackknife` result gives the position and residue in that order, with their joint covariance.
+
+Choose a fixed interval that isolates the same pole throughout. If any sample fills the gap, loses the zero or has an unresolved pole, the calculation raises an exception. Dropping such samples would condition the errors on the pole being detected.

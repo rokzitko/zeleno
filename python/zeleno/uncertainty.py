@@ -1,6 +1,7 @@
 """Statistical errors for functions of means of independent bins."""
 from dataclasses import dataclass
 import numpy as np
+from ._core import bath_pole
 
 
 @dataclass(frozen=True)
@@ -35,3 +36,13 @@ def jackknife(estimator, *bins):
     deviations = replicas - replicas.mean(axis=0)
     error = np.sqrt((n-1)/n * np.sum(np.abs(deviations)**2, axis=0))
     return Jackknife(value, replicas, error)
+
+
+def jackknife_bath_pole(make_spectrum, lower, upper, *bins, normalization_tolerance=1e-10):
+    """Track [energy, residue] in one fixed gap of each spectrum built from paired bin means."""
+    def estimate(*means):
+        pole = bath_pole(make_spectrum(*means), lower, upper, normalization_tolerance)
+        if pole is None:
+            raise ValueError("No isolated bath pole in the specified gap for a jackknife sample")
+        return np.array([pole.energy, pole.weight.real])
+    return jackknife(estimate, *bins)

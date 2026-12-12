@@ -20,6 +20,16 @@ inline double cancellation(Complex a, Complex b, Complex difference) {
   if (difference == 0.0) return std::numeric_limits<double>::infinity();
   return std::abs(a/difference)+std::abs(b/difference);
 }
+
+inline double dos_mass(const Spectrum &dos, double tolerance) {
+  require(tolerance >= 0 && std::isfinite(tolerance), "Invalid DOS normalization tolerance");
+  const auto positive = [](Complex w) { return w.imag() == 0 && w.real() >= 0; };
+  for (const auto &w : dos.density()) require(positive(w), "Expected a nonnegative real DOS");
+  for (const auto &p : dos.poles()) require(positive(p.weight), "Expected nonnegative real DOS weights");
+  const double mass = dos.moment(0).real();
+  require(mass > 0 && std::abs(mass-1) <= tolerance, "DOS must have unit weight");
+  return mass;
+}
 } // namespace detail
 
 inline DysonResult dyson(Complex g0, Complex sigma) {
@@ -51,13 +61,7 @@ inline DysonResult hybridization(Complex zeta, Complex g) {
 // dispersion only once. The two forms are identical for the represented
 // measure, including when its weight differs from one by quadrature error.
 inline DysonResult lattice_hybridization(const Spectrum &dos, Complex z, double normalization_tolerance = 1e-10) {
-  detail::require(normalization_tolerance >= 0 && std::isfinite(normalization_tolerance),
-                  "Invalid DOS normalization tolerance");
-  const auto positive = [](Complex w) { return w.imag() == 0 && w.real() >= 0; };
-  for (const auto &w : dos.density()) detail::require(positive(w), "Expected a nonnegative real DOS");
-  for (const auto &p : dos.poles()) detail::require(positive(p.weight), "Expected nonnegative real DOS weights");
-  const double mass = dos.moment(0).real();
-  detail::require(mass > 0 && std::abs(mass-1) <= normalization_tolerance, "DOS must have unit weight");
+  const double mass = detail::dos_mass(dos,normalization_tolerance);
   const auto g = dos(z);
   if (g == 0.) throw std::domain_error("Hybridization undefined at a zero of the local Green function");
   // Center the weights *before* integration. Retain the residual first

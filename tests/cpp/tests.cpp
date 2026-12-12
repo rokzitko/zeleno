@@ -135,3 +135,33 @@ TEST_CASE("A pair of equal poles at plus and minus t gives Delta=t^2/z") {
   CHECK_THROWS_AS(lattice_hybridization(Spectrum{},z),std::invalid_argument);
   CHECK_THROWS_AS(lattice_hybridization(Spectrum({}, {}, {{0.,1.1},{1.,-0.1}}),z),std::invalid_argument);
 }
+
+TEST_CASE("Only zeros inside empty spectral intervals give isolated bath poles") {
+  Spectrum pair({}, {}, {{1.,0.25},{-1.,0.5},{0.,0.},{-1.,0.25}});
+  const auto pole = bath_pole(pair,-1.,1.);
+  REQUIRE(pole.has_value());
+  CHECK(pole->energy == 0.5);
+  CHECK(std::abs(pole->weight-0.75) < 1e-15);
+  CHECK_FALSE(bath_pole(pair,-1.,0.5).has_value());
+  CHECK_FALSE(bath_pole(pair,0.6,1.).has_value());
+  CHECK_THROWS_AS(bath_pole(pair,-2.,0.),std::invalid_argument);
+  CHECK_THROWS_AS(bath_pole(pair,0.,0.),std::invalid_argument);
+  CHECK_THROWS_AS(bath_pole(pair,NAN,1.),std::invalid_argument);
+  CHECK_THROWS_AS(bath_poles(Spectrum{}),std::invalid_argument);
+  CHECK_THROWS_AS(bath_poles(Spectrum({}, {}, {{0.,1.1},{2.,-0.1}})),std::invalid_argument);
+  CHECK(bath_poles(Spectrum({}, {}, {{1.,1.}})).empty());
+}
+
+TEST_CASE("The pole residue is the inverse spectral integral of 1/(x-E)^2") {
+  // A(E) = |E|-1 on 1 < |E| < 2; integral at x=0 is 2 log(2)-1.
+  Spectrum bands({-2.,-1.,0.,1.,2.},{1.,0.,0.,0.,1.});
+  const auto poles = bath_poles(bands);
+  REQUIRE(poles.size() == 1);
+  CHECK(poles[0].energy == 0.);
+  CHECK(std::abs(poles[0].weight-1/(2*std::log(2.)-1)) < 3e-15);
+  CHECK_THROWS_AS(bath_pole(bands,-1.5,0.5),std::invalid_argument);
+  // A single zero of the density is not an open gap.
+  Spectrum cusp({-1.,0.,1.},{1.,0.,1.});
+  CHECK(bath_poles(cusp).empty());
+  CHECK_THROWS_AS(bath_pole(cusp,-0.1,0.1),std::invalid_argument);
+}

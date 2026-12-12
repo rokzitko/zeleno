@@ -2,6 +2,7 @@
 #pragma once
 
 #include "analysis.hpp"
+#include "bath.hpp"
 #include "broaden.hpp"
 #include "diagnostics.hpp"
 #include "dyson.hpp"
