@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[1]
 # Directory: (abscissa, ordinate, {column number: legend})
 curves = {
     "read-spectrum": ("T", "Occupation per spin", {1: "n"}),
+    "resonant-level": (r"$\omega$", "Inverse energy", {1:"A", 2:"Re G", 3:"Im G"}),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("names", nargs="*")

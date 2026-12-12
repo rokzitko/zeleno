@@ -28,6 +28,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | I want to… | Example | Interfaces |
 |---|---|---|
 | Check a file and integrate the occupied weight | [Spectral sum rules](read-spectrum/) | C++, Python |
+| Predict a resonance width and occupation | [Resonant level](resonant-level/) | C++, Python |
 
 ## Further calculations
 
