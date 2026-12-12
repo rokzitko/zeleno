@@ -36,6 +36,7 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Transform a positive-frequency solver file and return | [Matsubara round trip](iw-roundtrip/) | C++, Python |
 | Extract a small self-energy from two propagators | [Dyson cancellation](dyson-grid/) | C++, Python |
 | Turn line weights into continuous curves | [Three broadening kernels](broaden-lines/) | C++, Python |
+| Average twists before computing observables | [NRG to occupation](nrg-observables/) | C++, Python |
 
 ## Further calculations
 
