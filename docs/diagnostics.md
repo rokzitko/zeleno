@@ -89,7 +89,10 @@ For the full redundant spinor $(d_1,\ldots,d_N,d_1^\dagger,\ldots,d_N^\dagger)^T
 
 $$
 A(E)=P A(-E)^T P,\qquad M_k=(-1)^k P M_k^T P,
-\qquad P=\begin{pmatrix}0&I_N\\I_N&0\end{pmatrix}.
+\qquad P=\begin{pmatrix}
+0 & I_N \\
+I_N & 0
+\end{pmatrix}.
 $$
 
 Knots and pole energies must each be exact reflection pairs in reverse index order, with equal errors in a pair. Project the average of each pair in the common basis, then reflect the result. A reduced spinor such as $(d_\uparrow,d_\downarrow^\dagger)^T$ need not obey this relation. Use the full spinor or supply the appropriate convention outside this fit.
@@ -103,8 +106,14 @@ $$
 \sum_J \sigma_j^2 & \sum_J \sigma_j^2 E_j\\
 \sum_J \sigma_j^2 E_j & \sum_J \sigma_j^2 E_j^2
 \end{pmatrix}
-\begin{pmatrix}a\\b\end{pmatrix}
-=\begin{pmatrix}M_0-\sum_J w_j\\M_1-\sum_J E_j w_j\end{pmatrix}.
+\begin{pmatrix}
+a \\
+b
+\end{pmatrix}
+=\begin{pmatrix}
+M_0-\sum_J w_j \\
+M_1-\sum_J E_j w_j
+\end{pmatrix}.
 $$
 
 The omitted lines must have nonpositive unconstrained predictions with these same multipliers. This provides a hand check on the [five-line example](../examples/reconstruction/). Removing the central line makes the off-diagonal sums vanish. The missing mass is 0.16 and the missing first moment is 0.12. The line at $+1$ moves by about $+0.12666$, the line at $-1$ by just $+0.01127$. Equal errors on these two lines do not imply equal corrections when the first moment is constrained.

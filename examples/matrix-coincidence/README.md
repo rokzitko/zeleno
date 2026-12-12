@@ -11,8 +11,15 @@ All site energies vanish. Each input row gives $J$ and $V$.
 In the order (impurity 0, impurity 1, bath) the Hamiltonian and the inverse of the projected resolvent are
 
 $$
-H=\begin{pmatrix}0&iJ&V\\-iJ&0&0\\V&0&0\end{pmatrix},
-\qquad G^{-1}=\begin{pmatrix}z-V^2/z&-iJ\\iJ&z\end{pmatrix}.
+H=\begin{pmatrix}
+0 & iJ & V \\
+-iJ & 0 & 0 \\
+V & 0 & 0
+\end{pmatrix},
+\qquad G^{-1}=\begin{pmatrix}
+z-V^2/z & -iJ \\
+iJ & z
+\end{pmatrix}.
 $$
 
 The three levels are $0$ and $\pm\sqrt{J^2+V^2}$. The zero mode has amplitudes proportional to $(0,V,-iJ)^T$. The local pole at zero has

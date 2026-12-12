@@ -12,7 +12,7 @@ The pair of numbers $(0,0.25)$ could mean a pole at zero with mass $0.25$, a den
 | Bath damping $\Gamma$ | Use $\Gamma/\pi$ for the spectrum of $\Delta$ | Integrated coupling squared |
 | Complex values of $G(i\omega_n)$ | Use the Matsubara sum with $1/\beta$ | Specified frequency and moment convention |
 
-For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. Treating the five knots of a step-$0.5$ grid as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
+For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. With spacing $0.5$, treating the five sampled heights as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
 
 ## NRG Ljubljana
 

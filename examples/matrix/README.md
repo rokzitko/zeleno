@@ -7,9 +7,15 @@ Two orbitals each have positive diagonal spectral weight at a given frequency. C
 With Eigen enabled, build `example_matrix` or run `python example.py`. Each row contains real and imaginary parts of two consecutive entries of $G^R$. The spectral matrix at this frequency is $A=\Gamma/\pi$, with
 
 $$
-G^R=\begin{pmatrix}-i&2\\-2&-i\end{pmatrix},\qquad
+G^R=\begin{pmatrix}
+-i & 2 \\
+-2 & -i
+\end{pmatrix},\qquad
 \Gamma=-\frac{G^R-G^{R\dagger}}{2i}
-=\begin{pmatrix}1&2i\\-2i&1\end{pmatrix}.
+=\begin{pmatrix}
+1 & 2i \\
+-2i & 1
+\end{pmatrix}.
 $$
 
 For a normalized orbital $v$ the damping is $v^\dagger\Gamma v$. Taking the elementwise imaginary part would miss the **real antisymmetric** contribution completely. In fact $v=(1,i)^T/\sqrt2$ gives $-1$. Equivalently, the positivity bound $|\Gamma_{01}|^2\le\Gamma_{00}\Gamma_{11}$ fails by a factor of four.

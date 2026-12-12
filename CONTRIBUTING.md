@@ -75,4 +75,6 @@ python tools/manual.py
 python -m mkdocs build --strict
 ```
 
-Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. The scripts do not need a solver, a network connection or external research data.
+Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. These builds do not need a solver, a network connection or external research data.
+
+GitHub processes Markdown before typesetting the mathematics. End each matrix row at `\\` and start the next row on a new line. Use `\ast` for convolution and `\thinspace` for spacing. Asterisks and underscores can otherwise turn parts of a formula into italics. To run the separate online CI check, use `python tools/check_github_math.py` with an authenticated GitHub CLI. It sends the tracked Markdown files to GitHub's preview API and compares the formulas passed to the renderer with the source.

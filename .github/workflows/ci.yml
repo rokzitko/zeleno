@@ -94,12 +94,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Check GitHub math escapes
+      - name: Check GitHub math rendering
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git grep -n -F '\,' -- '*.md'; then
             echo 'Use \thinspace in Markdown. GitHub turns backslash-comma into a literal comma.'
             exit 1
           fi
+          python tools/check_github_math.py
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern qpdf

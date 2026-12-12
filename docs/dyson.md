@@ -46,7 +46,7 @@ $$
 \Sigma=\Sigma_H+C-F_lG^{-1}F_r .
 $$
 
-For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](https://doi.org/10.1103/PhysRevB.105.245132). Include the interaction coefficients in $q_i$ exactly once. For example, for $U n_\uparrow n_\downarrow$ one has $q_\uparrow=U n_\downarrow d_\uparrow$ and $(\Sigma_H)_{\uparrow\uparrow}=U\langle n_\downarrow\rangle$.
+For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](https://doi.org/10.1103/PhysRevB.105.245132). Include the interaction coefficients in $q_i$ exactly once. For example, for $U n_\uparrow n_\downarrow$ one has $q_\uparrow=U n_\downarrow d_\uparrow$ and a spin-up Hartree shift $U\langle n_\downarrow\rangle$.
 
 `improved_self_energy(hartree, g, left, right, irreducible)` returns a scalar complex number. Its last argument is the **full** correlator $C$, before subtraction.
 
@@ -293,7 +293,10 @@ In the [six-level example](../examples/matrix-poles/) the degenerate bath energy
 
 $$
 R=v_1v_1^\dagger+v_2v_2^\dagger
-=\begin{pmatrix}0.0433&-0.0023i\\0.0023i&0.0986\end{pmatrix}.
+=\begin{pmatrix}
+0.0433 & -0.0023i \\
+0.0023i & 0.0986
+\end{pmatrix}.
 $$
 
 Its trace is $0.1419$ and both eigenvalues are positive. As $z$ passes through the common energy the determinant of $G$ vanishes quadratically without a sign change. Rotating the bath columns by a unitary matrix leaves $R$ invariant. Splitting the energies instead changes $G$: each distinct pole now carries a rank-one residue. When studying an apparent splitting, compare the **summed** weight as well as the positions and individual ranks while refining the data.

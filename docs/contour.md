@@ -22,7 +22,7 @@ The arguments here denote contour times. Each vertex uses the coupling on its ow
 
 ## Langreth rules
 
-Write $\cdot$ for integration with $dt$ from $t_0$ to $t_f$ and $\star$ for integration with $-i\thinspace d\tau$ from $0$ to $\beta$. Use $r$ for a real first and imaginary second argument, $l$ for the reverse order, and $v$ for two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A*B$ are
+Write $\cdot$ for integration with $dt$ from $t_0$ to $t_f$ and $\star$ for integration with $-i\thinspace d\tau$ from $0$ to $\beta$. Use $r$ for a real first and imaginary second argument, $l$ for the reverse order, and $v$ for two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A\ast B$ are
 
 $$
 \begin{aligned}
@@ -64,7 +64,7 @@ $$
 
 The diagonal is the source diagonal. Each subsequent step divides by $1-(t_i-t_{i-1})K^R(t_i,t_i)/2$. A numerically singular step raises an error. For a retarded Dyson equation choose $B^R=g^R$ and $K^R=g^R\cdot\Sigma^R$.
 
-`contour_dyson(bare, sigma)` returns the entire `Contour` solving $G=g+K*G$ with $K=g*\Sigma$. The grouping specifies the discretization: at finite mesh spacing numerical products need not be associative. The solver first finds $G^A$ by backward substitution. With a vertical branch it solves for $G^v,G^l$ using the common discretization of $1-K^v\star$ and partial pivoting. The jump of $G^v$ is that of $g^v$. Then $G^r$ and the real components follow by forward substitution, for example
+`contour_dyson(bare, sigma)` returns the entire `Contour` solving $G=g+K\ast G$ with $K=g\ast\Sigma$. The grouping specifies the discretization: at finite mesh spacing numerical products need not be associative. The solver first finds $G^A$ by backward substitution. With a vertical branch it solves for $G^v,G^l$ using the common discretization of $1-K^v\star$ and partial pivoting. The jump of $G^v$ is that of $g^v$. Then $G^r$ and the real components follow by forward substitution, for example
 
 $$
 G^<=g^<+K^R\cdot G^<+K^<\cdot G^A+K^r\star G^l.

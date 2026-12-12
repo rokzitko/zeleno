@@ -7,9 +7,18 @@ A matrix equation-of-motion estimator needs two mixed correlators. Can one be re
 The two measured orbitals have Hamiltonian $h$ and couple to an auxiliary level at zero with hopping column $v$. Each input is a positive $\omega$ with $z=i\omega$.
 
 $$
-h=\begin{pmatrix}0.2&0.3\\0.3&-0.2\end{pmatrix},
-\quad v=\begin{pmatrix}0.4\\0.3i\end{pmatrix},\qquad
-H=\begin{pmatrix}h&v\\v^\dagger&0\end{pmatrix}.
+h=\begin{pmatrix}
+0.2 & 0.3 \\
+0.3 & -0.2
+\end{pmatrix},
+\quad v=\begin{pmatrix}
+0.4 \\
+0.3i
+\end{pmatrix},\qquad
+H=\begin{pmatrix}
+h & v \\
+v^\dagger & 0
+\end{pmatrix}.
 $$
 
 Let $\mathcal G=(zI_3-H)^{-1}$ and $G=\mathcal G_{dd}$ its upper two-by-two block. Relative to $G_0=(zI_2-h)^{-1}$ the embedded self-energy is $\Sigma=vv^\dagger/z$. This is a prescribed dynamical self-energy, not an interaction approximation. If the third orbital were included in the bare system there would be no such term.

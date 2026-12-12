@@ -8,8 +8,14 @@ With Eigen enabled, build `example_matrix-bath` or run `python example.py`. `inp
 The onsite matrix $h$ and hopping $t$ are Hermitian but do not commute:
 
 $$
-h=\frac14\begin{pmatrix}1&1+2i\\1-2i&-1\end{pmatrix},
-\qquad t=\frac14\begin{pmatrix}0&2i\\-2i&3\end{pmatrix}.
+h=\frac14\begin{pmatrix}
+1 & 1+2i \\
+1-2i & -1
+\end{pmatrix},
+\qquad t=\frac14\begin{pmatrix}
+0 & 2i \\
+-2i & 3
+\end{pmatrix}.
 $$
 
 The even and odd sectors have Hamiltonians $h+t$ and $h-t$. The program averages the two resolvents

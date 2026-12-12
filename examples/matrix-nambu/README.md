@@ -7,8 +7,14 @@ An anomalous spectral weight can be negative even when a superconducting spectru
 With Eigen enabled, build `example_matrix-nambu` or run `python example.py`. Use the full spinor $(d_\uparrow,d_\downarrow,d_\uparrow^\dagger,d_\downarrow^\dagger)^T$. The input gives $\xi=0.6$, real gap $\Delta=0.8$ and spurious mass $\epsilon=0.08$. The Bogoliubov–de Gennes Hamiltonian is
 
 $$
-H=\begin{pmatrix}\xi I_2&D\\D^T&-\xi I_2\end{pmatrix},
-\qquad D=\Delta\begin{pmatrix}0&1\\-1&0\end{pmatrix}.
+H=\begin{pmatrix}
+\xi I_2 & D \\
+D^T & -\xi I_2
+\end{pmatrix},
+\qquad D=\Delta\begin{pmatrix}
+0 & 1 \\
+-1 & 0
+\end{pmatrix}.
 $$
 
 Since $H^2=E^2I_4$ with $E=\sqrt{\xi^2+\Delta^2}=1$, the exact residues at $\pm E$ are $P_\pm=(I_4\pm H/E)/2$. Replace them by $B_-=P_- -\epsilon P_+$ and $B_+=1.04P_+$. The first now has two negative eigenvalues.

@@ -8,7 +8,10 @@ Take the orthogonal projectors $P=vv^\dagger$, $Q=I_2-P$ for $v=(1,i)^T/\sqrt2$.
 
 $$
 A(E)=Q\delta(E)+P a(E),\qquad
-a(E)=\begin{cases}1/4 & |E|\le1,\\1/(4E^2)& |E|>1.\end{cases}
+a(E)=\begin{cases}
+1/4 & |E|\le1,\\
+1/(4E^2) & |E|>1.
+\end{cases}
 $$
 
 The compact `MatrixSpectrum` contains the pole and the constant part. Its regular value at zero is $P/4$, its mass $Q+P/2$ and its second moment $P/6$. The completed second moment diverges. At $z=i$ the compact and completed propagators are $-i(Q+\pi P/8)$ and $-i(Q+P/2)$. The code checks both matrices, including their phases.

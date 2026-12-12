@@ -16,7 +16,7 @@ $$
 =A(x)+L(x+1)-2L(x)+L(x-1),
 $$
 
-where $L(x)=\sigma\log(1+\exp(-|x|/\sigma))$. To see this, write the triangle as a sum of ramps $(E-a)_+=\max(E-a,0)$ starting at $a=-1,0,1$ with coefficients $1,-2,1$. Integrating each ramp gives $(x-a)_++L(x-a)$.
+where $L(x)=\sigma\log(1+\exp(-|x|/\sigma))$. Define the ramp $r(u)=\max(u,0)$. The triangle is a sum of three ramps $r(E-a)$ starting at $a=-1,0,1$ with coefficients $1,-2,1$. Integrating each ramp against the thermal kernel gives $r(x-a)+L(x-a)$.
 
 ## Expected results
 
