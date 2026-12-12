@@ -57,6 +57,48 @@ inline std::vector<Pole> gap_levels(const Spectrum &s) {
   return levels;
 }
 
+// Subtract nearby energies first, then restore the rounding error in
+// edge+offset (FastTwoSum). The low part can matter for a weak residue.
+struct GapPoint {
+  double energy, low;
+  GapPoint(double edge, double offset = 0.) : energy(edge+offset),
+    low(std::abs(edge) >= std::abs(offset) ? (edge-energy)+offset : (offset-energy)+edge) {}
+  double distance(double e) const { return (energy-e)+low; }
+};
+
+// For a decreasing function with a strict sign change. Bisect in the
+// displacement from the nearer endpoint, down to adjacent doubles.
+template<class F>
+GapPoint gap_zero(double lower, double upper, const F &value) {
+  const double half = (upper-lower)/2;
+  GapPoint point(lower,half);
+  double v = value(point);
+  const double edge = v > 0 ? upper : lower;
+  double lo = v > 0 ? -half : 0., hi = v > 0 ? 0. : half;
+  while (v != 0.) {
+    const double mid = std::midpoint(lo,hi);
+    if (mid == lo || mid == hi) break;
+    point = GapPoint(edge,mid);
+    v = value(point);
+    if (v > 0) lo = mid;
+    else hi = mid;
+  }
+  if (!(point.energy > lower && point.energy < upper))
+    throw std::runtime_error("Bath pole unresolved at double precision");
+  return point;
+}
+
+template<class F>
+void each_gap(std::vector<std::pair<double,double>> support, const F &visit) {
+  if (support.empty()) return;
+  std::sort(support.begin(),support.end());
+  double end = support.front().second;
+  for (const auto &[a,b] : support) {
+    if (end < a) visit(end,a);
+    end = std::max(end,b);
+  }
+}
+
 inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> slopes, std::span<const Pole> levels,
                                     double mass, double lower, double upper) {
   require(lower < upper && std::isfinite(upper-lower), "Invalid spectral gap bounds");
@@ -67,18 +109,13 @@ inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> 
   for (size_t j = 1; j < x.size(); ++j)
     require((y[j-1] == 0. && y[j] == 0.) || x[j] <= lower || x[j-1] >= upper, "Continuum inside the gap");
 
-  // Recover the rounding error in edge+offset (FastTwoSum). Subtract
-  // nearby energies first, then restore this low part for a weak residue.
-  const auto evaluate = [&](double edge, double offset) -> GapValue {
-    const double energy = edge+offset;
-    const double low = std::abs(edge) >= std::abs(offset) ? (edge-energy)+offset : (offset-energy)+edge;
-    const auto distance = [&](double e) { return (energy-e)+low; };
+  const auto evaluate = [&](GapPoint point, bool boundary = false) -> GapValue {
     Sum g, slope;
     double scale = 0;
     bool band_edge = false;
     for (const auto &p : levels) {
-      const double d = distance(p.energy);
-      if (d == 0.) return {std::copysign(std::numeric_limits<double>::infinity(),edge == lower ? 1. : -1.),0.};
+      const double d = point.distance(p.energy);
+      if (d == 0.) return {std::copysign(std::numeric_limits<double>::infinity(),p.energy == lower ? 1. : -1.),0.};
       const double term = p.weight.real()/d;
       scale += std::abs(term);
       g += term;
@@ -89,7 +126,7 @@ inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> 
       const double h = x[j]-x[j-1];
       const auto c = shape(slopes,j,h,y[j]-y[j-1]);
       const bool left = x[j] <= lower;
-      const double d = left ? distance(x[j]) : -distance(x[j-1]);
+      const double d = left ? point.distance(x[j]) : -point.distance(x[j-1]);
       const auto panel = left
         ? gap_panel(d,h,y[j].real(),y[j-1].real(),c.r.real(),c.l.real())
         : gap_panel(d,h,y[j-1].real(),y[j].real(),c.l.real(),c.r.real());
@@ -103,32 +140,20 @@ inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> 
     const double value = g.value().real();
     // At a soft edge a rounding error in G can create an apparent pole
     // with finite weight. Require a resolved sign, even for a computed zero.
-    if (offset == 0. && (band_edge || value != 0.) &&
+    if (boundary && (band_edge || value != 0.) &&
         std::abs(value) <= 32*std::numeric_limits<double>::epsilon()*scale)
       throw std::runtime_error("Unresolved Green function sign at a gap boundary");
-    return {value,offset == 0. ? 0. : slope.value().real()};
+    return {value,boundary ? 0. : slope.value().real()};
   };
 
   // Strictly decreasing in the open gap. A zero at a band edge is
   // not an isolated pole. Use the one-sided limits even at point masses.
-  if (evaluate(lower,0.).g <= 0 || evaluate(upper,0.).g >= 0) return {};
-  const double half = (upper-lower)/2;
-  auto v = evaluate(lower,half);
-  const double edge = v.g > 0 ? upper : lower;
-  double lo = v.g > 0 ? -half : 0., hi = v.g > 0 ? 0. : half;
-  double offset = v.g > 0 ? -half : half;
-  while (v.g != 0.) {
-    const double mid = std::midpoint(lo,hi);
-    if (mid == lo || mid == hi) break;
-    offset = mid;
-    v = evaluate(edge,offset);
-    if (v.g > 0) lo = mid;
-    else hi = mid;
-  }
-  const double energy = edge+offset, weight = mass/v.minus_derivative;
-  if (!(energy > lower && energy < upper && weight > 0 && std::isfinite(weight)))
+  if (evaluate(lower,true).g <= 0 || evaluate(upper,true).g >= 0) return {};
+  const auto point = gap_zero(lower,upper,[&](GapPoint p) { return evaluate(p).g; });
+  const double weight = mass/evaluate(point).minus_derivative;
+  if (!(weight > 0 && std::isfinite(weight)))
     throw std::runtime_error("Bath pole unresolved at double precision");
-  return Pole{energy,weight};
+  return Pole{point.energy,weight};
 }
 } // namespace detail
 
@@ -152,15 +177,10 @@ inline std::vector<Pole> bath_poles(const Spectrum &spectrum, double normalizati
   for (size_t j = 1; j < x.size(); ++j)
     if (y[j-1] != 0. || y[j] != 0.) support.emplace_back(x[j-1],x[j]);
   for (const auto &p : levels) support.emplace_back(p.energy,p.energy);
-  std::sort(support.begin(),support.end());
   std::vector<Pole> result;
-  double end = support.front().second;
-  for (const auto &[a,b] : support) {
-    if (end < a) {
-      if (const auto pole = detail::gap_pole(spectrum,d,levels,mass,end,a)) result.push_back(*pole);
-    }
-    end = std::max(end,b);
-  }
+  detail::each_gap(std::move(support),[&](double lower, double upper) {
+    if (const auto pole = detail::gap_pole(spectrum,d,levels,mass,lower,upper)) result.push_back(*pole);
+  });
   return result;
 }
 

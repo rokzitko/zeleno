@@ -44,7 +44,7 @@ jobs:
       - name: Check standalone headers
         run: |
           for header in include/zeleno/*.hpp; do
-            if [[ "$header" == */matrix.hpp ]]; then continue; fi
+            if [[ "$header" == */matrix.hpp || "$header" == */matrix_spectrum.hpp ]]; then continue; fi
             "$CXX" -std=c++20 -Iinclude -x c++-header -fsyntax-only "$header"
           done
       - name: Test Python, scientific references and examples

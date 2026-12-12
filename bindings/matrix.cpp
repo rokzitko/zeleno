@@ -1,15 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/complex.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
 #include <nanobind/eigen/dense.h>
-#include <zeleno/matrix.hpp>
+#include <zeleno/matrix_spectrum.hpp>
 
 namespace nb = nanobind;
 using namespace nb::literals;
 using namespace zeleno;
 
 void bind_matrix(nb::module_ &m) {
+  nb::class_<MatrixPole>(m,"MatrixPole")
+    .def(nb::init<double,Matrix>(),"energy"_a,"weight"_a)
+    .def_ro("energy",&MatrixPole::energy).def_ro("weight",&MatrixPole::weight);
+  nb::class_<MatrixSpectrum>(m,"MatrixSpectrum")
+    .def(nb::init<std::vector<double>,std::vector<Matrix>,std::vector<MatrixPole>>(),
+         "energy"_a=std::vector<double>{},"density"_a=std::vector<Matrix>{},"poles"_a=std::vector<MatrixPole>{})
+    .def_prop_ro("dimension",&MatrixSpectrum::dimension)
+    .def_prop_ro("grid",&MatrixSpectrum::grid)
+    .def_prop_ro("density",[](const MatrixSpectrum &s) { return s.density(); })
+    .def_prop_ro("poles",[](const MatrixSpectrum &s) { return s.poles(); })
+    .def("element",&MatrixSpectrum::element,"i"_a,"j"_a)
+    .def("__call__",&MatrixSpectrum::operator(),"z"_a)
+    .def("continuum",&MatrixSpectrum::continuum,"energy"_a)
+    .def("moment",&MatrixSpectrum::moment,"n"_a)
+    .def("moment_about",&MatrixSpectrum::moment_about,"n"_a,"origin"_a)
+    .def("occupation",&MatrixSpectrum::occupation,"temperature"_a,"atol"_a=1e-11)
+    .def("imaginary_time",&MatrixSpectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11);
+  m.def("matrix_bath_poles",&matrix_bath_poles,"spectrum"_a,"gap"_a=nb::none(),
+        "normalization_tolerance"_a=1e-10,nb::call_guard<nb::gil_scoped_release>());
   m.def("damping",&damping,"f"_a);
   nb::class_<Projection>(m,"Projection")
     .def_ro("value",&Projection::value).def_ro("minimum_eigenvalue",&Projection::minimum_eigenvalue)

@@ -37,6 +37,14 @@ If adjacent slopes differ in sign or either vanishes, set the derivative to zero
 
 The interpolant cannot overshoot either end of a monotone segment. It can change the total weight relative to a linear interpolant. Compare moments and refine the mesh before choosing a representation. Real and imaginary components are treated separately; applying this nonlinear prescription to individual matrix entries does not in general preserve positive semidefiniteness or covariance under a basis rotation.
 
+## Matrix spectral measures
+
+With Eigen, `MatrixSpectrum(energy, density, poles)` accepts a common grid, one complex $d\times d$ density matrix per knot and a list of `MatrixPole(energy, weight)` objects with $d\times d$ integrated weights. Either list of matrices can be empty, but at least one matrix is required to determine `dimension`. A matrix spectrum uses linear interpolation. A convex combination of positive semidefinite matrices is positive semidefinite, and interpolation commutes with the change of basis $A\mapsto U A U^\dagger$.
+
+The constructor accepts general correlators. For a canonical fermionic propagator, the weights and densities should be Hermitian positive semidefinite and $M_0=I_d$. The bath calculation checks these conditions. At an interior frequency away from a discrete pole, the spectral density is `damping(s(w))/pi`, including the complex off-diagonal entries.
+
+`s(z)`, `continuum`, `moment`, `moment_about`, `occupation` and `imaginary_time` return matrices with the scalar conventions. In particular, if $G_{ij}$ pairs $d_i$ with $d_j^\dagger$, the occupation matrix has entries $\langle d_j^\dagger d_i\rangle$. Absolute thermal integration tolerances apply per entry. `s.element(i,j)` returns a scalar `Spectrum` for zero-based indices $i,j$.
+
 ## Occupation and the zero-temperature limit
 
 `s.occupation(temperature, atol=1e-11)` includes discrete weights and interpolated density multiplied by `fermi(energy, temperature)`. For a spin-resolved spectrum,

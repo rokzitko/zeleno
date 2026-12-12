@@ -1,8 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <doctest/doctest.h>
-#include <zeleno/matrix.hpp>
+#include <zeleno/matrix_spectrum.hpp>
 
 using namespace zeleno;
+
+TEST_CASE("Two ordered eigenvalues can cross in one gap without a determinant sign change") {
+  const Matrix unit = Matrix::Identity(2,2);
+  Matrix a(2,2);
+  a << 0.5, Complex(0,0.25), Complex(0,-0.25), 0.5;
+  const MatrixSpectrum s({}, {}, {{-1.,a},{1.,unit-a}});
+  CHECK(s.dimension() == 2);
+  CHECK((s.moment(0)-unit).norm() == 0.);
+  CHECK(s.element(0,1).moment(1) == Complex(0,-0.5));
+  CHECK_THROWS(s.element(2,0));
+  const auto poles = matrix_bath_poles(s);
+  REQUIRE(poles.size() == 2);
+  CHECK(std::abs(poles[0].energy+0.5) < 1e-15);
+  CHECK(std::abs(poles[1].energy-0.5) < 1e-15);
+  CHECK((poles[0].weight+poles[1].weight-0.75*unit).norm() < 2e-15);
+  CHECK((poles[1].weight-1.5*(a-0.25*unit)).norm() < 2e-15);
+  CHECK(matrix_bath_poles(s,std::pair{-0.4,0.4}).empty());
+  CHECK_THROWS(matrix_bath_poles(s,std::pair{-2.,0.}));
+  CHECK_THROWS(MatrixSpectrum({}, {}, {{-1.,a},{1.,Matrix::Identity(3,3)}}));
+}
+
+TEST_CASE("A degenerate zero in a continuum gap has one full-rank residue") {
+  const Matrix unit = Matrix::Identity(2,2), zero = Matrix::Zero(2,2);
+  const MatrixSpectrum s({-2.,-1.,1.,2.},{unit,zero,zero,unit});
+  const auto poles = matrix_bath_poles(s);
+  REQUIRE(poles.size() == 1);
+  CHECK(poles[0].energy == 0.);
+  CHECK((poles[0].weight-unit/(2*std::log(2.)-1)).norm() < 4e-15);
+  CHECK_THROWS(matrix_bath_poles(s,std::pair{-1.1,1.}));
+  CHECK_THROWS(matrix_bath_poles(MatrixSpectrum({}, {}, {{-1.,-unit},{1.,2*unit}})));
+}
 
 TEST_CASE("Negative damping direction is invisible on the diagonal") {
   Matrix f(2,2);

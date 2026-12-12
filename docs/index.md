@@ -61,7 +61,7 @@ find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED COMPONENTS matrix)
 target_link_libraries(my_solver PRIVATE zeleno::matrix)
 ```
 
-Include `<zeleno/matrix.hpp>` explicitly. All other C++ routines are accessible with `<zeleno/zeleno.hpp>`.
+Include `<zeleno/matrix.hpp>` for matrix operations or `<zeleno/matrix_spectrum.hpp>` for these operations plus matrix spectral measures. All routines without Eigen are accessible with `<zeleno/zeleno.hpp>`.
 
 ## Python
 

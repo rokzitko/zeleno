@@ -129,3 +129,31 @@ Zeleno bisects the gap and integrates the derivative on the same linear or Steff
 Near a simple zero of $G$, the inverse at a fixed frequency can vary strongly between samples. Track the zero and the residue together instead. In Python, `jackknife_bath_pole(make_spectrum, lower, upper, *bins)` calls `make_spectrum` on the paired means of independent bins to construct a `Spectrum` for the full sample and each deletion. The optional keyword `normalization_tolerance` defaults to `1e-10`. The `Jackknife` result gives the position and residue in that order, with their joint covariance.
 
 Choose a fixed interval that isolates the same pole throughout. If any sample fills the gap, loses the zero or has an unresolved pole, the calculation raises an exception. Dropping such samples would condition the errors on the pole being detected.
+
+## Matrix zeros and degenerate bath levels
+
+With Eigen, `matrix_bath_poles(spectrum, gap=None, normalization_tolerance=1e-10)` returns a list of `MatrixPole` objects in increasing energy order. Pass a `MatrixSpectrum` for a canonical fermion in an orthonormal basis. The default scans all common gaps. To select one open interval free of spectral weight, pass `gap=(lower, upper)` in Python or `std::pair{lower, upper}` in C++. The endpoints may carry spectral weight.
+
+For a normalized $d\times d$ spectral measure $dA$, the matrix $G(x)$ is Hermitian in a gap and
+
+$$
+D(x)=-G'(x)=\int\frac{dA(E)}{(x-E)^2}
+$$
+
+is positive definite. Each ordered eigenvalue of $G$ decreases strictly. The increase in the number of negative eigenvalues across a gap counts its zeros with multiplicity. There can be up to $d$ crossings, including several at the same energy. The determinant need not change sign. At a singular endpoint the diverging directions are counted with their one-sided sign; the finite part is tested on the orthogonal complement.
+
+Suppose $G(x_0)$ has an $r$-dimensional kernel. Let the columns of the $d\times r$ matrix $U$ be any orthonormal basis of this kernel. The kernel block of $G(z)$ starts at $-(z-x_0)U^\dagger D(x_0)U$. The coupling to the remaining block enters its Schur complement only at second order. Thus the residue of $-G^{-1}$ is
+
+$$
+R=U\left[U^\dagger D(x_0)U\right]^{-1}U^\dagger .
+$$
+
+This positive semidefinite matrix has rank $r$. It is independent of the chosen null vectors and transforms as $R\mapsto V R V^\dagger$ under an orbital rotation $V$. For degenerate bath levels coupled by vectors $v_j$, it gives their sum $\sum_j v_jv_j^\dagger$. The individual vectors are not uniquely determined. As in the scalar case, assigning the whole residue to the bath requires a regular $\zeta$.
+
+### Numerical resolution
+
+The search requires Hermitian positive semidefinite densities and weights up to roundoff. It checks $\Vert M_0-I\Vert_2$ against `normalization_tolerance` and requires a nonsingular positive mass. It reports residues for the symmetrically normalized propagator $M_0^{-1/2}G M_0^{-1/2}$, leaving the input unchanged.
+
+Zeleno bisects ordered eigenvalues and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
+
+Numerical rank uses a cutoff of $8d\epsilon$ times the Frobenius norm of the weight. The zero test uses $64d\epsilon$ times the sum of the Frobenius norms of the contributions to $G$. Modes below these scales can be lost or grouped. Numerical degeneracy alone does not establish a symmetry. An unresolved boundary sign or singular projected derivative raises an exception. A pole in one channel coincident with a zero in another lies outside the common-gap calculation.

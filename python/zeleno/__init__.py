@@ -15,6 +15,7 @@ from .uncertainty import Jackknife, jackknife, jackknife_bath_pole
 
 if hasattr(_core, "damping"):
     from ._core import (
+        MatrixPole, MatrixSpectrum, matrix_bath_poles,
         damping, matrix_dyson, project_damping, fit_tail, nambu_rotate,
         diagnose_conditioning, matrix_self_energy, matrix_improved_self_energy,
         matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,
