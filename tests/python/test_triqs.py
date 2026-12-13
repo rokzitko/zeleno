@@ -65,3 +65,26 @@ def test_real_exchange_requires_missing_metadata():
     copy = from_triqs(native,sampled=True,statistics=g.statistics,eta=g.eta)
     np.testing.assert_array_equal(copy.omega,g.omega)
     np.testing.assert_array_equal(copy.values,g.values)
+
+
+def test_mixed_block_metadata(tmp_path):
+    a = z.RealFrequencyGF([-1,1],[1j,2j],eta=.125)
+    b = z.RealFrequencyGF([-1,1],[2.,3.],z.Statistics.boson,.25)
+    t = z.ImaginaryTimeGF([0,4],[-1.,0.],4.)
+    blocks = {"a":a,"tau":t,"b":b}
+    native = to_triqs(blocks)
+    metadata = {"a":(a.statistics,a.eta),"b":(b.statistics,b.eta)}
+    path = tmp_path/"mixed.h5"
+    write_archive(path,"G",blocks)
+    result = read_archive(path,"G",sampled=True,real_metadata=metadata)
+    assert list(result) == list(blocks)
+    assert result["tau"].beta == t.beta
+    for name in metadata:
+        assert (result[name].statistics,result[name].eta) == metadata[name]
+    same = from_triqs(to_triqs({"a":a,"t":t}),sampled=True,statistics=a.statistics,eta=a.eta)
+    assert same["a"].eta == a.eta and same["t"].beta == t.beta
+    for invalid in ({"a":metadata["a"]},dict(metadata,tau=metadata["a"]),dict(metadata,x=metadata["b"])):
+        with pytest.raises(ValueError):
+            from_triqs(native,sampled=True,real_metadata=invalid)
+    with pytest.raises(ValueError):
+        from_triqs(native,sampled=True,real_metadata=metadata,eta=.2)

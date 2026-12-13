@@ -1,5 +1,6 @@
 """Copy single-mesh TRIQS 4 Green functions without interpolation or continuation."""
 from copy import deepcopy
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,21 +35,38 @@ class Samples:
         return np.array([p.value for p in self.mesh])
 
 
-def from_triqs(g, *, sampled=False, statistics=None, eta=None):
+def from_triqs(g, *, sampled=False, statistics=None, eta=None, real_metadata=None):
     """Copy a Gf or ordered blocks. With sampled=True return scalar mesh-aware objects.
 
     Thermal meshes supply beta and statistics. Real meshes require explicit statistics
     and eta in sampled mode because TRIQS does not record these in a real mesh.
+    For blocks supply common statistics and eta or a real_metadata mapping from
+    every real-frequency block name to its (statistics, eta) pair.
     """
+    common = statistics is not None or eta is not None
+    if not sampled and (common or real_metadata is not None):
+        raise ValueError("Physical metadata requires sampled=True")
     if isinstance(g, BlockGf):
-        return {key: from_triqs(block, sampled=sampled, statistics=statistics, eta=eta)
-                for key, block in g}
+        real = {key for key, block in g if isinstance(block.mesh, (MeshReFreq, MeshReFreqLog, MeshReFreqPts))}
+        if real_metadata is not None:
+            if common or not isinstance(real_metadata, Mapping) or set(real_metadata) != real:
+                raise ValueError("Supply only real_metadata with exactly the real-frequency block names")
+        elif common and not real:
+            raise ValueError("Thermal metadata comes from the TRIQS mesh")
+        result = {}
+        for key, block in g:
+            if key in real and sampled:
+                stat, offset = (statistics, eta) if real_metadata is None else real_metadata[key]
+                result[key] = from_triqs(block, sampled=True, statistics=stat, eta=offset)
+            else:
+                result[key] = from_triqs(block, sampled=sampled)
+        return result
+    if real_metadata is not None:
+        raise ValueError("real_metadata requires a BlockGf")
     if not isinstance(g, Gf):
         raise TypeError("Expected a TRIQS Gf or BlockGf")
     s = Samples(g.mesh, g.data, g.name)
     if not sampled:
-        if statistics is not None or eta is not None:
-            raise ValueError("Physical metadata requires sampled=True")
         return s
     if s.data.ndim != 1:
         raise ValueError("Sampled functions are scalar; use Samples for matrix targets")
@@ -100,10 +118,10 @@ def to_triqs(samples):
     return Gf(mesh=s.mesh, data=s.data, name=s.name)
 
 
-def read_archive(path, key, *, sampled=False, statistics=None, eta=None):
+def read_archive(path, key, *, sampled=False, statistics=None, eta=None, real_metadata=None):
     """Read one native archive key, following the metadata conventions of from_triqs."""
     with HDFArchive(str(path), "r") as archive:
-        return from_triqs(archive[key], sampled=sampled, statistics=statistics, eta=eta)
+        return from_triqs(archive[key], sampled=sampled, statistics=statistics, eta=eta, real_metadata=real_metadata)
 
 
 def write_archive(path, key, samples):

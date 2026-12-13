@@ -60,6 +60,8 @@ python -m pip install .
 
 For scalar targets, `to_triqs` also accepts `RealFrequencyGF`, `MatsubaraGF`, `ImaginaryTimeGF` and dictionaries of these objects. Use `from_triqs(g, sampled=True)` or `read_archive(path, key, sampled=True)` to recover thermal objects with their statistics and inverse temperature. Supply a full frequency grid or a uniform imaginary-time grid. The Bose zero counts once in TRIQS's nonnegative half. A real TRIQS mesh has no statistics or imaginary offset: supply both explicitly, for example `from_triqs(g, sampled=True, statistics=z.Statistics.fermion, eta=0.1)`. To preserve a matrix target, exact mesh type or object name, keep the default `Samples` mode.
 
+For a mixed `BlockGf`, common `statistics` and `eta` apply only to real-frequency blocks. If they differ, pass `real_metadata={"impurity": (z.Statistics.fermion, 0.001), "response": (z.Statistics.boson, 0.005)}` instead. In both `from_triqs` and `read_archive` this mapping must cover exactly the real-frequency blocks. Thermal blocks always use their native metadata.
+
 ```python
 from tempfile import TemporaryDirectory
 import numpy as np
