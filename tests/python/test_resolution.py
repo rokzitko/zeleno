@@ -57,6 +57,21 @@ def test_steffen_partial_occupation_and_thermal_jump():
     assert abs(s.imaginary_time([0.,32.],32.).sum()+s.moment(0)) < 2e-14
 
 
+def test_cached_zero_mass_and_parallel_warnings():
+    s = z.Spectrum([-1,1],[-1,1])
+    q = 2.**56
+    args = np.array([q,2j*q,1j,-q])
+    for workers in (1,3):
+        with pytest.warns(z.ZelenoNumericalWarning,match="3 affected.*index 1") as caught:
+            g = z.TransformPlan(s).evaluate(args,workers)
+        assert len(caught) == 1
+        np.testing.assert_allclose((args*args*g)[[0,1,3]],2/3,rtol=2e-15)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error",z.ZelenoNumericalWarning)
+        assert z.TransformPlan(z.Spectrum([-1,1],[.5,.5]))(q)*q == 1.
+        assert z.TransformPlan(s)(1j) == s(1j)
+
+
 def test_interpolation_at_fermi_level():
     x,y = [-1.,1e-16,1.],[1.,0.,1.]
     s = z.Spectrum(x,y)

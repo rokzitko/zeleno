@@ -2,8 +2,28 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 #include <zeleno/zeleno.hpp>
+#include <thread>
 
 using namespace zeleno;
+
+TEST_CASE("Parallel warnings reach the calling thread once, with the worst sample") {
+  static const auto caller = std::this_thread::get_id();
+  static std::atomic<int> received;
+  static std::atomic<bool> valid;
+  received = 0;
+  valid = true;
+  const auto saved = warning_handler.exchange([](const std::string &message) {
+    if (caller != std::this_thread::get_id() || message.find("3 affected; worst index 1") == std::string::npos)
+      valid = false;
+    ++received;
+  });
+  const TransformPlan plan(Spectrum({-1.,1.},{-1.,1.}));
+  const auto result = plan.evaluate(std::array<Complex,3>{1.e16,1.e18,1.e17},2);
+  warning_handler = saved;
+  CHECK(received.load() == 1);
+  CHECK(valid.load());
+  CHECK(std::abs(result[1]*1.e36-2./3) < 1e-15);
+}
 
 TEST_CASE("Real densities compose with diagnostics and grid transforms") {
   const std::vector<double> e{-1.,0.,1.}, a{0.,1.,0.};

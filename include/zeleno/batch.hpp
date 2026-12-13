@@ -51,12 +51,21 @@ class TransformPlan {
   std::vector<detail::Shape> shapes_;
   std::vector<Block> blocks_;
   bool real_ = true;
+  double radius_ = 0;
+  Complex mass_ = 0;
+  bool unresolved_ = false;
 
-  size_t build(size_t first, size_t last) {
+  size_t build(size_t first, size_t last, std::span<const Complex> d) {
     const auto &x = spectrum_.grid();
     const auto &y = spectrum_.density();
     const double c = std::midpoint(x[first],x[last]), r = std::max(c-x[first],x[last]-c);
     Block node{first,last,0,c,r,{}};
+    // A quadrature residual in M0 eventually dominates the physical M1/z²
+    // tail. Use the same polynomial integrals as Spectrum for both terms.
+    const auto count = last-first+1;
+    for (unsigned k = 0; k < 2; ++k)
+      node.moment[k] = detail::continuum_moment(std::span(x).subspan(first,count),std::span(y).subspan(first,count),
+                                                d.empty() ? d : d.subspan(first,count),k,r,c);
     // Twelve Gauss-Legendre nodes integrate degree 23; the highest
     // product here has degree 19+3. Use local coordinates on thin panels.
     constexpr double u[]{.125233408511468915,.367831498998180194,.587317954286617447,
@@ -66,21 +75,26 @@ class TransformPlan {
     std::array<detail::Sum,terms> sums;
     for (size_t j = first; j < last; ++j) {
       const double h = x[j+1]-x[j];
-      for (size_t p = 0; p < 6; ++p)
-        for (double sign : {-1.,1.}) {
-          const double t = (1+sign*u[p])*.5;
-          const double v = ((x[j]-c)+h*t)/r;
-          Complex a = detail::interpolate(y[j],y[j+1],shapes_[j],t,1-t)*(h*(.5*w[p]));
-          for (auto &s : sums) { s += a; a *= v; }
+      const double mid = std::midpoint(x[j]-c,x[j+1]-c)/r;
+      for (size_t p = 0; p < 6; ++p) {
+        const double t = (1-u[p])*.5, v = (1+u[p])*.5, offset = (.5*u[p])*(h/r);
+        const double l = mid-offset, b = mid+offset;
+        Complex left = detail::interpolate(y[j],y[j+1],shapes_[j],t,v)*(h*(.5*w[p])*l*l);
+        Complex right = detail::interpolate(y[j],y[j+1],shapes_[j],v,t)*(h*(.5*w[p])*b*b);
+        for (size_t k = 2; k < terms; ++k) {
+          sums[k] += left+right;
+          left *= l;
+          right *= b;
         }
+      }
     }
-    for (size_t k = 0; k < terms; ++k) node.moment[k] = sums[k].value();
+    for (size_t k = 2; k < terms; ++k) node.moment[k] = sums[k].value();
     const size_t index = blocks_.size();
     blocks_.push_back(node);
     if (last-first > 8) {
       const size_t mid = std::midpoint(first,last);
-      build(first,mid);
-      const auto right = build(mid,last);
+      build(first,mid,d);
+      const auto right = build(mid,last,d);
       blocks_[index].right = right;
     }
     return index;
@@ -109,18 +123,48 @@ public:
   explicit TransformPlan(Spectrum spectrum) : spectrum_(std::move(spectrum)) {
     const auto &x = spectrum_.grid();
     const auto &y = spectrum_.density();
-    for (auto p : spectrum_.poles()) if (p.weight.imag() != 0) real_ = false;
+    double variation = 0;
+    for (auto p : spectrum_.poles()) {
+      if (p.weight.imag() != 0) real_ = false;
+      if (p.weight != 0.) radius_ = std::max(radius_,std::abs(p.energy));
+      variation += std::abs(p.weight);
+    }
     for (auto a : y) if (a.imag() != 0) real_ = false;
     const auto d = detail::slopes(x,y,spectrum_.interpolation());
-    for (size_t j = 1; j < x.size(); ++j)
+    for (size_t j = 1; j < x.size(); ++j) {
       shapes_.push_back(detail::shape(d,j,x[j]-x[j-1],y[j]-y[j-1]));
-    if (!x.empty()) build(0,x.size()-1);
+      variation += (x[j]-x[j-1])*std::max(std::abs(y[j-1]),std::abs(y[j]));
+    }
+    if (std::any_of(y.begin(),y.end(),[](Complex a) { return a != 0.; })) {
+      build(0,x.size()-1,d);
+      radius_ = std::max({radius_,std::abs(x.front()),std::abs(x.back())});
+    }
+    mass_ = spectrum_.moment(0);
+    unresolved_ = variation > 0 && std::abs(mass_) <= detail::resolution*variation;
   }
 
   Complex operator()(Complex z) const {
     detail::require(detail::finite(z), "Nonfinite frequency");
     const auto &x = spectrum_.grid();
-    if (x.empty() || z == x.front() || z == x.back()) return spectrum_(z);
+    if (unresolved_ && radius_ > 0 && std::abs(z)*detail::resolution > radius_) {
+      detail::warn("TransformPlan",std::abs(z)/radius_,"unresolved leading spectral moment ",mass_,
+                   " at |z|=",std::abs(z)," compared with spectral radius ",radius_,". Check units and higher moments.");
+      // Combine continuum and pole masses before evaluating inverse powers.
+      const double c = blocks_.empty() ? 0. : blocks_.front().center;
+      detail::Sum sum;
+      sum += mass_;
+      if (!blocks_.empty()) {
+        const auto &node = blocks_.front();
+        const Complex ratio = node.radius/(z-c);
+        Complex series = 0;
+        for (size_t k = terms-1; k > 0; --k) series = ratio*(node.moment[k]+series);
+        sum += series;
+      }
+      for (const auto &p : spectrum_.poles())
+        if (p.weight != 0.) sum += p.weight*((p.energy-c)/(z-p.energy));
+      return detail::checked(sum.value()/(z-c));
+    }
+    if (blocks_.empty() || z == x.front() || z == x.back()) return spectrum_(z);
     if (z.imag() == 0) z.imag(0.);
     detail::Sum sum;
     visit(0,z,sum);
