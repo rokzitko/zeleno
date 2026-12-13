@@ -132,6 +132,17 @@ def test_dyson_formation():
         assert [f.status for f in report] == [z.Status.passed,z.Status.passed,z.Status.inconclusive]
 
 
+def test_power_band_physical_endpoints():
+    for sign in (-1,1):
+        b = z.PowerBand(-sign,sign,0.)
+        assert b.continuum(sign*np.nextafter(1.,np.inf)) == 0
+        assert b.continuum(sign) == .5
+    assert z.PowerBand(-1.,-1e-17,0.).continuum(0) == 0
+    assert abs(z.PowerBand(1.,-1e-23,0.).occupation(0)/1e-23-1) < 1e-15
+    t = 1e-18
+    assert abs(z.PowerBand(-1.,0.,0.).imaginary_time(.5/t,1/t)/t+np.pi/2) < 1e-12
+
+
 def test_interpolation_at_fermi_level():
     x,y = [-1.,1e-16,1.],[1.,0.,1.]
     s = z.Spectrum(x,y)

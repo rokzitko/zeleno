@@ -46,6 +46,33 @@ class PowerBand {
     return sum.value();
   }
 
+  template<class Kernel>
+  Complex thermal(Kernel kernel, std::vector<double> cuts, double atol) const {
+    // Split at t=1/2. Use the singular-edge substitution on the first
+    // half and v=1-t on the second, so a thermal layer next to end_ is
+    // resolved even when all of its t coordinates would round to one.
+    std::vector<double> right{0.,.5};
+    for (auto &e : cuts) {
+      const double v = (end_-e)/width_;
+      if (v > 0 && v < .5) right.push_back(v);
+      e = 2*((e-edge_)/width_);
+    }
+    const double scale = std::exp2(-1-p_);
+    detail::Sum sum;
+    sum += integrate([&](double u, double y, double) {
+      return scale*y*kernel(std::lerp(edge_,end_,u/2));
+    },std::move(cuts),atol/2);
+    std::sort(right.begin(),right.end());
+    for (size_t j = 1; j < right.size(); ++j) {
+      const double a = right[j-1], b = right[j];
+      if (b == a) continue;
+      sum += detail::integrate([&](double v) {
+        return weight_*(1+p_)*std::pow(1-v,p_)*kernel(std::lerp(end_,edge_,v));
+      },a,b,atol*(b-a));
+    }
+    return sum.value();
+  }
+
 public:
   PowerBand(double edge, double end, double exponent, Complex weight = 1.)
       : edge_(edge), end_(end), width_(end-edge), p_(exponent), weight_(weight) {
@@ -55,8 +82,8 @@ public:
 
   Complex continuum(double e) const {
     detail::require(std::isfinite(e), "Nonfinite frequency");
+    if (e < std::min(edge_,end_) || e > std::max(edge_,end_) || weight_ == 0.) return 0.;
     const double t = (e-edge_)/width_;
-    if (t < 0 || t > 1 || weight_ == 0.) return 0.;
     if (t == 0 && p_ < 0) throw std::domain_error("Divergent power-law density");
     return detail::checked(weight_*((p_+1)*std::pow(t,p_)/std::abs(width_)));
   }
@@ -140,20 +167,19 @@ public:
     detail::require(temperature >= 0 && std::isfinite(temperature) && atol > 0 && std::isfinite(atol),
                     "Invalid temperature or tolerance");
     if (temperature == 0) {
-      const double t = std::clamp(-edge_/width_,0.,1.);
-      if (width_ > 0) return weight_*std::pow(t,1+p_);
-      return t == 0 ? weight_ : -weight_*std::expm1((1+p_)*std::log(t));
+      if (std::min(edge_,end_) >= 0) return 0.;
+      if (std::max(edge_,end_) <= 0) return weight_;
+      const double t = -edge_/width_;
+      const double log_t = t == 0 ? std::log(std::abs(edge_))-std::log(std::abs(width_))
+                         : t < .5 ? std::log(t) : std::log1p(-end_/width_);
+      return weight_*(width_ > 0 ? std::exp((1+p_)*log_t) : -std::expm1((1+p_)*log_t));
     }
-    return integrate([&](double t, double y, double) { return y*fermi(std::lerp(edge_,end_,t),temperature); },
-                     {(-32*temperature-edge_)/width_,-edge_/width_,(32*temperature-edge_)/width_},atol);
+    return thermal([&](double e) { return fermi(e,temperature); },{-32*temperature,0.,32*temperature},atol);
   }
 
   Complex imaginary_time(double tau, double beta, double atol = 1e-11) const {
-    auto cuts = detail::tau_cuts(tau,beta);
-    for (double &x : cuts) x = (x-edge_)/width_;
-    return integrate([&](double t, double y, double) {
-      return y*detail::tau_kernel(std::lerp(edge_,end_,t),tau,beta,Statistics::fermion);
-    },std::move(cuts),atol);
+    return thermal([&](double e) { return detail::tau_kernel(e,tau,beta,Statistics::fermion); },
+                   detail::tau_cuts(tau,beta),atol);
   }
 };
 
