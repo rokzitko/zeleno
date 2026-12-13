@@ -96,8 +96,9 @@ n_\sigma=\int A_\sigma(E)f(E)\thinspace dE,\qquad
 f(E)=\frac{1}{e^{E/T}+1}.
 $$
 
-At $T=0$ a pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
-For finite temperature we evaluate the exponential with nonpositive argument, split panels around the Fermi level and use an adaptive seven-point Gauss and fifteen-point Kronrod pair. `atol` is the absolute target for the sum of embedded quadrature differences. This estimate does not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
+At $T=0$ the linear or cubic interpolant is integrated analytically up to zero. A pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
+
+For finite temperature we evaluate the exponential with nonpositive argument, split panels around the Fermi level and use an adaptive seven-point Gauss and fifteen-point Kronrod pair. Quadrature uses a local coordinate on each piece, so a narrow line far from zero retains its area. `atol` is the absolute target for the sum of embedded quadrature differences. This estimate does not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
 
 ## Hilbert transform
 

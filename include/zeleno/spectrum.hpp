@@ -83,28 +83,31 @@ class Spectrum {
   template<class Kernel>
   Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol) const {
     detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
+    detail::check_spacing(x_,false);
     detail::Sum sum;
     for (const auto &p : poles_) if (p.weight != 0.) sum += p.weight*kernel(p.energy);
     std::sort(cuts.begin(), cuts.end());
     const double budget = atol/double(x_.size()+cuts.size()+1);
     for (size_t j = 1; j < x_.size(); ++j) {
-      const auto s = detail::shape(derivatives_,j,x_[j]-x_[j-1],density_[j]-density_[j-1]);
-      const auto f = [&](double e) {
-        const double t = (e-x_[j-1])/(x_[j]-x_[j-1]);
-        if (x_[j] == 0 && density_[j] == 0.) {
-          // Keep the distance to the zero explicit when a Bose factor
-          // compensates the linear zero of the density.
-          const double v = e/x_[j-1];
-          return v*(density_[j-1]+t*(v*s.l+t*s.r))*kernel(e);
-        }
-        return detail::interpolate(density_[j-1],density_[j],s,t,1-t)*kernel(e);
+      const double h = x_[j]-x_[j-1];
+      const auto s = detail::shape(derivatives_,j,h,density_[j]-density_[j-1]);
+      const auto piece = [&](double a, double b) {
+        // Integrate in the local coordinate even if there is no representable
+        // energy between a and b. Retain the distance to a Bose zero explicitly.
+        const double width = b-a;
+        return detail::integrate([&](double u) {
+          const double t = std::fma(u,width,a-x_[j-1])/h;
+          const double v = std::fma(1-u,width,x_[j]-b)/h;
+          const auto y = detail::interpolate(density_[j-1],density_[j],s,t,v);
+          return (width*y)*kernel(std::lerp(a,b,u));
+        },0.,1.,budget);
       };
       double a = x_[j-1];
       for (double c : cuts) if (a < c && c < x_[j]) {
-        sum += detail::integrate(f,a,c,budget);
+        sum += piece(a,c);
         a = c;
       }
-      sum += detail::integrate(f,a,x_[j],budget);
+      sum += piece(a,x_[j]);
     }
     return sum.value();
   }
@@ -214,6 +217,21 @@ public:
 
   Complex occupation(double temperature, double atol = 1e-11) const {
     detail::require(temperature >= 0 && std::isfinite(temperature), "Invalid temperature");
+    if (temperature == 0) {
+      detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
+      detail::check_spacing(x_,false);
+      detail::Sum sum;
+      for (const auto &p : poles_) sum += p.weight*fermi(p.energy,0.);
+      for (size_t j = 1; j < x_.size() && x_[j-1] < 0; ++j) {
+        const double h = x_[j]-x_[j-1], width = std::min(x_[j],0.)-x_[j-1];
+        const auto l = density_[j-1], r = density_[j];
+        const auto s = detail::shape(derivatives_,j,h,r-l);
+        // Primitive of the cubic correction t(1-t)[(1-t)l+t*r].
+        const double t = width/h;
+        sum += width*((1-t/2)*l+(t/2)*r+t*((.5-t*(2./3-t/4))*s.l+t*(1./3-t/4)*s.r));
+      }
+      return sum.value();
+    }
     const double width = 32*temperature;
     return thermal([=](double e) { return fermi(e,temperature); }, {-width,0,width}, atol);
   }

@@ -29,6 +29,34 @@ def test_nearly_elastic_line(kernel):
             assert caught[0].category is z.ZelenoNumericalWarning
 
 
+@pytest.mark.parametrize("steps", [1,3,100001])
+def test_displaced_panel(steps):
+    h = steps*2.**-53
+    s = z.Spectrum([-1.,-1.+h],[0.,2/h])
+    assert s.moment(0) == 1
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert s.occupation(0) == 1
+        assert abs(s.occupation(.001)-1) < 1e-15
+        assert abs(s.imaginary_time([0.,8.],8.).sum()+1) < 1e-15
+        a,b = s.boson_time([0.,8.],8.)
+        assert abs(a-b+1) < 1e-15
+    assert len(caught) == (4 if steps < 64 else 0)
+    if hasattr(z,"MatrixSpectrum") and steps == 3:
+        m = np.array([[1.,.25j],[-.25j,1.]])
+        ms = z.MatrixSpectrum(s.grid,[0*m,(2/h)*m])
+        with pytest.warns(z.ZelenoNumericalWarning,match="Energy mesh") as caught:
+            np.testing.assert_allclose(ms.occupation(.001),m,atol=1e-15,rtol=0)
+        assert len(caught) == 1
+
+
+def test_steffen_partial_occupation_and_thermal_jump():
+    # With a horizontal tangent at the central maximum, the left panel is t+t²-t³.
+    s = z.Spectrum([-1.,1.,3.],[0,1,0],[z.Pole(0,1j)],z.Interpolation.steffen)
+    assert abs(s.occupation(0)-(2*(1/8+1/24-1/64)+.5j)) < 1e-15
+    assert abs(s.imaginary_time([0.,32.],32.).sum()+s.moment(0)) < 2e-14
+
+
 def test_interpolation_at_fermi_level():
     x,y = [-1.,1e-16,1.],[1.,0.,1.]
     s = z.Spectrum(x,y)
