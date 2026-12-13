@@ -8,6 +8,48 @@
 namespace zeleno {
 
 namespace detail {
+inline double unresolved_gap(std::span<const double> x, std::span<const Complex> y, Complex z,
+                             double distance = std::numeric_limits<double>::infinity()) {
+  const double eta = std::abs(z.imag()), w = z.real();
+  if (eta == 0) return 0.;
+  if (std::isfinite(distance)) {
+    if (eta >= resolution*distance) return 0.;
+    if (x.empty()) return distance;
+  } else if (x.empty() || eta >= resolution*std::max(std::abs(w-x.front()),std::abs(w-x.back()))) return 0.;
+  // Only panels with at least one nonzero ordinate belong to the support.
+  const size_t k = std::lower_bound(x.begin(),x.end(),w)-x.begin();
+  for (size_t j = std::max<size_t>(1,k); j < x.size(); ++j)
+    if (y[j-1] != 0. || y[j] != 0.) {
+      distance = std::min(distance,std::max(0.,x[j-1]-w));
+      break;
+    }
+  for (size_t j = std::min(k,x.size()-1); j > 0; --j)
+    if (y[j-1] != 0. || y[j] != 0.) {
+      distance = std::min(distance,std::max(0.,w-x[j]));
+      break;
+    }
+  return std::isfinite(distance) && eta < resolution*distance ? distance : 0.;
+}
+
+inline void check_gap(std::span<const double> x, std::span<const Complex> y, Complex z,
+                      double pole_distance = std::numeric_limits<double>::infinity()) {
+  if (const double distance = unresolved_gap(x,y,z,pole_distance))
+    warn("Hilbert transform",distance/std::abs(z.imag()),"at omega=",z.real(),", |eta|=",std::abs(z.imag()),
+         " is tiny compared with the distance ",distance," to spectral support. Check the offset and inverse propagators.");
+}
+
+// Near a panel both arguments may have phase almost pi. Take the
+// argument of u*conj(v) directly, scaling lengths by the panel width.
+inline Complex panel_log(Complex u, Complex v, double h) {
+  if (u == 0.) return -std::log(v);
+  if (v == 0.) return std::log(u);
+  const double a = u.real()/h, b = v.real()/h, y = u.imag()/h;
+  const double norm = b*b+y*y;
+  const double re = std::abs(a+b) < .5*norm ? .5*std::log1p((a+b)/norm)
+                                             : std::log(u).real()-std::log(v).real();
+  return {re,std::atan2(-y,std::fma(a,b,y*y))};
+}
+
 // Integrate a power of energy times the interpolant in the Bernstein basis.
 // The binomial coefficients cancel against the beta integrals of the basis.
 inline Complex continuum_moment(std::span<const double> x, std::span<const Complex> y,
@@ -66,10 +108,8 @@ inline Complex panel(double a, double b, Complex left, Complex right, Shape s, C
   if (z.imag() == 0 && z.real() > a && z.real() < b)
     fz = interpolate(left,right,s,u.real()/h,-v.real()/h);
   for (unsigned n = 0; n < order; ++n) fz *= z-origin;
-  const Complex log_u = u == 0.0 ? Complex{} : std::log(u);
-  const Complex log_v = v == 0.0 ? Complex{} : std::log(v);
   const Complex w = 2.*(center/h);
-  Complex integral = fz*(log_u-log_v), quotient = 0;
+  Complex integral = fz*panel_log(u,v,h), quotient = 0;
   for (unsigned j = 1; j <= degree; ++j) {
     quotient = w*quotient + (j%2 ? 2./j : 0.);
     integral -= c[j]*quotient;
@@ -100,6 +140,7 @@ inline Complex transform(std::span<const double> x, std::span<const Complex> y,
 inline Complex hilbert(std::span<const double> x, std::span<const Complex> density, Complex z,
                        Interpolation interpolation = Interpolation::linear, unsigned order = 0) {
   detail::check_table(x, density);
+  detail::check_gap(x,density,z);
   return detail::transform(x,density,detail::slopes(x,density,interpolation),z,order);
 }
 

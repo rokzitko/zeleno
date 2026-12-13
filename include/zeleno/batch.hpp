@@ -166,6 +166,9 @@ public:
     }
     if (blocks_.empty() || z == x.front() || z == x.back()) return spectrum_(z);
     if (z.imag() == 0) z.imag(0.);
+    // Near a gap zero even the roundoff of two separately grouped blocks
+    // can dominate G. Retain the original panel summation order there.
+    else if (detail::unresolved_gap(x,spectrum_.density(),z)) return spectrum_(z);
     detail::Sum sum;
     visit(0,z,sum);
     for (const auto &p : spectrum_.poles()) {

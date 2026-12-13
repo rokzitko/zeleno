@@ -57,6 +57,44 @@ def test_steffen_partial_occupation_and_thermal_jump():
     assert abs(s.imaginary_time([0.,32.],32.).sum()+s.moment(0)) < 2e-14
 
 
+def test_gap_phase_and_residue():
+    s = z.Spectrum([-1.5,-.5,.5,1.5],[1,0,0,1])
+    residue = 1/(2*(np.log(3)-2/3))
+    assert abs(z.bath_poles(s)[0].weight-residue) < 1e-15
+    for q in (1e-18j,-1e-18j):
+        with pytest.warns(z.ZelenoNumericalWarning,match="Hilbert") as caught:
+            assert abs(q*z.lattice_hybridization(s,q).value-residue) < 3e-15
+        assert len(caught) == 1
+    p = z.Spectrum([0,1],[2,0])
+    for op in (p,z.TransformPlan(p)):
+        with pytest.warns(z.ZelenoNumericalWarning):
+            assert abs(op(-.2+1e-18j).imag/1e-18-(2*np.log(6)-10)) < 3e-15
+    half = np.linspace(.5,1.5,65)
+    x = np.r_[-half[::-1],half]
+    plan = z.TransformPlan(z.Spectrum(x,abs(x)-.5))
+    with pytest.warns(z.ZelenoNumericalWarning):
+        assert abs(plan(1e-18j)/1e-18j+1/residue) < 1e-15
+    with warnings.catch_warnings():
+        warnings.simplefilter("error",z.ZelenoNumericalWarning)
+        assert abs(1e-10j*z.lattice_hybridization(s,1e-10j).value-residue) < 3e-15
+        assert p(.25+1e-30j).imag < 0
+        with pytest.raises(z.ZelenoNumericalWarning):
+            z.TransformPlan(s).evaluate([1e-18j,2e-18j],workers=2)
+
+
+def test_gap_warning_depends_on_actual_support():
+    poles = [z.Pole(-1.,.5),z.Pole(1.,.5)]
+    for s in (z.Spectrum.from_poles(poles),z.Spectrum([-.1,.1],[0.,0.],poles)):
+        for op in (s,z.TransformPlan(s)):
+            with pytest.warns(z.ZelenoNumericalWarning,match="Hilbert"):
+                assert op(1e-18j) == -1e-18j
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        # A discrete line in the continuum gap sets the nearest distance.
+        s = z.Spectrum([-2.,-1.,1.,2.],[1,0,0,1],[z.Pole(0.,1.)])
+        assert z.TransformPlan(s)(1e-18j) == s(1e-18j)
+
+
 def test_cached_zero_mass_and_parallel_warnings():
     s = z.Spectrum([-1,1],[-1,1])
     q = 2.**56

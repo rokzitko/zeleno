@@ -109,7 +109,7 @@ $$
 = [A_l+m(z-a)]\left[\log(z-a)-\log(z-b)\right]-m(b-a).
 $$
 
-The logarithms use the principal branch. A real argument means $z=\omega+i0^+$, giving the principal value minus $i\pi A(\omega)$ at continuity points. At a shared knot the divergent logarithms from the neighboring panels cancel. At an outer endpoint with a nonzero limiting density the logarithmic divergence is physical and evaluation raises an exception. Evaluation exactly on a discrete pole also raises an exception. Choose finite $\eta>0$ only when $G(\omega+i\eta)$ is the desired quantity.
+The logarithms use the principal branch. The phase difference is evaluated as the argument of $(z-a)\overline{(z-b)}$ for panel endpoints $a,b$, retaining a small imaginary part even when both phases are near $\pi$. A real argument means $z=\omega+i0^+$, giving the principal value minus $i\pi A(\omega)$ at continuity points. At a shared knot the divergent logarithms from the neighboring panels cancel. At an outer endpoint with a nonzero limiting density the logarithmic divergence is physical and evaluation raises an exception. Evaluation exactly on a discrete pole also raises an exception. Choose finite $\eta>0$ only when $G(\omega+i\eta)$ is the desired quantity.
 
 Far from a panel, the logarithmic expression loses precision by subtraction. Zeleno instead expands around the midpoint for distances greater than twice the half-width. The resulting geometric series has ratio in magnitude below $1/2$ before grouping even and odd powers. Compensated summation reduces loss of small contributions between panels. This treats highly unequal spacings without assuming reflection symmetry. Evaluating $M$ frequencies on $N$ panels takes order $MN$ operations.
 
@@ -254,7 +254,9 @@ $$
 \frac{V}{|z-c|-r}\left(\frac{r}{|z-c|}\right)^{20}.
 $$
 
-The bound excludes rounding and interpolation errors. Twelve Gauss–Legendre nodes integrate each panel moment exactly in exact arithmetic. Nearby panels retain their analytic logarithms; discrete poles are summed directly. The plan costs extra setup time and storage. Use the direct `Spectrum` as a reference, especially for cancellations. Workers partition output frequencies, retaining the order of each sum. Choose a positive worker count. Rebuild the plan when the spectrum changes.
+The bound excludes rounding and interpolation errors. The plan integrates the first two moments analytically and uses twelve paired Gauss–Legendre nodes for the rest, exact for these polynomials in exact arithmetic. Nearby panels retain their analytic logarithms. Discrete poles are summed directly; at extreme frequencies with unresolved total mass the plan combines the pole and continuum masses before evaluating the tail. For exceptionally small imaginary displacements in a gap it uses direct panel summation. See [numerical warnings](diagnostics.md).
+
+The plan costs extra setup time and storage. Use the direct `Spectrum` as a reference, especially for cancellations. Workers partition output frequencies, retaining the order of each sum. Choose a positive worker count. Rebuild the plan when the spectrum changes.
 
 ## Broadening
 

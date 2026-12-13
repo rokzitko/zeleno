@@ -169,12 +169,15 @@ public:
       return detail::checked((moment_about(1,origin)+weighted_about(z,2,origin))/(z-origin));
     detail::Sum sum;
     if (!x_.empty()) sum += detail::transform(x_,density_,derivatives_,z,order,origin);
+    double distance = std::numeric_limits<double>::infinity();
     for (auto [e,w] : poles_) {
       if (w == 0.0 || (e == origin && order > 0)) continue;
       if (z == e) throw std::domain_error("Evaluation at a discrete pole");
+      distance = std::min(distance,std::abs(e-z.real()));
       for (unsigned k = 0; k < order; ++k) w *= e-origin;
       sum += w/(z-e);
     }
+    detail::check_gap(x_,density_,z,distance);
     return sum.value();
   }
 

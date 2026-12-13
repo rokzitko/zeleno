@@ -94,12 +94,14 @@ inline DysonResult hybridization(Complex zeta, Complex g) {
 // measure, including when its weight differs from one by quadrature error.
 inline DysonResult lattice_hybridization(const Spectrum &dos, Complex z, double normalization_tolerance = 1e-10) {
   const double mass = detail::dos_mass(dos,normalization_tolerance);
+  detail::WarningBatch warnings;
   const auto g = dos(z);
   if (g == 0.) throw std::domain_error("Hybridization undefined at a zero of the local Green function");
   // Center the weights *before* integration. Retain the residual first
   // moment because even the best representable origin may not equal M1/M0.
   const double origin = dos.moment(1).real()/mass;
   const auto f = dos.weighted_about(z,1,origin), q = dos.weighted_about(z,2,origin);
+  warnings.flush();
   const auto ratio = detail::checked(f/g), mean = detail::checked(dos.moment_about(1,origin)/mass);
   const auto product = detail::checked(f*ratio);
   // Near a sharp line the Schur complement may lose digits. Conversely
