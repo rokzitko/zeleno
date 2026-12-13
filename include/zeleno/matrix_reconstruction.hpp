@@ -42,6 +42,7 @@ inline Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSp
         const auto &b = bands[j];
         if (partner[offsets[j]] != values.size() || a.grid.size() != b.grid.size() ||
             a.left_power != b.right_power || a.right_power != b.left_power ||
+            a.left_log != b.right_log || a.right_log != b.left_log ||
             a.window.first != -b.window.second || a.window.second != -b.window.first) continue;
         const size_t last = b.grid.size()-1;
         size_t k = 0;

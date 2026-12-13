@@ -282,7 +282,7 @@ public:
           if (z == l && p.l != 0.) jump += p.l*detail::edge_factor(b,l);
           if (z == r && p.r != 0.) jump += -p.r*detail::edge_factor(b,r);
         }
-        sum += detail::band_transform(b,p,z,order,origin);
+        detail::add_band_transform(sum,b,p,z,order,origin);
       });
     }
     if (jump.value() != 0.) throw std::domain_error("Logarithmic divergence at a spectral jump");
@@ -379,8 +379,8 @@ public:
     detail::require(detail::finite(static_weight), "Nonfinite static bosonic weight");
     for (const auto &band : bands()) if (band.window.first <= 0 && band.window.second >= 0) {
       const auto it = std::lower_bound(band.grid.begin(),band.grid.end(),0.);
-      const bool onset = (band.grid.front() == 0. && band.left_power > 0.) ||
-                         (band.grid.back() == 0. && band.right_power > 0.);
+      const bool onset = (band.grid.front() == 0. && band.onset(true) > 0.) ||
+                         (band.grid.back() == 0. && band.onset(false) > 0.);
       detail::require(onset || (it != band.grid.end() && *it == 0. && band.density[it-band.grid.begin()] == 0.),
                       "Bosonic continuum needs an explicit zero-density knot at zero");
     }

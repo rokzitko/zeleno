@@ -17,7 +17,7 @@ def _metadata(labels):
 
 
 def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | None = None) -> None:
-    """Write all bands, edge powers, active windows, poles and optional physical labels.
+    """Write all bands, edge powers, logarithm orders, active windows, poles and optional physical labels.
     Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text."""
     path = Path(path)
     labels = _metadata({} if metadata is None else metadata)
@@ -29,14 +29,18 @@ def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] |
         raise TypeError("Expected a spectral measure")
     matrix = not isinstance(spectrum, Spectrum)
     d = spectrum.dimension if matrix else 1
+    components = spectrum.bands
+    logs = any(b.left_log or b.right_log for b in components)
     with h5py.File(path, "w") as f:
-        f.attrs.update(format="zeleno-spectrum-v1", kind="matrix" if matrix else "scalar",
+        f.attrs.update(format="zeleno-spectrum-v2" if logs else "zeleno-spectrum-v1", kind="matrix" if matrix else "scalar",
                        dimension=d, metadata=json.dumps(labels))
         bands = f.create_group("bands")
-        for i, b in enumerate(spectrum.bands):
+        for i, b in enumerate(components):
             g = bands.create_group(str(i))
             g.attrs.update(left_power=b.left_power, right_power=b.right_power,
                            interpolation=b.interpolation.name, window=b.window)
+            if logs:
+                g.attrs.update(left_log=b.left_log, right_log=b.right_log)
             g["energy"] = b.grid
             g["density"] = np.asarray(b.density, complex)
         p = f.create_group("poles")
@@ -49,7 +53,8 @@ def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] |
 def _read_hdf5_spectrum(path):
     import h5py
     with h5py.File(path, "r") as f:
-        if f.attrs["format"] != "zeleno-spectrum-v1" or f.attrs["kind"] not in ("matrix", "scalar"):
+        version = f.attrs["format"]
+        if version not in ("zeleno-spectrum-v1", "zeleno-spectrum-v2") or f.attrs["kind"] not in ("matrix", "scalar"):
             raise ValueError("Invalid HDF5 spectrum header")
         matrix = f.attrs["kind"] == "matrix"
         if matrix and not hasattr(_core, "MatrixSpectrum"):
@@ -63,6 +68,8 @@ def _read_hdf5_spectrum(path):
             x, y = g["energy"][:], g["density"][:]
             args = dict(left_power=g.attrs["left_power"], right_power=g.attrs["right_power"],
                         window=tuple(g.attrs["window"]))
+            if version == "zeleno-spectrum-v2":
+                args.update(left_log=g.attrs["left_log"], right_log=g.attrs["right_log"])
             method = g.attrs["interpolation"]
             if method == "linear":
                 bands.append((_core.MatrixBand if matrix else _core.Band)(x, y, **args))
@@ -87,7 +94,8 @@ def read_spectrum(path: str | PathLike, *, with_metadata: bool = False):
         result = _read_hdf5_spectrum(path)
     else:
         text = path.read_text(encoding="utf-8")
-        if text.split(maxsplit=2)[:2] == ["zeleno-spectrum-v1", "matrix"]:
+        header = text.split(maxsplit=2)[:2]
+        if header in (["zeleno-spectrum-v1", "matrix"], ["zeleno-spectrum-v2", "matrix"]):
             if not hasattr(_core, "_read_matrix_spectrum"):
                 raise ImportError("Matrix spectra require Eigen")
             result = _core._read_matrix_spectrum(text)

@@ -14,8 +14,8 @@ struct MatrixPole {
 
 struct MatrixBand : detail::BandData<Matrix> {
   MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0.,
-             std::optional<Interval> window = {})
-      : BandData(std::move(energy),std::move(density),left_power,right_power,Interpolation::linear,window) {}
+             std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
+      : BandData(std::move(energy),std::move(density),left_power,right_power,Interpolation::linear,window,left_log,right_log) {}
 };
 
 // Linear interpolation uses the same convex coefficients in any orbital
@@ -139,7 +139,8 @@ public:
       std::vector<Complex> y;
       y.reserve(b.grid.size());
       for (const auto &a : b.density) y.push_back(a(i,j));
-      result.emplace_back(b.grid,std::move(y),b.left_power,b.right_power,Interpolation::linear,b.window);
+      result.emplace_back(b.grid,std::move(y),b.left_power,b.right_power,Interpolation::linear,b.window,
+                          b.left_log,b.right_log);
     }
     for (const auto &level : poles()) p.push_back({level.energy,level.weight(i,j)});
     return Spectrum::from_bands(std::move(result),std::move(p));

@@ -31,11 +31,14 @@ template<class B>
 auto band_type(nb::module_ &m, const char *name) {
   nb::class_<B> type(m,name,
     "Independent continuum on an increasing mesh. Density stores finite prefactors multiplying "
-    "(E-a)**left_power (b-E)**right_power; the optional window clips support without moving a or b.");
+    "(E-a)**left_power (b-E)**right_power and powers left_log, right_log (0, 1 or 2) of "
+    "log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.");
   type.def_prop_ro("grid",[](const B &b) { return array_result(b.grid); },nb::rv_policy::move)
     .def_prop_ro("density",[](const B &b) { return b.density; })
     .def_prop_ro("left_power",[](const B &b) { return b.left_power; })
     .def_prop_ro("right_power",[](const B &b) { return b.right_power; })
+    .def_prop_ro("left_log",[](const B &b) { return b.left_log; })
+    .def_prop_ro("right_log",[](const B &b) { return b.right_log; })
     .def_prop_ro("window",[](const B &b) { return b.window; })
     .def_prop_ro("interpolation",[](const B &b) { return b.interpolation; });
   return type;

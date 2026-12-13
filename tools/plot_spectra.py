@@ -1,6 +1,7 @@
 """Reproduce the spectral maps, unbroadened cuts and lattice DOS in the introduction."""
 from io import StringIO
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import matplotlib
@@ -194,7 +195,76 @@ def saddle():
     save(fig, "square-saddle")
 
 
+def square_bath():
+    # The same energy-domain spectrum as in the example, at plot resolution.
+    dos = runpy.run_path(root/"examples/square-bath/example.py")["square"](128)
+    fig, axes = plt.subplots(1, 3, figsize=(8.4, 2.85))
+    fig.subplots_adjust(left=.065, right=.985, bottom=.205, top=.82, wspace=.34)
+    x = np.geomspace(.5, 1e-8, 160)
+    g = dos(x)
+    rho = -g.imag/np.pi
+    gamma = np.array([-z.hybridization(w,v).value.imag for w,v in zip(x,g)])
+    w, density, re, damping = np.loadtxt(root/"examples/square-bath/reference.dat").T
+    for ax, y, ref, color, title, ymax in [
+            (axes[0], rho, density, green, r"Local DOS   $D\rho$", 4.3),
+            (axes[1], gamma, damping, orange, r"Bath   $-\mathrm{Im}\,\Delta/D$", .5)]:
+        ax.set(xscale="log", xlim=(1,2e8), ylim=(0,ymax), xlabel=r"$D/|\omega|$",
+               xticks=10.**np.arange(0,9,2))
+        ax.set_title(title, fontsize=11, pad=10)
+        ax.fill_between(1/x, y, color=color, alpha=.12)
+        ax.plot(1/x, y, color=color, lw=2.2)
+        ax.scatter(1/w[w>0], ref[w>0], color=color, edgecolor="white", zorder=3)
+    ax = axes[2]
+    x = np.linspace(1e-8, .9, 100)
+    ax.set_title(r"Dispersion   $D\,\mathrm{Re}\,G$", fontsize=11, pad=10)
+    ax.set(xlim=(-1,1), ylim=(-1.6,1.6), xticks=[-1,0,1], xlabel=r"$\omega/D$")
+    ax.axvline(0, color="#92a9b5", ls=":", lw=1.2)
+    for sign in (-1,1):
+        ax.plot(sign*x, dos(sign*x).real, color=ink, lw=2.2)
+    ax.scatter(w, re, color=ink, edgecolor="white", zorder=3)
+    for ax in axes:
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color="#e0e9ee", lw=.65)
+    save(fig, "square-bath")
+
+
+def lieb_flat():
+    dos = runpy.run_path(root/"examples/lieb-flat/example.py")["lieb"](96)
+    fig, (ax, tau) = plt.subplots(1, 2, figsize=(8.4, 3.05))
+    fig.subplots_adjust(left=.078, right=.978, bottom=.195, top=.844, wspace=.36)
+    ax.set_title("Two saddles and a flat band", fontsize=11, pad=10)
+    v = 1/np.sqrt(2)
+    for a,b in [(-1,-v),(-v,v),(v,1)]:
+        x = a+(b-a)*np.sin(np.linspace(0,np.pi/2,501))**2
+        x = x[np.abs(np.abs(x)-v) > 1e-12]
+        y = [dos.continuum(e).real for e in x]
+        ax.fill_between(x,y,color=green,alpha=.16)
+        ax.plot(x,y,color=green,lw=2)
+    ax.annotate("", (0,1.35), (0,0), arrowprops=dict(arrowstyle="-|>", color=orange, lw=2.2))
+    ax.text(0,1.39,"area 1/3",color=orange,ha="center",weight="bold")
+    ax.set(xlim=(-1,1), ylim=(0,1.63), xticks=[-1,-v,0,v,1], xlabel=r"$E/D$", ylabel=r"$D\,\rho_c(E)$")
+    ax.set_xticklabels(["−1",r"$-1/\sqrt{2}$","0",r"$1/\sqrt{2}$","1"])
+    tau.set_title("Imaginary-time midpoint", fontsize=11, pad=10)
+    t = np.geomspace(.0025,.25,80)
+    full = np.array([-dos.imaginary_time(.5/u,1/u).real for u in t])
+    ref, mobile, total, _ = np.loadtxt(root/"examples/lieb-flat/reference.dat").T
+    tau.axhline(1/6, color=orange, ls="--", lw=1.45)
+    tau.text(.003,.14,"flat band: 1/6", color=orange, weight="bold", fontsize=9)
+    for y, points, color, label in [(full,total,ink,"All bands"),(full-1/6,mobile,green,"Dispersive")]:
+        tau.plot(t,y,color=color,lw=2.2,label=label)
+        tau.scatter(ref,points,color=color,edgecolor="white",zorder=3)
+    tau.set(xscale="log", xlim=(.002,.3), ylim=(-.01,.36),
+            xlabel=r"$T/D$", ylabel=r"$-G(\beta/2)$")
+    tau.legend(frameon=False, loc="upper left", fontsize=9)
+    for panel in (ax,tau):
+        panel.set_axisbelow(True)
+        panel.grid(axis="y",color="#e0e9ee",lw=.65)
+    save(fig, "lieb-flat")
+
+
 spectral_map()
 sharp_lines()
 lattice_dos()
 saddle()
+square_bath()
+lieb_flat()

@@ -40,6 +40,25 @@ TEST_CASE("Two integrable edges and a shrinking band") {
   CHECK(std::abs(narrow(Complex(.25,1.))-Complex(0,-1.)) < w*w);
 }
 
+TEST_CASE("A saddle has no discrete mass and a finite step in the dispersive part") {
+  Band band({0.,1.},{.5,.5});
+  band.left_log = 1;
+  const auto right = Spectrum::from_bands({band});
+  const auto s = right+right.reflected();
+  CHECK(s.poles().empty());
+  CHECK_THROWS_AS(s.continuum(0.),std::domain_error);
+  CHECK(std::abs(s.moment(0)-1.) < 1e-14);
+  CHECK(std::abs(s.moment(2)-1./9) < 1e-14);
+  CHECK(std::abs(s.weight(-.1,.1)-.1*(1+std::log(10.))) < 1e-14);
+  CHECK(std::abs(s(1e-10).real()-(pi*pi/4-1e-10)) < 2e-14);
+  CHECK(std::abs(right(1.)-pi*pi/12) < 1e-14);
+  std::stringstream file;
+  write_spectrum(file,s);
+  const auto t = read_spectrum(file);
+  CHECK(t.bands()[1].right_log == 1);
+  CHECK(t(Complex(.01,.02)) == s(Complex(.01,.02)));
+}
+
 TEST_CASE("Parallel warnings reach the calling thread once, with the worst sample") {
   static const auto caller = std::this_thread::get_id();
   static std::atomic<int> received;

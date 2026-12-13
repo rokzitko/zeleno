@@ -246,19 +246,25 @@ def test_spectrum_exchange(tmp_path,suffix,matrix):
         y = np.array([[1j,1.25],[.5+1j,2]])
         s = z.MatrixSpectrum.from_bands([z.MatrixBand([1,2],[y,2*y],-.5)],[z.MatrixPole(.5,y)])
         measures = [s.only_poles().without_poles(),s.without_poles(),s+s.particle_hole()]
+        measures.append(s+z.MatrixSpectrum.from_bands([z.MatrixBand([0,1],[y,y],right_log=2)]))
     else:
         b = z.Band([0,.2,1],[1,.2j,.5],-.25,.5,z.Interpolation.steffen,window=(.1,.9))
         measures = [z.Spectrum(),hard()+z.Spectrum.from_bands([b],[z.Pole(0,5e-324j)])]
+        measures.append(hard()+z.Spectrum.from_bands([z.Band([0,1],[1j,2],-.5,left_log=2,right_log=1)]))
     for s in measures:
         path = tmp_path/("measure"+suffix)
         labels = {"unit":"meV","basis":'d↑, "hole"\\↓',"statistics":"fermion"}
         z.write_spectrum(path,s,metadata=labels)
+        if suffix == ".txt":
+            version = 2 if any(b.left_log or b.right_log for b in s.bands) else 1
+            assert path.read_text().startswith(f"zeleno-spectrum-v{version} ")
         t,m = z.read_spectrum(path,with_metadata=True)
         assert m == labels and t.support() == s.support()
         np.testing.assert_array_equal(t(.1j),s(.1j))
         for a,b in zip(s.bands,t.bands,strict=True):
             assert a.interpolation == b.interpolation and a.window == b.window
             assert (a.left_power,a.right_power) == (b.left_power,b.right_power)
+            assert (a.left_log,a.right_log) == (b.left_log,b.right_log)
             np.testing.assert_array_equal(a.grid,b.grid)
             np.testing.assert_array_equal(a.density,b.density)
         for a,b in zip(s.poles,t.poles,strict=True):

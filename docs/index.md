@@ -1,6 +1,6 @@
 # Getting started
 
-Zeleno calculates Green's functions from **discrete poles and continuous bands**. Each band has its own mesh and can have singular edges. A gap stays empty unless you put spectral weight there. The same spectrum determines real and imaginary frequency values, thermal averages and sum rules.
+Zeleno combines **exact poles, disconnected bands, algebraic thresholds and logarithmic van Hove singularities** in one scalar or matrix spectrum. Each band has its own mesh. The same measure determines real and imaginary frequency values, thermal averages and sum rules.
 
 ![Local spectral density as the coupling, exchange or staggered potential increases.](figures/spectral-map.png)
 
@@ -103,10 +103,31 @@ The height $0.32/(\pi\eta)$ rises from $2.55$ to $10.19$. The two lines still ca
 The three lattices have identical half-bandwidth $D$. Read horizontally from the dispersion to the density at the same energy. Solid and dashed curves give the dispersive contributions at $\eta/D=0.01$ and $0.04$. The orange arrow is a separate pole. The square and Lieb paths run from $\Gamma=(0,0)$ via $X=(\pi,0)$ and $M=(\pi,\pi)$ back to $\Gamma$.
 
 - **Chain.** At a quadratic extremum the density diverges as the inverse square root of the distance from the edge. `chain` gives the analytic propagator. A `Band` with powers $-1/2$ at both ends and constant prefactor $1/\pi$ represents the same normalized measure.
-- **Square lattice.** The saddle at $X$ gives a logarithmic van Hove singularity. `Band` has no logarithmic weight in energy. The [unbroadened calculation](../examples/square-saddle/) changes integration variable so that only inverse square roots occur at every nonzero probe inside the band.
+- **Square lattice.** The saddle at $X$ gives a logarithmic van Hove singularity. Use `left_log=1` above the saddle and `right_log=1` below it. A [momentum integral](../examples/square-saddle/) gives an independent check of the bare density.
 - **Lieb lattice.** The dispersive bands have logarithmic peaks at $\pm D/\sqrt{2}$. The flat band contributes $1/3$ of the total mass at exactly zero. The [three-lattice calculation](../examples/lattice-dos/) shows how the peaks scale with the resolution.
 
 The [ionic chain](../examples/ionic-chain/) illustrates a further distinction. At $m=0.75$ both sites have the same gap $1.5$, but the occupied weights per spin are $0.11893$ and $0.88107$. One inner edge diverges and the other vanishes on a given site. A gap alone does not determine the charge distribution.
+
+## What survives integration over a singularity?
+
+Start with a normalized model density $\rho(E)=\log(1/|E|)/2$ on $[-1,1]$. The two numbers in `density` are the constant prefactor on the positive half. Reflection puts the second logarithm on the **right** edge of the negative half.
+
+```python
+import zeleno as z
+
+positive = z.Spectrum.from_bands([z.Band([0,1], [.5,.5], left_log=1)])
+s = positive + positive.reflected()
+for h in (.01, .0001, 1e-8):
+    print(h, s.continuum(h).real, s.weight(-h,h).real, s(h).real)
+```
+
+The mass $h[1+\log(1/h)]$ falls from $0.05605$ to $1.94\times10^{-7}$ even as the density grows. The real part tends to $\pi^2/4$ from positive frequencies and $-\pi^2/4$ from negative ones. At zero itself the density and the retarded propagator diverge. There is no need to assign either one a finite value.
+
+![A singular continuum and a flat band make different contributions to the imaginary-time midpoint.](figures/lieb-flat.png)
+
+The [Lieb-lattice calculation](../examples/lieb-flat/) uses two such saddles with energy-dependent prefactors, plus a line of weight $1/3$. The midpoint kernel is $1/[2\cosh(E/2T)]$. The dispersive contribution vanishes on cooling; the flat band contributes exactly **one sixth** at every temperature. The two peaks in the continuum extend above the plot.
+
+For the [square lattice](../examples/square-bath/) the logarithm also changes the low-energy hybridization in DMFT. For the [body-centered cubic lattice](../examples/bcc-peak/) use `left_log=2` and its reflection to integrate the **squared** logarithm of the central peak.
 
 ## How to use this manual
 

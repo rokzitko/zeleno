@@ -112,8 +112,8 @@ GapValue band_gap_panel(const B &band, double lo, double hi, bool left, double d
                         double near, double far, double l, double r, bool boundary) {
   const double h = hi-lo;
   if (band.regular()) return gap_panel(d,h,near,far,l,r);
-  const double power = left ? (hi == band.grid.back() ? band.right_power : 0.)
-                            : (lo == band.grid.front() ? band.left_power : 0.);
+  const double power = left ? (hi == band.grid.back() ? band.onset(false) : 0.)
+                            : (lo == band.grid.front() ? band.onset(true) : 0.);
   if (d == 0 && near > 0 && power <= 0) return {std::numeric_limits<double>::infinity(),0.};
   const bool soft = d == 0 && near > 0;
   const auto v = edge_integral(band,lo,hi,[&](double u, double v, double weight, double) {

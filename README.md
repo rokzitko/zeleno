@@ -6,7 +6,9 @@
 [Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno computes Green's functions from **discrete poles and continuous bands in the same spectrum**. Give each band its own grid, keep gaps empty and factor out divergent edges. Find bound-state energies and residues from the Dyson equation, then include their exact weights in sum rules, occupations and transforms.
+Zeleno puts **exact poles, disconnected bands, algebraic thresholds and logarithmic van Hove singularities in one spectral measure**. Give each band its own grid and tabulate only the finite prefactor. The same scalar or matrix spectrum determines retarded and Matsubara Green's functions, imaginary-time correlations, occupations and sum rules.
+
+The [Lieb lattice](examples/lieb-flat/) combines two logarithmic saddles with a flat band of weight $1/3$. The [square lattice](examples/square-bath/) has a divergent DOS but vanishing impurity bath damping at half filling. In a gap, Zeleno finds [bound-state energies and residues](examples/hard-gap/) from the Dyson equation.
 
 ![Spectral maps: poles detach from a reservoir, magnetic impurity levels cross at zero, and an insulating gap opens](docs/figures/spectral-map.png)
 
@@ -35,7 +37,23 @@ The host density vanishes at zero, yet the impurity has a pole there carrying **
 
 ![Chain, square and Lieb lattices with their dispersions and densities of states at two resolutions](docs/figures/lattice-dos.png)
 
-Reduce the Lorentzian width by a factor of four. The chain edge nearly doubles in height, the square-lattice saddle grows logarithmically, and the Lieb flat-band peak would quadruple. The arrow shows its exact weight $1/3$ per site and spin, separately from the dispersive bands. [Compare the three lattices](examples/lattice-dos/) or [calculate the bare square-lattice DOS](examples/square-saddle/) without broadening.
+Reduce the Lorentzian width by a factor of four. The chain edge nearly doubles in height, the square-lattice saddle grows logarithmically, and the Lieb flat-band peak would quadruple. The arrow shows its exact weight $1/3$ per site and spin, separately from the dispersive bands. [Compare the three lattices](examples/lattice-dos/) at matched bandwidth.
+
+For a simple model of a saddle, take $\rho(E)=\tfrac12\log(1/|E|)$ on $[-1,1]$. Put the logarithm on the two edges facing zero:
+
+```python
+import zeleno as z
+
+right = z.Spectrum.from_bands([z.Band([0, 1], [0.5, 0.5], left_log=1)])
+dos = right + right.reflected()
+print(dos.moment(0).real)             # 1.0
+print(dos.weight(-0.01, 0.01).real)  # 0.05605170...
+print(dos(1e-8).real)                 # 2.46740109...
+```
+
+The density is infinite at zero, yet the weight of a shrinking interval vanishes. The real part approaches $\pm\pi^2/4$ on the two sides. For the **actual square lattice**, the [energy-domain calculation](examples/square-bath/) includes the regular background and the energy dependence of the prefactor.
+
+![A growing square-lattice density of states, a vanishing bath damping and the step in the dispersive part](docs/figures/square-bath.png)
 
 ## From a file to observables
 
@@ -73,6 +91,7 @@ int main() {
 
 | Start with | Calculate |
 |---|---|
+| Singular lattice spectra | [Square-lattice bath](examples/square-bath/), [Lieb flat band in imaginary time](examples/lieb-flat/), [squared logarithm in the bcc DOS](examples/bcc-peak/) |
 | Disconnected bands and discrete poles | [Insulating chain](examples/ionic-chain/), [surface state](examples/subgap-state/), [BCS coherence peaks](examples/bcs-chain/), [Andreev levels](examples/matrix-andreev/), [magnetic impurity bands](examples/impurity-band/) |
 | An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [retarded propagator](examples/retarded/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
 | Transition energies and weights | [Broadening](examples/broaden-lines/), [NRG twist averaging](examples/nrg-observables/), [thermal convolution](examples/thermal-mesh/) |

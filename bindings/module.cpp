@@ -109,11 +109,13 @@ NB_MODULE(_core, m) {
     "Moment expansion value and absolute truncation bound, excluding roundoff and data errors.")
     .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
   band_type<Band>(m,"Band")
-    .def(nb::init<Grid,Data,Real,Real,Interpolation,Window>(),"energy"_a,"density"_a,
-         "left_power"_a=0.,"right_power"_a=0.,"interpolation"_a=Interpolation::linear,"window"_a=nb::none());
+    .def(nb::init<Grid,Data,Real,Real,Interpolation,Window,unsigned,unsigned>(),"energy"_a,"density"_a,
+         "left_power"_a=0.,"right_power"_a=0.,"interpolation"_a=Interpolation::linear,"window"_a=nb::none(),
+         "left_log"_a=0,"right_log"_a=0);
   spectrum_type<Spectrum>(m,"Spectrum",
     "Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for "
-    "multiple grids or edge powers. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.")
+    "multiple grids, algebraic thresholds or logarithmic singularities. Calling it integrates dA(E)/(z-E); "
+    "real arguments select the retarded boundary.")
     .def(nb::init<Grid,Data,std::vector<Pole>,Interpolation>(),"energy"_a=Grid{},"density"_a=Data{},
          "poles"_a=std::vector<Pole>{},"interpolation"_a=Interpolation::linear)
     .def_static("from_bands",&Spectrum::from_bands,"bands"_a,"poles"_a=std::vector<Pole>{},

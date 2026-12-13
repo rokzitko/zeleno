@@ -24,10 +24,12 @@ struct BandData {
   double left_power, right_power;
   Interpolation interpolation;
   Interval window;
+  unsigned left_log, right_log;
 
   BandData(std::vector<double> x, std::vector<Value> y, double p, double q, Interpolation method,
-           std::optional<Interval> range)
-      : grid(std::move(x)), density(std::move(y)), left_power(p), right_power(q), interpolation(method) {
+           std::optional<Interval> range, unsigned m, unsigned n)
+      : grid(std::move(x)), density(std::move(y)), left_power(p), right_power(q), interpolation(method),
+        left_log(m), right_log(n) {
     check_grid(grid);
     window = range.value_or(Interval{grid.front(),grid.back()});
     validate();
@@ -37,6 +39,7 @@ struct BandData {
     require(density.size() == grid.size(), "Mesh and prefactor lengths differ");
     require(left_power > -1 && right_power > -1 && std::isfinite(left_power) && std::isfinite(right_power),
             "Band edge powers must be finite and greater than -1");
+    require(left_log <= 2 && right_log <= 2, "Band logarithm orders must be 0, 1 or 2");
     require(grid.front() <= window.first && window.first < window.second && window.second <= grid.back(),
             "Invalid band window");
     require(interpolation == Interpolation::linear ||
@@ -47,7 +50,12 @@ struct BandData {
                    v.rows() == density.front().rows() && v.allFinite(), "Invalid matrix band");
     }
   }
-  bool regular() const { return left_power == 0 && right_power == 0; }
+  bool regular() const { return left_power == 0 && right_power == 0 && !left_log && !right_log; }
+  // log(W/d) has a simple zero at the opposite end of the original band.
+  double onset(bool left) const { return left ? left_power+right_log : right_power+left_log; }
+  bool divergent(bool left) const {
+    return onset(left) < 0 || (onset(left) == 0 && (left ? left_log : right_log));
+  }
   bool full() const { return window.first == grid.front() && window.second == grid.back(); }
   template<class F>
   void panels(F visit) const {
@@ -117,6 +125,7 @@ struct Parts {
         std::reverse(band.grid.begin(),band.grid.end());
         std::reverse(band.density.begin(),band.density.end());
         std::swap(band.left_power,band.right_power);
+        std::swap(band.left_log,band.right_log);
         std::swap(l,r);
       }
       for (auto &e : band.grid) e = reflect ? -e : e+offset;
@@ -152,13 +161,15 @@ struct Parts {
 
 struct Band : detail::BandData<Complex> {
   Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0.,
-       Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
-      : BandData(std::move(energy),std::move(density),left_power,right_power,interpolation,window) {}
+       Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {},
+       unsigned left_log = 0, unsigned right_log = 0)
+      : BandData(std::move(energy),std::move(density),left_power,right_power,interpolation,window,left_log,right_log) {}
   template<std::same_as<double> T>
   Band(std::vector<double> energy, const std::vector<T> &density, double left_power = 0., double right_power = 0.,
-       Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
+       Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {},
+       unsigned left_log = 0, unsigned right_log = 0)
       : Band(std::move(energy),std::vector<Complex>(density.begin(),density.end()),left_power,right_power,
-             interpolation,window) {}
+             interpolation,window,left_log,right_log) {}
 };
 
 namespace detail {
@@ -184,11 +195,27 @@ inline Piece piece(const Band &band, std::span<const Complex> d, size_t j, doubl
   return Piece{x[j-1],x[j],y[j-1],y[j],shape(d,j,x[j]-x[j-1],y[j]-y[j-1])}.clip(a,b);
 }
 
+inline double edge_log(double d, double other) {
+  // Using log(W)-log(d) would lose the entire onset at the far edge.
+  return d < other*std::numeric_limits<double>::epsilon() ? std::log(other)-std::log(d)
+                                                        : std::log1p(other/d);
+}
+
 inline double edge_factor(const Band &band, double e) {
   const double a = e-band.grid.front(), b = band.grid.back()-e;
-  if ((a == 0 && band.left_power < 0) || (b == 0 && band.right_power < 0))
-    throw std::domain_error("Divergent band edge");
-  return std::pow(a,band.left_power)*std::pow(b,band.right_power);
+  if (a == 0 || b == 0) {
+    if (band.divergent(a == 0)) throw std::domain_error("Divergent band edge");
+    if (band.onset(a == 0) > 0) return 0.;
+  }
+  const auto side = [](double d, double other, double power, unsigned opposite_log) {
+    if (!opposite_log) return std::pow(d,power);
+    // At a soft onset the logarithm is d/other to machine precision.
+    // Combine powers before either factor can overflow or underflow.
+    if (d < other*std::numeric_limits<double>::epsilon())
+      return std::pow(d,1+power)/other*(opposite_log == 2 ? d/other : 1.);
+    return std::pow(d,power)*std::pow(edge_log(other,d),int(opposite_log));
+  };
+  return side(a,b,band.left_power,band.right_log)*side(b,a,band.right_power,band.left_log);
 }
 
 // Double-exponential quadrature on a panel, accumulated from each end.
@@ -196,7 +223,8 @@ inline double edge_factor(const Band &band, double e) {
 // Include the Jacobian in the exponent before forming a divergent weight.
 template<class B, class F>
 Complex edge_integral(const B &band, double a, double b, F f, double atol = 0.,
-                      double left_divisor = 0., double right_divisor = 0., double distance = 1.) {
+                      double left_divisor = 0., double right_divisor = 0., double distance = 1.,
+                      double log_scale = 0.) {
   const double h = b-a, p = band.left_power, q = band.right_power;
   const double l = a-band.grid.front(), r = band.grid.back()-b;
   const double logh = std::log(h);
@@ -210,8 +238,8 @@ Complex edge_integral(const B &band, double a, double b, F f, double atol = 0.,
       Sum half;
       // Include a possible 1/distance kernel before truncating the tail.
       // At a soft edge fold 1/(E-a) directly into the Jacobian.
-      const double rate = right ? (1-right_divisor)+(r == 0 ? q : 0.)
-                                : (1-left_divisor)+(l == 0 ? p : 0.);
+      const double rate = right ? (1-right_divisor)+(r == 0 ? band.onset(false) : 0.)
+                                : (1-left_divisor)+(l == 0 ? band.onset(true) : 0.);
       double extra = distance > 0 ? std::max(0.,logh-std::log(distance)) : 0.;
       // Clipping just inside a divergent edge leaves a finite but large
       // endpoint factor. Resolve that layer even for a constant kernel.
@@ -222,13 +250,32 @@ Complex edge_integral(const B &band, double a, double b, F f, double atol = 0.,
       for (int i = 0; i*step <= limit; ++i) {
         const double s = i*step, arg = -pi*std::sinh(s), t = std::exp(arg);
         const double v = 1/(1+t), u = t*v;
-        const double dl = h*(right ? v : u), dr = h*(right ? u : v);
+        // After a change of units h*t can be normal even when t is zero.
+        const double small = arg < -700 ? std::exp(logh+arg) : h*u;
+        const double dl = right ? h*v : small, dr = right ? small : h*v;
         const double lv = logh-std::log1p(t);
         const double ll = l == 0 ? lv : std::log(l+dl);
         const double lr = r == 0 ? lv : std::log(r+dr);
         const double jac = (i ? step : step/2)*pi*std::cosh(s)*v*v;
-        const double weight = jac*std::exp(logh+rate*arg+((p-left_divisor)*ll+(q-right_divisor)*lr));
-        const Complex value = f(dl,dr,weight,jac*h*t);
+        double exponent = logh+log_scale+rate*arg+((p-left_divisor)*ll+(q-right_divisor)*lr);
+        if (band.left_log || band.right_log) {
+          // Return log(log(W/d)). At the soft end its factor exp(arg)
+          // is already in rate; at the divergent end d can underflow.
+          const auto log_weight = [&](bool left, double d, double other, double ld, double lo) {
+            if (left == right && (left ? r : l) == 0.) {
+              const double t = other/d;
+              return lo-ld+(t == 0 ? 0. : std::log(std::log1p(t)/t));
+            }
+            if (left != right && (left ? l : r) == 0. && arg < -36)
+              return std::log(lo-ld-arg);
+            if (other < d*std::numeric_limits<double>::epsilon()) return lo-ld;
+            return std::log(edge_log(d,other));
+          };
+          if (band.left_log) exponent += band.left_log*log_weight(true,l+dl,r+dr,ll,lr);
+          if (band.right_log) exponent += band.right_log*log_weight(false,r+dr,l+dl,lr,ll);
+        }
+        const double weight = jac*std::exp(exponent);
+        const Complex value = f(dl,dr,weight,arg < -700 ? jac*small : jac*h*t);
         amplitude += std::abs(value);
         half += value;
       }
@@ -282,13 +329,9 @@ Complex band_moment(const B &band, const Piece &p, unsigned n, double unit, doub
   return result.value();
 }
 
-// Integral of the weighted polynomial divided by sqrt(distance to edge).
-// Orient t in [0,1] away from the edge. For |q| < 1/4 obtain J0 by
-// subtracting the tail [1,infinity) from the half-line integral; then
-// J_k = q J_{k-1} - 1/(k-1/2). Keep the finite real part at the rim.
-inline Complex root_panel(const Piece &p, bool left, Complex z, unsigned order, double origin) {
+// Coefficients in t in [0,1] oriented away from the selected edge.
+inline auto edge_polynomial(const Piece &p, bool left, unsigned order, double origin) {
   const double edge = left ? p.a : p.b, width = left ? p.b-p.a : p.a-p.b;
-  const Complex q = (z-edge)/width;
   const auto l = left ? p.l : p.r, r = left ? p.r : p.l;
   const auto a = left ? p.s.l : p.s.r, b = left ? p.s.r : p.s.l;
   std::array<Complex,6> c{l,r-l+a,b-2.*a,a-b};
@@ -297,6 +340,16 @@ inline Complex root_panel(const Piece &p, bool left, Complex z, unsigned order, 
     for (unsigned j = ++degree; j > 0; --j) c[j] = (edge-origin)*c[j]+width*c[j-1];
     c[0] *= edge-origin;
   }
+  return std::pair{c,degree};
+}
+
+// Integral of the weighted polynomial divided by sqrt(distance to edge).
+// For |q| < 1/4 obtain J0 by subtracting the tail [1,infinity) from the
+// half-line integral; then J_k = q J_{k-1} - 1/(k-1/2).
+inline Complex root_panel(const Piece &p, bool left, Complex z, unsigned order, double origin) {
+  const double edge = left ? p.a : p.b, width = left ? p.b-p.a : p.a-p.b;
+  const Complex q = (z-edge)/width;
+  const auto [c,degree] = edge_polynomial(p,left,order,origin);
   Sum sum;
   // Re q >= 0. Taking sqrt(-q) via polar coordinates on the cut can
   // leak cos(pi/2)/sqrt(q) into the principal value on some platforms.
@@ -316,37 +369,87 @@ inline Complex root_panel(const Piece &p, bool left, Complex z, unsigned order, 
   return result.value()/std::copysign(std::sqrt(std::abs(width)),width);
 }
 
-inline Complex band_transform(const Band &band, const Piece &p, Complex z, unsigned order, double origin) {
+// For a pure logarithmic edge the constant integral on the unit panel is
+// m! Li_{m+1}(1/q), q=(z-edge)/signed_width. Invert the argument for
+// |q|<1/4, including the shift c=log(band_width/panel_width). Accumulate
+// radial and angular terms separately across panels: the large radial
+// terms cancel at a symmetric saddle, leaving a finite real step.
+inline void log_panel(Sum &sum, const Band &band, const Piece &p, bool left, Complex z,
+                      unsigned order, double origin) {
+  const double edge = left ? p.a : p.b, sign = left ? 1. : -1., h = p.b-p.a;
+  const double width = band.grid.back()-band.grid.front();
+  const bool squared = (left ? band.left_log : band.right_log) == 2;
+  const auto [coeff,degree] = edge_polynomial(p,left,order,origin);
+  const Complex u = sign*(z-edge), q = u/h;
+  const double c = edge_log(h,left ? band.grid.back()-p.b : p.a-band.grid.front());
+  Complex y = coeff[degree];
+  for (unsigned k = degree; k > 0; --k) {
+    const double m = squared ? c*c+2*c/k+2./(k*k) : c+1./k;
+    sum += (-sign*m/k)*y;
+    y = q*y+coeff[k-1];
+  }
+  y *= sign;
+  const double radius = std::abs(u);
+  const double log_radius = std::fpclassify(radius) == FP_SUBNORMAL
+                          ? std::log(std::abs(u*0x1p128))-std::log(0x1p128) : std::log(radius);
+  const double l = log_radius-std::log(width), theta = std::arg(-u);
+  if (squared) {
+    sum += y*(l*l*l/3);
+    sum += y*Complex(l*(pi*pi/3-theta*theta),theta*(l*l+(pi*pi-theta*theta)/3));
+    sum += y*(c*c*c/3);
+  } else {
+    sum += y*(-l*l/2);
+    sum += y*Complex(theta*theta/2-pi*pi/6,-l*theta);
+    sum += y*(c*c/2);
+  }
+  Complex power = q;
+  for (int k = 1; k <= 32; ++k) {
+    const double m = squared ? c*c-2*c/k+2./(k*k) : c-1./k;
+    sum += (m/k)*power*y;
+    power *= q;
+  }
+}
+
+// Difference of log(phi(y)) and log(phi(x)), phi(x)=-log(1-x)/x.
+// Near a soft edge combine the zero of the opposite logarithm with
+// the power first. For p close to -1 their variations nearly cancel.
+inline double log_onset_change(double x, double y, double delta) {
+  double slope = .5, term = 1., power = 1.;
+  for (int k = 3; k <= 32; ++k) {
+    power *= x;
+    term = y*term+power;
+    slope += term/k;
+    if (term < 1e-17) break;
+  }
+  return std::log1p(delta*slope*(x == 0 ? 1. : x/(-std::log1p(-x))));
+}
+
+inline Complex band_transform(const Band &band, const Piece &p, Complex z, unsigned order, double origin,
+                              double log_scale = 0.) {
   if (band.regular()) return panel(p.a,p.b,p.l,p.r,p.s,z,order,origin);
   const double w = z.real(), a = band.grid.front(), b = band.grid.back();
   if (order && z == origin) return -band_moment(band,p,order-1,1.,origin);
-  if (z == a && p.a == a && (band.left_power > 0 || p.l == 0.))
+  if (z == a && p.a == a && (band.onset(true) > 0 || p.l == 0.))
     return -divided_integral(band,p,true,[&](double l) { return std::pow((a-origin)+l,int(order)); });
-  if (z == b && p.b == b && (band.right_power > 0 || p.r == 0.))
+  if (z == b && p.b == b && (band.onset(false) > 0 || p.r == 0.))
     return divided_integral(band,p,false,[&](double r) { return std::pow((b-origin)-r,int(order)); });
   const double h = p.b-p.a;
   const bool in = w >= p.a && w <= p.b;
-  if (in) {
-    const double d = std::min(p.a == a && band.left_power < 0 && p.l != 0. ? std::abs(z-a) : h,
-                              p.b == b && band.right_power < 0 && p.r != 0. ? std::abs(z-b) : h);
-    if (d < resolution*h)
-      warn("Band threshold",h/d,"at z=",z,", distance ",d," to a divergent edge is tiny compared with panel width ",
-           h,". Check the threshold energy and frequency precision.");
-  }
+  const bool logs = band.left_log || band.right_log;
   // An inverse square root has a divergent imaginary part but a finite
   // principal value. Integrate that factor exactly, subtracting only
   // the smooth opposite-edge factor in the quadrature below.
-  const bool left = in && p.a == a && band.left_power == -.5 && std::abs(z.imag()) < w-a && std::abs(z-a) < h/4;
-  const bool right = in && p.b == b && band.right_power == -.5 && std::abs(z.imag()) < b-w && std::abs(z-b) < h/4;
+  const bool left = !logs && in && p.a == a && band.left_power == -.5 && std::abs(z.imag()) < w-a && std::abs(z-a) < h/4;
+  const bool right = !logs && in && p.b == b && band.right_power == -.5 && std::abs(z.imag()) < b-w && std::abs(z-b) < h/4;
   const double lp = left ? 0. : band.left_power, rp = right ? 0. : band.right_power;
   // Subtract the edge factor at the real projection only locally. Near a
   // coherence peak this factor can dwarf the integral on the rest of the
   // panel, especially if Im z exceeds the distance to the threshold.
   double radius = h;
-  if (lp) radius = std::min(radius,w-a);
-  if (rp) radius = std::min(radius,b-w);
+  if (lp || logs) radius = std::min(radius,w-a);
+  if (rp || logs) radius = std::min(radius,b-w);
   const bool near = in && std::abs(z.imag()) < radius;
-  const double factor = near ? std::pow(w-a,lp)*std::pow(b-w,rp) : 0;
+  const double factor = !near ? 0 : logs ? edge_factor(band,w)*std::exp(log_scale) : std::pow(w-a,lp)*std::pow(b-w,rp);
   Sum sum;
   auto part = [&](double lo, double hi, bool subtract) {
     if (hi <= lo) return;
@@ -364,15 +467,29 @@ inline Complex band_transform(const Band &band, const Piece &p, Complex z, unsig
         const auto log_change = [](double d, double base, double distance) {
           return std::abs(d) < .5*base ? std::log1p(d/base) : std::log(distance/base);
         };
-        const double change = (lp ? lp*log_change(delta,w-a,(lo-a)+l) : 0.)
-                            + (rp ? rp*log_change(-delta,b-w,(b-hi)+r) : 0.);
-        if (std::abs(change) < 1.) return numerator*weight*(-std::expm1(-change)/denominator);
+        const double dl = (lo-a)+l, dr = (b-hi)+r;
+        const auto side = [&](double power, unsigned opposite_log, double d, double base,
+                              double other, double u, double v) {
+          if (opposite_log && power < 0 && base < .1*(b-a))
+            return (power+opposite_log)*log_change(d,base,u)
+                 + opposite_log*log_onset_change(base/(b-a),u/(b-a),d/(b-a));
+          double change = power ? power*log_change(d,base,u) : 0.;
+          if (opposite_log) {
+            const double at_w = edge_log(other,base);
+            change += opposite_log*(std::abs(d) < .5*std::min(base,other)
+              ? std::log1p(-std::log1p(-d/other)/at_w) : std::log(edge_log(v,u)/at_w));
+          }
+          return change;
+        };
+        const double change = side(lp,band.right_log,delta,w-a,b-w,dl,dr)
+                            + side(rp,band.left_log,-delta,b-w,w-a,dr,dl);
+        if (std::abs(change) < 1.) return numerator*(-std::expm1(-change))*(weight/denominator);
         if (left && jac) jac /= std::sqrt((lo-a)+l);
         if (right && jac) jac /= std::sqrt((b-hi)+r);
         weight -= jac*factor;
       }
       return numerator*weight/denominator;
-    },0.,0.,0.,subtract ? radius : std::min(std::abs(z-lo),std::abs(z-hi)));
+    },0.,0.,0.,subtract ? radius : std::min(std::abs(z-lo),std::abs(z-hi)),log_scale);
   };
   if (left || right) {
     sum += factor*root_panel(p,left,z,order,origin);
@@ -390,6 +507,46 @@ inline Complex band_transform(const Band &band, const Piece &p, Complex z, unsig
     part(local.b,p.b,false);
   } else part(p.a,p.b,false);
   return sum.value();
+}
+
+inline void add_band_transform(Sum &total, const Band &band, const Piece &p, Complex z, unsigned order, double origin) {
+  const double a = band.grid.front(), b = band.grid.back(), h = p.b-p.a;
+  if ((!order || z != origin) && !band.regular()) {
+    constexpr double inf = std::numeric_limits<double>::infinity();
+    const double gap = std::min(p.a == a ? std::abs(z-a) : inf,p.b == b ? std::abs(z-b) : inf);
+    const bool subnormal = (band.left_log || band.right_log) && std::fpclassify(gap) == FP_SUBNORMAL;
+    if (subnormal)
+      warn("Band threshold",h/gap,"at z=",z,", subnormal distance ",gap,
+           " to a band edge. Check energy units and frequency precision.");
+    else if (z.real() >= p.a && z.real() <= p.b) {
+      const double d = std::min(p.a == a && band.divergent(true) && p.l != 0. ? std::abs(z-a) : h,
+                                p.b == b && band.divergent(false) && p.r != 0. ? std::abs(z-b) : h);
+      if (d < resolution*h)
+        warn("Band threshold",h/d,"at z=",z,", distance ",d," to a divergent edge is tiny compared with panel width ",
+             h,". Check the threshold energy and frequency precision.");
+    }
+    if (!band.left_power && !band.right_power && (!band.left_log || !band.right_log)) {
+      const bool left = band.left_log != 0;
+      const double distance = std::abs(z-(left ? a : b));
+      if (distance > 0 && distance < h/4 && (left ? p.a == a : p.b == b)) {
+        log_panel(total,band,p,left,z,order,origin);
+        return;
+      }
+    }
+    // At a subnormal distance the quadrature Jacobian can round to zero
+    // before division by z-E. Scale energies by an exact power of two,
+    // keeping the density in its original units inside the quadrature.
+    if (subnormal) {
+      constexpr double scale = 0x1p128;
+      const Band scaled({a*scale,b*scale},{1.,1.},band.left_power,band.right_power,
+                        Interpolation::linear,{},band.left_log,band.right_log);
+      const Piece piece{p.a*scale,p.b*scale,p.l,p.r,p.s};
+      const double correction = -(band.left_power+band.right_power)*std::log(scale);
+      total += band_transform(scaled,piece,z*scale,order,origin*scale,correction)/std::pow(scale,int(order));
+      return;
+    }
+  }
+  total += band_transform(band,p,z,order,origin);
 }
 } // namespace detail
 } // namespace zeleno

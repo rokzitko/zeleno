@@ -60,15 +60,15 @@ void validate() const
 
 ### Band
 
-Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power`; the optional window clips support without moving a or b.
+Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power` and powers left_log, right_log (0, 1 or 2) of log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.
 
-`grid`, `density`, `left_power`, `right_power`, `window`, `interpolation`.
+`grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
 ```text
-Band(energy: Seq[float], density: Seq[complex], left_power: float = 0.0, right_power: float = 0.0, interpolation: Interpolation = Interpolation.linear, window: tuple[float, float] | None = None)
+Band(energy: Seq[float], density: Seq[complex], left_power: float = 0.0, right_power: float = 0.0, interpolation: Interpolation = Interpolation.linear, window: tuple[float, float] | None = None, left_log: int = 0, right_log: int = 0)
 <zeleno/bands.hpp>
-Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
-Band(std::vector<double> energy, const std::vector<double> &density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
+Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
+Band(std::vector<double> energy, const std::vector<double> &density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
 ```
 
 ### BathSeparation
@@ -362,14 +362,14 @@ Bracketing frequencies, secant residue and measured or interpolated damping at z
 
 ### MatrixBand
 
-Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power`; the optional window clips support without moving a or b.
+Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power` and powers left_log, right_log (0, 1 or 2) of log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.
 
-`grid`, `density`, `left_power`, `right_power`, `window`, `interpolation`.
+`grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
 ```text
-MatrixBand(energy: Seq[float], density: Seq[Matrix], left_power: float = 0.0, right_power: float = 0.0, window: tuple[float, float] | None = None)
+MatrixBand(energy: Seq[float], density: Seq[Matrix], left_power: float = 0.0, right_power: float = 0.0, window: tuple[float, float] | None = None, left_log: int = 0, right_log: int = 0)
 <zeleno/matrix_spectrum.hpp>
-MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0., std::optional<Interval> window = {})
+MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0., std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
 ```
 
 ### MatrixBathSeparation
@@ -1106,7 +1106,7 @@ Polynomial model of Re Sigma; the damping fit remains linear in frequency square
 
 ### Spectrum
 
-Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for multiple grids or edge powers. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
+Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for multiple grids, algebraic thresholds or logarithmic singularities. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
 
 `bands`, `grid`, `density`, `poles`, `interpolation`.
 
@@ -1279,7 +1279,7 @@ Complex imaginary_time(double tau, double beta, double atol = 1e-11) const
 std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, double atol = 1e-11) const
 ```
 
-[Density to imaginary time](../examples/density-tau/): `s.imaginary_time(u * beta, beta)`.
+[Lieb lattice in imaginary time](../examples/lieb-flat/): `dos.imaginary_time(beta / 2, beta)`.
 
 ### Spectrum.merge_poles
 
@@ -1387,7 +1387,7 @@ Spectrum.restrict(lower: float, upper: float) -> Spectrum
 Spectrum restrict(double a, double b) const
 ```
 
-[Magnetic impurity bands](../examples/impurity-band/): `s.restrict(0, 1)`.
+[Body-centered cubic lattice](../examples/bcc-peak/): `(positive + positive.reflected()).restrict(-0.01, 0.01)`.
 
 ### Spectrum.shifted
 
@@ -1435,7 +1435,7 @@ Spectrum.weight(lower: float, upper: float) -> complex
 Complex weight(double a, double b) const
 ```
 
-[Gap closing](../examples/gap-closing/): `s.weight(-1, 1)`.
+[Body-centered cubic lattice](../examples/bcc-peak/): `peak.weight(-h, h)`.
 
 ### Spectrum.weighted
 
@@ -1471,7 +1471,7 @@ Spectrum.without_poles() -> Spectrum
 Spectrum without_poles() const
 ```
 
-[Subgap end state](../examples/subgap-state/): `local.without_poles()`.
+[Lieb lattice in imaginary time](../examples/lieb-flat/): `dos.without_poles()`.
 
 ### Statistics
 
@@ -2043,7 +2043,7 @@ hybridization(zeta: complex, g: complex) -> DysonResult
 DysonResult hybridization(Complex zeta, Complex g)
 ```
 
-[Bethe DMFT step](../examples/bethe-step/): `z.hybridization(q, g)`.
+[Square-lattice bath](../examples/square-bath/): `z.hybridization(w, g)`.
 
 ### improved_self_energy
 
@@ -2733,7 +2733,7 @@ void write_gf(const std::string &path, const SampledGF &samples)
 
 ### write_spectrum
 
-Write all bands, edge powers, active windows, poles and optional physical labels.
+Write all bands, edge powers, logarithm orders, active windows, poles and optional physical labels.
 Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text.
 
 ```text

@@ -20,7 +20,9 @@ inline void write_spectrum(std::ostream &output, const Measure &s, const Spectru
   std::ostringstream text;
   text.imbue(std::locale::classic());
   text << std::setprecision(std::numeric_limits<double>::max_digits10);
-  text << "zeleno-spectrum-v1 " << (scalar ? "scalar " : "matrix ") << d << ' '
+  const bool logs = std::any_of(s.bands().begin(),s.bands().end(),
+                                [](const auto &b) { return b.left_log || b.right_log; });
+  text << (logs ? "zeleno-spectrum-v2 " : "zeleno-spectrum-v1 ") << (scalar ? "scalar " : "matrix ") << d << ' '
        << s.bands().size() << ' ' << s.poles().size() << ' ' << metadata.size() << '\n';
   for (const auto &[key,value] : metadata)
     text << std::quoted(key) << ' ' << std::quoted(value) << '\n';
@@ -33,7 +35,9 @@ inline void write_spectrum(std::ostream &output, const Measure &s, const Spectru
   };
   for (const auto &b : s.bands()) {
     text << "band " << b.grid.size() << (b.interpolation == Interpolation::linear ? " linear " : " steffen ")
-         << b.left_power << ' ' << b.right_power << ' ' << b.window.first << ' ' << b.window.second << '\n';
+         << b.left_power << ' ' << b.right_power << ' ' << b.window.first << ' ' << b.window.second;
+    if (logs) text << ' ' << b.left_log << ' ' << b.right_log;
+    text << '\n';
     for (size_t j = 0; j < b.grid.size(); ++j) row(b.grid[j],b.density[j]);
   }
   text << "poles\n";
@@ -90,7 +94,9 @@ inline Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = n
   using Value = decltype(P::weight);
   detail::SpectrumReader in(input);
   in.line();
-  detail::require(in.token() == "zeleno-spectrum-v1" && in.token() == (scalar ? "scalar" : "matrix"),
+  const auto version = in.token();
+  const bool logs = version == "zeleno-spectrum-v2";
+  detail::require((logs || version == "zeleno-spectrum-v1") && in.token() == (scalar ? "scalar" : "matrix"),
                   "Invalid spectrum version or measure type");
   const auto d = in.number<size_t>(), nb = in.number<size_t>(), np = in.number<size_t>(), nm = in.number<size_t>();
   in.end();
@@ -127,6 +133,7 @@ inline Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = n
     detail::require(method == "linear" || (scalar && method == "steffen"),"Invalid band interpolation");
     const double p = in.number(), q = in.number();
     const Interval window{in.number(),in.number()};
+    const unsigned left_log = logs ? in.number<unsigned>() : 0, right_log = logs ? in.number<unsigned>() : 0;
     in.end();
     std::vector<double> x;
     std::vector<Value> y;
@@ -136,8 +143,9 @@ inline Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = n
       y.push_back(std::move(v.weight));
     }
     if constexpr (scalar)
-      bands.emplace_back(std::move(x),std::move(y),p,q,method == "linear" ? Interpolation::linear : Interpolation::steffen,window);
-    else bands.emplace_back(std::move(x),std::move(y),p,q,window);
+      bands.emplace_back(std::move(x),std::move(y),p,q,method == "linear" ? Interpolation::linear : Interpolation::steffen,
+                         window,left_log,right_log);
+    else bands.emplace_back(std::move(x),std::move(y),p,q,window,left_log,right_log);
   }
   in.line();
   detail::require(in.token() == "poles","Missing pole header");

@@ -181,6 +181,11 @@ public:
         const auto [l,r] = b.window;
         if (z == l || z == r || (z.imag() != 0. && std::abs(z.imag()) <
             detail::resolution*std::max(std::abs(z.real()-l),std::abs(z.real()-r)))) return spectrum_(z);
+        // Keep the cancelling radial terms of adjacent logarithmic
+        // panels in a common compensated sum near a saddle.
+        const auto &x = b.grid;
+        if ((b.left_log && l == x.front() && std::abs(z-l) < (x[1]-l)/4) ||
+            (b.right_log && r == x.back() && std::abs(z-r) < (r-x[x.size()-2])/4)) return spectrum_(z);
       }
       detail::Sum sum;
       for (const auto &child : children_) sum += child(z);

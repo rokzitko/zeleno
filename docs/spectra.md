@@ -88,12 +88,12 @@ A single four-knot table would fill the gap, raising the mass to 1.8 and the occ
 
 ### Support and interval conventions
 
-`bands` lists the original components. Each `Band` holds `grid`, `density`, `interpolation`, `left_power`, `right_power` and `window`. The direct spectrum accessors `grid` and `density` require a single full regular table or a pole-only spectrum. They raise for several bands, nontrivial powers or clipped windows. The interpolation method is specified per band. Overlapping densities add.
+`bands` lists the original components. Each `Band` holds `grid`, `density`, `interpolation`, `left_power`, `right_power`, `left_log`, `right_log` and `window`. The direct spectrum accessors `grid` and `density` require a single full regular table or a pole-only spectrum. They raise for several bands, nontrivial powers, logarithms or clipped windows. The interpolation method is specified per band. Overlapping densities add.
 
 - `continuum_support()` merges closed intervals of nonzero panels. Two successive zero prefactors leave an empty panel; one isolated zero does not split a band. `support()` also includes nonzero poles as point intervals.
 - `continuum_gaps()` and `gaps()` give the bounded open intervals between the corresponding connected components. Touching bands leave no gap. These operations use the declared components, with no density threshold or tolerance. For positive measures this gives the spectral support; for signed sums it can overestimate support where components cancel. `suppression` instead tests a threshold on a supplied table.
 - `weight(a,b)` integrates the full measure on $[a,b)$. `continuum_weight(a,b)` and `pole_weight(a,b)` separate the two parts. `poles_in(a,b)` returns the actual lines in input order. The half-open convention counts a boundary pole once when adjoining bins are added. Infinite interval bounds are allowed.
-- `restrict(a,b)` returns another measure. Apply `moment(n)` or `occupation(T)` to it for interval integrals. Clipping changes the active `window`, retaining the original knots, cubic slopes and power-law origins. An isolated end of a band retains its one-sided density; where bands end and start together `continuum` uses the mean of the one-sided limits. The value at an endpoint has no effect on a continuum integral.
+- `restrict(a,b)` returns another measure. Apply `moment(n)` or `occupation(T)` to it for interval integrals. Clipping changes the active `window`, retaining the original knots, cubic slopes, edge origins and logarithm scales. An isolated end of a band retains its one-sided density; where bands end and start together `continuum` uses the mean of the one-sided limits. The value at an endpoint has no effect on a continuum integral.
 
 ### Combining and displaying components
 
@@ -105,21 +105,59 @@ For a plot use `s.only_poles().broadened(E, eta)` or `s.restrict(a,b).broadened(
 
 ### Factoring out the thresholds
 
-On the original grid $[a,b]$, `Band(energy, density, left_power=p, right_power=q)` represents
+On the original grid $[a,b]$ of width $W=b-a$, `Band(energy, density, left_power=p, right_power=q, left_log=m, right_log=n)` represents
 
 $$
-A(E)=(E-a)^p(b-E)^q f(E),\qquad p,q>-1 .
+A(E)=(E-a)^p(b-E)^q
+\left[\log\frac{W}{E-a}\right]^m
+\left[\log\frac{W}{b-E}\right]^n f(E).
 $$
 
-Supply **finite samples of the prefactor** $f$ in `density`, including the two endpoints. For a normalized fermion its units are energy to the power $-1-p-q$. Both powers default to zero. A zero prefactor at a negative-power endpoint removes that divergence. Point evaluation at a divergent edge raises an exception. For the [BCS chain](../examples/bcs-chain/) both powers are $-1/2$. For a flat normal-state density $\rho_0$, the positive-energy BCS continuum on a finite window instead has $p=-1/2$, $q=0$ and $f(E)=\rho_0 E/\sqrt{E+\Delta}$. Specify the outer cutoff or the missing high-energy contribution separately.
+Supply **finite samples of the prefactor** $f$ in `density`, including the two endpoints. For a normalized fermion its units are energy to the power $-1-p-q$. The real powers satisfy $p,q>-1$. Each logarithm order is 0, 1 or 2. All four default to zero. `MatrixBand` uses the same nonnegative scalar factors with a matrix prefactor.
 
-For nonzero powers Zeleno integrates each panel by double-exponential quadrature, retaining distances to both endpoints separately. Near an interior real frequency it subtracts the edge factor locally, integrates the resulting polynomial Cauchy term analytically and integrates the regular remainder numerically. Close to an inverse-square-root threshold the analytic term includes the singular factor itself. This keeps the finite principal value accurate even when the imaginary part is much larger. A nonzero net jump gives a logarithmic divergence. These integrals have quadrature and roundoff errors in addition to the error of interpolating $f$. Compare meshes, especially when locating a root near a threshold.
+For the [BCS chain](../examples/bcs-chain/) both powers are $-1/2$. For a flat normal-state density $\rho_0$, the positive-energy BCS continuum on a finite window instead has $p=-1/2$, $q=0$ and $f(E)=\rho_0 E/\sqrt{E+\Delta}$. Specify the outer cutoff or the missing high-energy contribution separately.
+
+Each logarithm vanishes linearly at the **opposite** edge. The net algebraic powers at the left and right ends are therefore $p+n$ and $q+m$. A positive net power wins over any logarithm. A zero prefactor at the endpoint also removes the divergence because the interpolant then vanishes at least linearly. Point evaluation at a divergent edge raises an exception. To represent two divergent ends of a band, add separate terms or split it into pieces.
+
+For nonzero powers or logarithm orders Zeleno integrates each panel by double-exponential quadrature, retaining distances to both endpoints separately. Near an interior real frequency it subtracts the edge factor locally, integrates the resulting polynomial Cauchy term analytically and integrates the regular remainder numerically. Close to an inverse-square-root threshold without logarithms the analytic term includes the singular factor itself. This keeps the finite principal value accurate even when the imaginary part is much larger. A nonzero net jump gives a logarithmic divergence. These integrals have quadrature and roundoff errors in addition to the error of interpolating $f$. Compare meshes, especially when locating a root near a threshold.
 
 ### Van Hove singularities
 
 A stationary point of the dispersion can give a large density without any discrete spectral weight. Choose the representation using the local form of the DOS. For an interior power law, split the band at the critical energy $E_v$ and put the appropriate power on each facing edge. For a finite background plus a one-sided square-root cusp, add a separate band with power $+1/2$ on the appropriate side. Linear interpolation across a cusp loses the singular slope.
 
-A two-dimensional quadratic saddle is different. For the [nearest-neighbor square lattice](../examples/square-saddle/), $\rho(E)\sim 2\log(4D/|E|)/(\pi^2D)$. A `Band` with a finite prefactor and a fixed power cannot represent that logarithm exactly. The logarithm in the analytic Hilbert transform of a **step** describes the real part of the propagator, not a logarithm in the input density. For this lattice use the product-of-cosines reduction for the bare DOS, or [integrate one momentum analytically](../examples/lattice-dos/) for a complex probe. For a tabulated DOS with a finite resolution, vary the resolution and mesh independently. A finite cap at the saddle is a model for the unresolved region.
+A two-dimensional quadratic saddle gives a logarithm in the **input density**. Split at $E_v$, use `right_log=1` below it and `left_log=1` above it. The grids and widths on either side need not match. To set a physical scale $\Lambda$ independent of either width use
+
+$$
+f(E)\log\frac{\Lambda}{|E-E_v|}
+=f(E)\log\frac{W}{|E-E_v|}+f(E)\log\frac{\Lambda}{W}.
+$$
+
+The second term is a regular band on the same grid. For the [nearest-neighbor square lattice](../examples/square-bath/), $\Lambda=4D$ and $f(0)=2/(\pi^2D)$. The following C++ program uses just this leading term in a window $|E|<0.01D$, with $D=1$. The full calculation interpolates the energy dependence of $f$. The [product-of-cosines reduction](../examples/square-saddle/) checks the bare DOS independently.
+
+```cpp
+#include <zeleno/spectrum.hpp>
+#include <iostream>
+
+int main() {
+  const double c = 2/(zeleno::pi*zeleno::pi);
+  zeleno::Band saddle({0,1},{c,c});
+  saddle.left_log = 1;
+  const double b = c*std::log(4.);
+  const auto right = zeleno::Spectrum::from_bands({saddle,{{0,1},{b,b}}});
+  const auto peak = (right + right.reflected()).restrict(-.01,.01);
+  std::cout << peak.continuum(1e-8) << ' ' << peak.moment(0) << '\n';
+}
+```
+
+For a pure logarithm or its square one can check the transform on a unit interval:
+
+$$
+\int_0^1\frac{\log^m(1/t)}{z-t}\thinspace dt
+=m!\thinspace\mathrm{Li}_{m+1}(1/z),\qquad
+\int_0^1 t^k\log^m(1/t)\thinspace dt=\frac{m!}{(k+1)^{m+1}}.
+$$
+
+The second identity follows by setting $t=e^{-u}$. Expanding the first integral for $|z|>1$ then gives the polylogarithm, continued from the chosen half-plane. Near the singular edge Zeleno uses the inversion identity for the dilogarithm or trilogarithm and a convergent series in the scaled distance from the edge. For adjacent bands the large common logarithmic terms enter the same compensated sum. For example, the transform of $C\log(1/|E|)$ on $[-1,1]$ has real limits $\pm C\pi^2/2$ at $0^\pm$. Capping the peak can smooth away this step. Products with algebraic powers or with a second logarithm on the opposite edge use the general quadrature.
 
 An interval test distinguishes the singularities. Write $W(h)$ for the mass within $h$ of $E_v$. One inverse-root edge $C/\sqrt{|E-E_v|}$ contributes $2C\sqrt h$. A two-sided logarithm $C\log(\Lambda/|E-E_v|)$ contributes $2Ch[1+\log(\Lambda/h)]$. Both go to zero, whereas a pole contributes its full weight for every $h>0$. Use `weight(Ev-h,Ev+h)` on the unbroadened measure. With finite Lorentzian resolution the height at the critical energy scales respectively as $\eta^{-1/2}$, $\log(1/\eta)$ in fixed energy units, and $1/\eta$.
 
@@ -166,7 +204,7 @@ $$
 
 At $T=0$ the continuum is integrated up to zero, analytically for regular bands. A pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
 
-For finite temperature we evaluate the exponential with nonpositive argument and split panels around the Fermi level. Regular bands use an adaptive seven-point Gauss and fifteen-point Kronrod pair; bands with edge powers use the double-exponential rule. Quadrature uses a local coordinate on each piece, so a narrow line far from zero retains its area. `atol` sets the absolute error budget for quadrature differences. The edge rule also allows a relative roundoff term. These estimates do not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
+For finite temperature we evaluate the exponential with nonpositive argument and split panels around the Fermi level. Regular bands use an adaptive seven-point Gauss and fifteen-point Kronrod pair; bands with edge powers or logarithms use the double-exponential rule. Quadrature uses a local coordinate on each piece, so a narrow line far from zero retains its area. `atol` sets the absolute error budget for quadrature differences. The edge rule also allows a relative roundoff term. These estimates do not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
 
 ## Hilbert transform
 
@@ -314,7 +352,7 @@ Either orientation is allowed. The total weight is $W$, which may be complex. Fo
 
 ## Repeated dispersion integrals
 
-For several bands `TransformPlan` caches independent full regular grids. It integrates clipped and algebraic bands directly and combines coincident endpoint terms before testing for a jump. `KramersKronigPlan(-pi*s)` accepts an entire real measure scaled to the signed imaginary part, including its lines. Endpoint subtraction applies to each regular band ending or starting at the requested energy; it is undefined for algebraic bands.
+For several bands `TransformPlan` caches independent full regular grids. It integrates clipped, algebraic and logarithmic bands directly and combines coincident endpoint terms before testing for a jump. `KramersKronigPlan(-pi*s)` accepts an entire real measure scaled to the signed imaginary part, including its lines. The optional endpoint subtraction requires regular bands at the requested boundary.
 
 For a fixed scalar density on an irregular grid, including a Steffen interpolant, construct `plan = TransformPlan(spectrum)` once. Use `plan(z)` for one frequency, `plan.evaluate(z, workers=1)` for a sequence or `plan.evaluate_into(z, out, workers=1)` for preallocated buffers. In C++ include `<zeleno/batch.hpp>` and pass spans. In Python the direct buffers must be contiguous one-dimensional CPU NumPy arrays of type `complex128` and equal length. The output must be writable. Identical buffers are allowed, partial overlap is rejected. An exception during evaluation can leave a partly written output.
 

@@ -30,6 +30,9 @@ The numerical rows follow `reference.dat` in column order. Lines beginning with 
 | Follow a magnetic impurity through a zero-energy crossing | [Yu–Shiba–Rusinov states](shiba/) | C++, Python |
 | Measure charge transfer across an insulating gap | [Ionic chain](ionic-chain/) | C++, Python |
 | Distinguish a van Hove peak from a flat band | [Chain, square and Lieb DOS](lattice-dos/) | C++, Python |
+| Find the impurity bath at a van Hove singularity | [Square-lattice bath](square-bath/) | C++, Python |
+| Separate a flat band from two logarithmic saddles | [Lieb lattice in imaginary time](lieb-flat/) | C++, Python |
+| Integrate a squared logarithm near half filling | [Body-centered cubic lattice](bcc-peak/) | C++, Python |
 | Resolve a logarithmic saddle without broadening | [Square-lattice DOS](square-saddle/) | C++, Python |
 
 ## Essentials

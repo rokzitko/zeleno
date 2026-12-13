@@ -5,6 +5,18 @@
 
 using namespace zeleno;
 
+TEST_CASE("The Nambu partner reflects a logarithmic edge and its spectral projector") {
+  const Matrix unit = Matrix::Identity(2,2);
+  Matrix a = Matrix::Zero(2,2);
+  a(0,0) = .5;
+  const auto plus = MatrixSpectrum::from_bands({{{0,1},{a,a},0.,0.,{},2}});
+  const auto s = plus+plus.particle_hole();
+  CHECK((s.moment(0)-unit).norm() < 1e-14);
+  CHECK(std::abs(s.moment(1)(1,1)+.125) < 1e-14);
+  CHECK(std::abs(s.continuum(-.5)(1,1)-.5*std::pow(std::log(2.),2)) < 1e-14);
+  CHECK(s.element(0,0).continuum(-.5) == 0.);
+}
+
 TEST_CASE("Matrix Dyson residues include a degenerate crossing inside the continuum gap") {
   const Matrix unit = Matrix::Identity(2,2);
   const auto plus = MatrixSpectrum::from_bands({{{1,2},{unit,unit},-.5}});
