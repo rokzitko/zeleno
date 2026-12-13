@@ -127,7 +127,7 @@ print(z.format_report(z.diagnose_fermion(
     atom, first_moment=0, temperature=0.125, measured_occupation=0.5)))
 ```
 
-The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. Python sequences are normally copied; `TransformPlan.evaluate_into` uses NumPy buffers directly. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
+The two interfaces use the same C++ numerical routines. Scalar complex results remain complex even when the answer is real. Pass real coordinates and real or complex samples as one-dimensional sequences. For real arguments the bindings accept Python and NumPy complex numbers only if their imaginary part is zero. Python sequences are normally copied; `TransformPlan.evaluate_into` uses NumPy buffers directly. Matrix routines take NumPy arrays. C++ uses `double`, `std::complex<double>` (also named `zeleno::Complex`) and, for the optional matrix routines, `Eigen::MatrixXcd`.
 
 Check `z.__version__` and `z.build_info` to identify the installed compiler, C++ standard and Eigen support. The installed `_core.pyi` is generated from that particular build. Use `help(z.Spectrum)` or `help(z.self_energy)` for argument names, defaults and physical conventions. Numerical vectors such as `s.density` and `DysonSeries.value` are independent NumPy arrays. Editing a returned array does not update the stored spectrum.
 

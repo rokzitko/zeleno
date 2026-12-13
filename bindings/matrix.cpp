@@ -15,7 +15,7 @@ using namespace zeleno;
 void bind_matrix(nb::module_ &m) {
   nb::class_<MatrixPole>(m,"MatrixPole",
     "Discrete level with a square complex matrix residue in the supplied basis.")
-    .def(nb::init<double,Matrix>(),"energy"_a,"weight"_a)
+    .def(nb::init<Real,Matrix>(),"energy"_a,"weight"_a)
     .def_ro("energy",&MatrixPole::energy).def_ro("weight",&MatrixPole::weight);
   nb::class_<MatrixSpectrum>(m,"MatrixSpectrum",
     "Matrix density and residues of common square shape. Linear interpolation preserves positivity "
@@ -32,34 +32,34 @@ void bind_matrix(nb::module_ &m) {
     .def("__call__",&MatrixSpectrum::operator(),"z"_a,
          "Evaluate the matrix spectral integral elementwise in the stored orbital basis at a single "
          "complex argument.")
-    .def("continuum",&MatrixSpectrum::continuum,"energy"_a,
+    .def("continuum",real_args(&MatrixSpectrum::continuum),"energy"_a,
          "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
     .def("moment",&MatrixSpectrum::moment,"n"_a,
          "Integrate E**n against the entire measure, including line weights. Order zero is total "
          "spectral mass.")
-    .def("moment_about",&MatrixSpectrum::moment_about,"n"_a,"origin"_a,
+    .def("moment_about",real_args(&MatrixSpectrum::moment_about),"n"_a,"origin"_a,
          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
-    .def("occupation",&MatrixSpectrum::occupation,"temperature"_a,"atol"_a=1e-11,
+    .def("occupation",real_args(&MatrixSpectrum::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
-    .def("imaginary_time",&MatrixSpectrum::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11,
+    .def("imaginary_time",real_args(&MatrixSpectrum::imaginary_time),"tau"_a,"beta"_a,"atol"_a=1e-11,
          "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
          "beta is inverse temperature and atol is absolute.")
-    .def("boson_time",&MatrixSpectrum::boson_time,"tau"_a,"beta"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11,
+    .def("boson_time",real_args(&MatrixSpectrum::boson_time),"tau"_a,"beta"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11,
          "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
          " A continuum across zero needs a zero-valued knot there.");
-  m.def("matrix_completed_occupation",[](const MatrixSpectrum &s, double t, const std::vector<Matrix> &c, double tol) {
+  m.def("matrix_completed_occupation",[](const MatrixSpectrum &s, Real t, const std::vector<Matrix> &c, Real tol) {
     return matrix_completed_occupation(s,t,c,tol);
   },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11,
         "Include integrable matrix density tails in the equal-time fermion correlation matrix at the "
         "supplied temperature.");
-  m.def("matrix_completed_imaginary_time",[](const MatrixSpectrum &s, double t, double b,
-                                             const std::vector<Matrix> &c, double tol) {
+  m.def("matrix_completed_imaginary_time",[](const MatrixSpectrum &s, Real t, Real b,
+                                             const std::vector<Matrix> &c, Real tol) {
     return matrix_completed_imaginary_time(s,t,b,c,tol);
   },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"atol"_a=1e-11,
         "Return the fermion correlation matrix at tau including exterior inverse powers of energy.");
-  m.def("matrix_completed_boson_time",[](const MatrixSpectrum &s, double t, double b,
-             const std::vector<Matrix> &c, const std::optional<Matrix> &w, double tol) {
+  m.def("matrix_completed_boson_time",[](const MatrixSpectrum &s, Real t, Real b,
+             const std::vector<Matrix> &c, const std::optional<Matrix> &w, Real tol) {
     return matrix_completed_boson_time(s,t,b,c,w,tol);
   },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11,
         "Include matrix commutator tails and subtract an optional static correlation matrix of matching"
@@ -71,7 +71,7 @@ void bind_matrix(nb::module_ &m) {
     .def_ro("chi_square",&Repair::chi_square).def_ro("max_pull",&Repair::max_pull)
     .def_ro("moment_errors",&Repair::moment_errors);
   m.def("reconstruct_matrix_spectrum",[](const MatrixSpectrum &s, const std::vector<Matrix> &mom,
-      const Grid &errors, bool nambu, double tol, size_t limit) {
+      const Grid &errors, bool nambu, Real tol, size_t limit) {
     return reconstruct_matrix_spectrum(s,mom,errors,nambu,tol,limit);
   },"spectrum"_a,"moments"_a,"errors"_a=Grid{},"nambu"_a=false,"atol"_a=1e-11,"limit"_a=10000,
     nb::call_guard<nb::gil_scoped_release>(),
@@ -86,7 +86,7 @@ void bind_matrix(nb::module_ &m) {
   },"spectrum"_a,"z"_a,"coefficients"_a,"constant"_a=nb::none(),
         "Add exterior matrix density coefficients in ascending inverse powers and an optional constant "
         "matrix to the resolvent.");
-  m.def("matrix_bath_poles",&matrix_bath_poles,"spectrum"_a,"gap"_a=nb::none(),
+  m.def("matrix_bath_poles",real_args(&matrix_bath_poles),"spectrum"_a,"gap"_a=nb::none(),
         "normalization_tolerance"_a=1e-10,nb::call_guard<nb::gil_scoped_release>(),
         "Find inverse residues of a normalized matrix spectral measure in its gaps, optionally "
         "restricting the search interval.");
@@ -97,7 +97,7 @@ void bind_matrix(nb::module_ &m) {
     .def_ro("difference",&MatrixBathSeparation::difference).def_ro("status",&MatrixBathSeparation::status)
     .def_ro("bath",&MatrixBathSeparation::bath);
   m.def("separate_matrix_bath_poles",[](const std::vector<MatrixPole> &inv, const std::vector<MatrixPole> &s,
-                                        double tol, double res) {
+                                        Real tol, Real res) {
     return separate_matrix_bath_poles(inv,s,tol,res);
   },"inverse"_a,"self_energy"_a,"energy_tolerance"_a=0.,"resolution"_a=0.,
         "Subtract matched local self-energy residues in the same basis and classify the remaining "
@@ -109,7 +109,7 @@ void bind_matrix(nb::module_ &m) {
     "Corrected matrix, original minimum damping eigenvalue and norm of the change.")
     .def_ro("value",&Projection::value).def_ro("minimum_eigenvalue",&Projection::minimum_eigenvalue)
     .def_ro("correction_norm",&Projection::correction_norm);
-  m.def("project_damping",&project_damping,"f"_a,"floor"_a=0.,
+  m.def("project_damping",real_args(&project_damping),"f"_a,"floor"_a=0.,
         "Raise damping eigenvalues below floor, preserving the Hermitian part. Return the original "
         "minimum and correction norm.");
   nb::class_<MatrixDysonResult>(m,"MatrixDysonResult",
@@ -136,18 +136,18 @@ void bind_matrix(nb::module_ &m) {
         "Form second - left inv(g) right from centered lattice correlators. Preserve matrix ordering "
         "and inspect the cancellation factor.");
   m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixDysonResult> &r,
-                                  double condition, double residual, double cancellation) {
+                                  Real condition, Real residual, Real cancellation) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a=detail::cancellation_limit,
         "Check reciprocal condition, relative residual and cancellation across frequencies. "
         "Forward Dyson results default to a formation cancellation limit of 2**26.");
   m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixEstimate> &r,
-                                  double condition, double residual, double cancellation) {
+                                  Real condition, Real residual, Real cancellation) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a,
         "Check reciprocal condition, relative residual and cancellation across frequencies. "
         "Forward Dyson results default to a formation cancellation limit of 2**26.");
-  m.def("nambu_rotate",&nambu_rotate,"f"_a,"phase"_a,
+  m.def("nambu_rotate",real_args(&nambu_rotate),"f"_a,"phase"_a,
         "Rotate the particle and hole sectors of an even square matrix by opposite half-angles. Phase "
         "is in radians.");
   nb::class_<TailFit>(m,"TailFit",

@@ -41,20 +41,20 @@ void bind_samples(nb::module_ &m) {
   bind_frequency(real);
   bind_frequency(iw);
   bind_values(time);
-  real.def(nb::init<Grid,Data,Statistics,double>(),"omega"_a,"values"_a,"statistics"_a=Statistics::fermion,"eta"_a=0.)
+  real.def(nb::init<Grid,Data,Statistics,Real>(),"omega"_a,"values"_a,"statistics"_a=Statistics::fermion,"eta"_a=0.)
       .def_prop_ro("eta",&RealFrequencyGF::eta)
       .def("spectral_density",&RealFrequencyGF::spectral_density,
            "Return a linear Spectrum of -Im G/pi for a scalar real spectral measure. A finite eta "
            "remains in the line shape; this neither deconvolves nor recovers missing tails.");
-  iw.def(nb::init<Grid,Data,double,Statistics,MatsubaraLayout,double>(),"omega"_a,"values"_a,"beta"_a,
+  iw.def(nb::init<Grid,Data,Real,Statistics,MatsubaraLayout,Real>(),"omega"_a,"values"_a,"beta"_a,
          "statistics"_a=Statistics::fermion,"layout"_a=MatsubaraLayout::full,"rtol"_a=1e-10)
     .def_prop_ro("beta",&MatsubaraGF::beta)
-    .def("to_tau",[](const MatsubaraGF &g, const Grid &t, const Data &moments, double atol) {
+    .def("to_tau",[](const MatsubaraGF &g, const Grid &t, const Data &moments, Real atol) {
       return g.to_tau(t,moments,atol);
     },"tau"_a,"moments"_a=Data{},"atol"_a=1e-12,nb::call_guard<nb::gil_scoped_release>(),
       "Invert the full Fourier series on a grid spanning [0,beta]. Supply moments starting at M0 "
       "to restore omitted inverse-frequency powers. The default is the raw truncated sum.");
-  time.def(nb::init<Grid,Data,double,Statistics>(),"tau"_a,"values"_a,"beta"_a,"statistics"_a=Statistics::fermion)
+  time.def(nb::init<Grid,Data,Real,Statistics>(),"tau"_a,"values"_a,"beta"_a,"statistics"_a=Statistics::fermion)
       .def_prop_ro("beta",&ImaginaryTimeGF::beta)
       .def_prop_ro("tau",[](const ImaginaryTimeGF &g) { return array_result(g.tau()); },nb::rv_policy::move)
       .def("to_iw",&ImaginaryTimeGF::to_iw,"count"_a,nb::call_guard<nb::gil_scoped_release>(),

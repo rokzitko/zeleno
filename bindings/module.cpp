@@ -38,13 +38,13 @@ NB_MODULE(_core, m) {
     "Normalized line shapes; log_gaussian uses a dimensionless width and preserves sign of energy.")
     .value("gaussian",Kernel::gaussian).value("log_gaussian",Kernel::log_gaussian)
     .value("lorentzian",Kernel::lorentzian);
-  m.def("fermi",&fermi,"energy"_a,"temperature"_a,
+  m.def("fermi",real_args(&fermi),"energy"_a,"temperature"_a,
         "Return the Fermi factor at energy relative to mu. Temperature is nonnegative; at T=0 the value"
         " at zero is one half.");
-  m.def("matsubara",&matsubara,"n"_a,"beta"_a,"statistics"_a=Statistics::fermion,
+  m.def("matsubara",real_args(&matsubara),"n"_a,"beta"_a,"statistics"_a=Statistics::fermion,
         "Return real omega_n in energy units for integer n and positive inverse temperature beta. "
         "Multiply by 1j for the complex argument.");
-  m.def("matsubara_grid",[](int n, double b, Statistics s, bool full) {
+  m.def("matsubara_grid",[](int n, Real b, Statistics s, bool full) {
     return array_result(matsubara_grid(n,b,s,full));
   },"count"_a,"beta"_a,"statistics"_a=Statistics::fermion,"full"_a=false,
         "Return i omega_n for count positive frequencies plus zero for bosons. Full grids prepend "
@@ -52,32 +52,32 @@ NB_MODULE(_core, m) {
   nb::enum_<MatsubaraLayout>(m,"MatsubaraLayout",
     "Full ordered mesh or nonnegative frequencies with explicit scalar conjugation.")
     .value("full",MatsubaraLayout::full).value("positive_conjugate",MatsubaraLayout::positive_conjugate);
-  m.def("matsubara_values",[](const Grid &w, const Data &g, double beta, Statistics s, MatsubaraLayout l, double tol) {
+  m.def("matsubara_values",[](const Grid &w, const Data &g, Real beta, Statistics s, MatsubaraLayout l, Real tol) {
     return array_result(matsubara_values(w,g,beta,s,l,tol));
   },"omega"_a,"values"_a,"beta"_a,"statistics"_a=Statistics::fermion,"layout"_a=MatsubaraLayout::full,"rtol"_a=1e-10,
         "Validate real omega_n and paired samples against beta and statistics. Return the full mesh "
         "values; positive_conjugate requires scalar reflection symmetry and a real Bose zero mode.");
-  m.def("semicircle",&semicircle,"z"_a,"D"_a=1.,
+  m.def("semicircle",real_args(&semicircle),"z"_a,"D"_a=1.,
         "Evaluate the normalized semicircular resolvent of half-bandwidth D, retarded for real z.");
-  m.def("chain",&chain,"z"_a,"D"_a=1.,
+  m.def("chain",real_args(&chain),"z"_a,"D"_a=1.,
         "Evaluate the normalized 1D nearest-neighbor resolvent with band edges at +/-D. Exact edges are"
         " singular.");
   nb::class_<PowerBand>(m,"PowerBand",
     "Integrable power-law density from edge to end, normalized to the specified integrated weight. "
     "Exponent must exceed -1.")
-    .def(nb::init<double,double,double,Complex>(),"edge"_a,"end"_a,"exponent"_a,"weight"_a=1.)
-    .def("__call__",&PowerBand::operator(),"z"_a,"atol"_a=1e-11,
+    .def(nb::init<Real,Real,Real,Complex>(),"edge"_a,"end"_a,"exponent"_a,"weight"_a=1.)
+    .def("__call__",real_args(&PowerBand::operator()),"z"_a,"atol"_a=1e-11,
          "Integrate the power-law band at one complex frequency to absolute tolerance atol, using the "
          "retarded boundary on the real axis.")
-    .def("continuum",&PowerBand::continuum,"energy"_a,
+    .def("continuum",real_args(&PowerBand::continuum),"energy"_a,
          "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
     .def("moment",&PowerBand::moment,"n"_a,
          "Integrate E**n against the entire measure, including line weights. Order zero is total "
          "spectral mass.")
-    .def("occupation",&PowerBand::occupation,"temperature"_a,"atol"_a=1e-11,
+    .def("occupation",real_args(&PowerBand::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
-    .def("imaginary_time",&PowerBand::imaginary_time,"tau"_a,"beta"_a,"atol"_a=1e-11,
+    .def("imaginary_time",real_args(&PowerBand::imaginary_time),"tau"_a,"beta"_a,"atol"_a=1e-11,
          "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
          "beta is inverse temperature and atol is absolute.");
   m.def("hilbert",[](const Grid &x, const Data &y, Complex z, Interpolation method, unsigned order) {
@@ -88,7 +88,7 @@ NB_MODULE(_core, m) {
   nb::enum_<KKEndpoint>(m,"KKEndpoint",
     "Physical boundary value or endpoint-only subtraction of the full endpoint ordinate.")
     .value("physical",KKEndpoint::physical).value("subtracted",KKEndpoint::subtracted);
-  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, double c, Interpolation method, KKEndpoint edge) {
+  m.def("kramers_kronig",[](const Grid &x, const Grid &y, const Grid &w, Real c, Interpolation method, KKEndpoint edge) {
     return array_result(kramers_kronig(x,y,w,c,method,edge));
   },"energy"_a,"imaginary"_a,"omega"_a,"constant"_a=0.,"interpolation"_a=Interpolation::linear,
     "endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>(),
@@ -96,7 +96,7 @@ NB_MODULE(_core, m) {
         "infinity. Nonzero cutoff endpoints diverge unless explicitly subtracted.");
   nb::class_<Pole>(m,"Pole",
     "Discrete line at a real energy. Weight is integrated mass, possibly complex, not density.")
-    .def(nb::init<double,Complex>(),"energy"_a,"weight"_a)
+    .def(nb::init<Real,Complex>(),"energy"_a,"weight"_a)
     .def_ro("energy",&Pole::energy).def_ro("weight",&Pole::weight);
   m.def("bin_poles",[](const std::vector<Pole> &p, const Grid &grid) {
     return bin_poles(p,grid);
@@ -134,11 +134,11 @@ NB_MODULE(_core, m) {
     .def("__call__",[](const Spectrum &s, Complex z) { return s(z); },"z"_a,
          "Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are "
          "retarded; a pole or uncancelled logarithmic singularity is an error.")
-    .def("continuum",&Spectrum::continuum,"energy"_a,
+    .def("continuum",real_args(&Spectrum::continuum),"energy"_a,
          "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
     .def("weighted",&Spectrum::weighted,"z"_a,"order"_a,
          "Integrate E**order dA(E)/(z-E), including explicit pole contributions.")
-    .def("weighted_about",&Spectrum::weighted_about,"z"_a,"order"_a,"origin"_a,
+    .def("weighted_about",real_args(&Spectrum::weighted_about),"z"_a,"order"_a,"origin"_a,
          "Integrate (E-origin)**order dA(E)/(z-E) without subtracting large raw moments.")
     .def("tail",&Spectrum::tail,"z"_a,"terms"_a,
          "Evaluate the compact-support moment expansion outside the support radius with an absolute "
@@ -146,40 +146,40 @@ NB_MODULE(_core, m) {
     .def("moment",&Spectrum::moment,"n"_a,
          "Integrate E**n against the entire measure, including line weights. Order zero is total "
          "spectral mass.")
-    .def("moment_about",&Spectrum::moment_about,"n"_a,"origin"_a,
+    .def("moment_about",real_args(&Spectrum::moment_about),"n"_a,"origin"_a,
          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
-    .def("occupation",&Spectrum::occupation,"temperature"_a,"atol"_a=1e-11,
+    .def("occupation",real_args(&Spectrum::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
-    .def("imaginary_time",[](const Spectrum &s, const Grid &t, double b, double tol) {
+    .def("imaginary_time",[](const Spectrum &s, const Grid &t, Real b, Real tol) {
       return array_result(s.imaginary_time(t,b,tol));
     },"tau"_a,"beta"_a,"atol"_a=1e-11,nb::call_guard<nb::gil_scoped_release>(),
          "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
          "beta is inverse temperature and atol is absolute.")
-    .def("imaginary_time",nb::overload_cast<double,double,double>(&Spectrum::imaginary_time,nb::const_),
+    .def("imaginary_time",real_args(nb::overload_cast<double,double,double>(&Spectrum::imaginary_time,nb::const_)),
          "tau"_a,"beta"_a,"atol"_a=1e-11,
          "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
          "beta is inverse temperature and atol is absolute.")
-    .def("boson_time",[](const Spectrum &s, const Grid &t, double b, Complex w, double tol) {
+    .def("boson_time",[](const Spectrum &s, const Grid &t, Real b, Complex w, Real tol) {
       return array_result(s.boson_time(t,b,w,tol));
     },"tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11,nb::call_guard<nb::gil_scoped_release>(),
          "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
          " A continuum across zero needs a zero-valued knot there.")
-    .def("boson_time",nb::overload_cast<double,double,Complex,double>(&Spectrum::boson_time,nb::const_),
+    .def("boson_time",real_args(nb::overload_cast<double,double,Complex,double>(&Spectrum::boson_time,nb::const_)),
          "tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11,
          "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
          " A continuum across zero needs a zero-valued knot there.");
-  m.def("completed_occupation",[](const Spectrum &s, double t, const Data &c, double tol) {
+  m.def("completed_occupation",[](const Spectrum &s, Real t, const Data &c, Real tol) {
     return completed_occupation(s,t,c,tol);
   },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11,
         "Include both exterior tails in the Fermi integral. The exterior density must have finite "
         "absolute mass.");
-  m.def("completed_imaginary_time",[](const Spectrum &s, double tau, double beta, const Data &c, double tol) {
+  m.def("completed_imaginary_time",[](const Spectrum &s, Real tau, Real beta, const Data &c, Real tol) {
     return completed_imaginary_time(s,tau,beta,c,tol);
   },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"atol"_a=1e-11,
         "Return fermionic G(tau) including integrable inverse-power density tails on both sides of the "
         "measured band.");
-  m.def("completed_boson_time",[](const Spectrum &s, double tau, double beta, const Data &c, Complex w, double tol) {
+  m.def("completed_boson_time",[](const Spectrum &s, Real tau, Real beta, const Data &c, Complex w, Real tol) {
     return completed_boson_time(s,tau,beta,c,w,tol);
   },"spectrum"_a,"tau"_a,"beta"_a,"coefficients"_a,"static_weight"_a=0.,"atol"_a=1e-11,
         "Return the Bose thermal integral including integrable exterior density tails and a separate "
@@ -202,7 +202,7 @@ NB_MODULE(_core, m) {
     },"z"_a.noconvert(),"out"_a.noconvert(),"workers"_a=1,nb::call_guard<nb::gil_scoped_release>(),
          "Fill the supplied writable contiguous complex128 output vector, matching the size of the "
          "contiguous complex128 input.")
-    .def("kk",[](const TransformPlan &plan, const Grid &w, double c, size_t n, KKEndpoint edge) {
+    .def("kk",[](const TransformPlan &plan, const Grid &w, Real c, size_t n, KKEndpoint edge) {
       if (PyErr_WarnEx(PyExc_FutureWarning,"TransformPlan.kk expects Im F, not A; use KramersKronigPlan instead",1))
         throw nb::python_error();
       nb::gil_scoped_release release;
@@ -215,7 +215,7 @@ NB_MODULE(_core, m) {
     "residues.")
     .def(nb::init<Grid,Grid,Interpolation,std::vector<Pole>>(),"energy"_a,"imaginary"_a,
          "interpolation"_a=Interpolation::linear,"signed_poles"_a=std::vector<Pole>{})
-    .def("evaluate",[](const KramersKronigPlan &plan, const Grid &w, double c, size_t n, KKEndpoint edge) {
+    .def("evaluate",[](const KramersKronigPlan &plan, const Grid &w, Real c, size_t n, KKEndpoint edge) {
       return array_result(plan.evaluate(w,c,n,edge));
     },"omega"_a,"constant"_a=0.,"workers"_a=1,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>(),
          "Recover the real part from signed imaginary samples with an additive static constant. The "
@@ -227,7 +227,7 @@ NB_MODULE(_core, m) {
     .def_ro("spectrum",&Repair::spectrum).def_ro("iterations",&Repair::iterations)
     .def_ro("chi_square",&Repair::chi_square).def_ro("max_pull",&Repair::max_pull)
     .def_ro("moment_errors",&Repair::moment_errors);
-  m.def("reconstruct_spectrum",[](const Spectrum &s, const Grid &mom, const Grid &errors, double tol, size_t limit) {
+  m.def("reconstruct_spectrum",[](const Spectrum &s, const Grid &mom, const Grid &errors, Real tol, size_t limit) {
     return reconstruct_spectrum(s,mom,errors,tol,limit);
   },"spectrum"_a,"moments"_a,"errors"_a=Grid{},"atol"_a=1e-11,"limit"_a=10000,nb::call_guard<nb::gil_scoped_release>(),
         "Fit nonnegative densities and masses to moment constraints at fixed energies with optional "
@@ -241,14 +241,14 @@ NB_MODULE(_core, m) {
   },"spectrum"_a,"z"_a,"coefficients"_a,"constant"_a=0.,
         "Add signed inverse-energy density tails and a static constant to the Cauchy transform. "
         "Coefficient index k multiplies E**(-k), starting at the constant density k=0.");
-  m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, double width, Kernel k) {
+  m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, Real width, Kernel k) {
     return array_result(broaden(p,w,width,k));
   },"poles"_a,"omega"_a,"width"_a,"kernel"_a=Kernel::gaussian,nb::call_guard<nb::gil_scoped_release>(),
         "Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; "
         "Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.");
   bind_nrg(m);
   bind_samples(m);
-  m.def("fourier",[](const Grid &t, const Data &v, double w, double origin) { return fourier(t,v,w,origin); },
+  m.def("fourier",[](const Grid &t, const Data &v, Real w, Real origin) { return fourier(t,v,w,origin); },
         "time"_a,"values"_a,"omega"_a,"origin"_a=0.,
         "Integrate the linear time interpolant against exp(i omega (time-origin)) over the supplied "
         "interval.");
@@ -261,24 +261,24 @@ NB_MODULE(_core, m) {
         "tau"_a,"values"_a,"n"_a,"statistics"_a=Statistics::fermion,
         "Integrate the linear time interpolant from zero to beta=tau[-1] at integer Matsubara indices. "
         "Supply both one-sided endpoints.");
-  m.def("iw_to_tau",[](const Data &v, double beta, const Grid &t, Complex m0, Complex m1, Statistics s) {
+  m.def("iw_to_tau",[](const Data &v, Real beta, const Grid &t, Complex m0, Complex m1, Statistics s) {
     return array_result(iw_to_tau(v,beta,t,m0,m1,s));
   },"values"_a,"beta"_a,"tau"_a,"m0"_a=0.,"m1"_a=0.,"statistics"_a=Statistics::fermion,
     nb::call_guard<nb::gil_scoped_release>(),
         "Invert a full ordered Matsubara series with analytic m0/z and m1/z**2 tails. Even fermion or "
         "odd boson length is required. Validate solver coordinates with matsubara_values first.");
-  m.def("iw_to_tau",[](const Data &v, double beta, double t, Complex m0, Complex m1, Statistics s) {
+  m.def("iw_to_tau",[](const Data &v, Real beta, Real t, Complex m0, Complex m1, Statistics s) {
     return iw_to_tau(v,beta,t,m0,m1,s);
   },"values"_a,"beta"_a,"tau"_a,"m0"_a=0.,"m1"_a=0.,"statistics"_a=Statistics::fermion,
         "Invert a full ordered Matsubara series with analytic m0/z and m1/z**2 tails. Even fermion or "
         "odd boson length is required. Validate solver coordinates with matsubara_values first.");
-  m.def("iw_to_tau_moments",[](const Data &v, double beta, const Grid &t, const Data &mom, Statistics s, double tol) {
+  m.def("iw_to_tau_moments",[](const Data &v, Real beta, const Grid &t, const Data &mom, Statistics s, Real tol) {
     return array_result(iw_to_tau_moments(v,beta,t,mom,s,tol));
   },"values"_a,"beta"_a,"tau"_a,"moments"_a,"statistics"_a=Statistics::fermion,"atol"_a=1e-12,
     nb::call_guard<nb::gil_scoped_release>(),
         "Invert the full ordered mesh at times in [0,beta], restoring higher inverse-frequency powers "
         "on omitted pairs to absolute tolerance atol.");
-  m.def("iw_to_tau_moments",[](const Data &v, double beta, double t, const Data &mom, Statistics s, double tol) {
+  m.def("iw_to_tau_moments",[](const Data &v, Real beta, Real t, const Data &mom, Statistics s, Real tol) {
     return iw_to_tau_moments(v,beta,t,mom,s,tol);
   },"values"_a,"beta"_a,"tau"_a,"moments"_a,"statistics"_a=Statistics::fermion,"atol"_a=1e-12,
         "Invert the full ordered mesh at times in [0,beta], restoring higher inverse-frequency powers "
@@ -286,15 +286,15 @@ NB_MODULE(_core, m) {
   nb::class_<Transition>(m,"Transition",
     "Quench term with pole at energy and residue weight times exp(-i omega t2) at the earlier time "
     "t2.")
-    .def(nb::init<double,double,Complex>(),"energy"_a,"omega"_a,"weight"_a)
+    .def(nb::init<Real,Real,Complex>(),"energy"_a,"omega"_a,"weight"_a)
     .def_ro("energy",&Transition::energy).def_ro("omega",&Transition::omega).def_ro("weight",&Transition::weight);
   nb::class_<Quench>(m,"Quench",
     "Discrete post-quench expansion using the earlier time and relative-time frequency.")
     .def(nb::init<std::vector<Transition>>(),"terms"_a)
-    .def("at",&Quench::at,"t2"_a,
+    .def("at",real_args(&Quench::at),"t2"_a,
          "Return the complex pole spectrum at fixed nonnegative earlier time t2.").def("time_average",&Quench::time_average,
          "Retain only terms with exactly zero earlier-time oscillation frequency.")
-    .def("retarded",&Quench::retarded,"t1"_a,"t2"_a,
+    .def("retarded",real_args(&Quench::retarded),"t1"_a,"t2"_a,
          "Evaluate the post-quench retarded function at nonnegative times t1,t2 in that order.");
   nb::enum_<TimeWindow>(m,"TimeWindow",
     "Relative-time weighting before Fourier transformation.")
@@ -305,9 +305,9 @@ NB_MODULE(_core, m) {
     .def_prop_ro("lag",[](const RelativeTime &r) { return array_result(r.lag()); },nb::rv_policy::move)
     .def_prop_ro("values",[](const RelativeTime &r) { return array_result(r.values()); },nb::rv_policy::move)
     .def_prop_ro("max_lag",&RelativeTime::max_lag).def_prop_ro("box_spacing",&RelativeTime::box_spacing)
-    .def("truncated",&RelativeTime::truncated,"cutoff"_a,
+    .def("truncated",real_args(&RelativeTime::truncated),"cutoff"_a,
          "Return the relative-time trace restricted to the requested cutoff, interpolating the boundary.")
-    .def("transform",&RelativeTime::transform,"omega"_a,"window"_a=TimeWindow::rectangular,
+    .def("transform",real_args(&RelativeTime::transform),"omega"_a,"window"_a=TimeWindow::rectangular,
          "Fourier transform the finite lag trace at angular frequency omega with the selected time "
          "window.");
   nb::enum_<Component>(m,"Component",
@@ -325,7 +325,7 @@ NB_MODULE(_core, m) {
     .def("occupation",&Keldysh::occupation,"i"_a,
          "Extract the equal-time occupation from the lesser component at mesh index i using the stored "
          "statistics.")
-    .def("wigner_trace",&Keldysh::wigner_trace,"component"_a,"center"_a,
+    .def("wigner_trace",real_args(&Keldysh::wigner_trace),"component"_a,"center"_a,
          "Interpolate at fixed center time and return a relative-time trace over the available domain.");
   nb::class_<TwoTime>(m,"TwoTime",
     "Retarded triangle. Column j stores samples at (i,j) for i from j through N-1.")
@@ -333,10 +333,10 @@ NB_MODULE(_core, m) {
     .def_prop_ro("times",&TwoTime::times)
     .def("__call__",&TwoTime::operator(),"i"_a,"j"_a,
          "Read the retarded value at zero-based time indices i,j, respecting causality.")
-    .def("transform",&TwoTime::transform,"j"_a,"omega"_a,
+    .def("transform",real_args(&TwoTime::transform),"j"_a,"omega"_a,
          "Integrate the retarded column starting at index j over positive lags at angular frequency "
          "omega.")
-    .def("wigner_trace",&TwoTime::wigner_trace,"center"_a,
+    .def("wigner_trace",real_args(&TwoTime::wigner_trace),"center"_a,
          "Interpolate at fixed center time and return a relative-time trace over the available domain.");
   nb::class_<ImaginaryBranch>(m,"ImaginaryBranch",
     "Initial correlations on M imaginary times: right N by M, left M by N, vertical M by M in "
@@ -358,10 +358,10 @@ NB_MODULE(_core, m) {
   m.def("contour_dyson",&contour_dyson,"bare"_a,"sigma"_a,nb::call_guard<nb::gil_scoped_release>(),
         "Solve G = bare + bare * sigma * G for regular scalar contour kernels. Branch layouts and "
         "statistics must match.");
-  m.def("truncate_memory",&truncate_memory,"sigma"_a,"cutoff"_a,
+  m.def("truncate_memory",real_args(&truncate_memory),"sigma"_a,"cutoff"_a,
         "Zero the real-time self-energy beyond a nonnegative lag cutoff, retaining initial "
         "correlations.");
-  m.def("diagnose_memory",&diagnose_memory,"reference"_a,"shorter"_a,"atol"_a,
+  m.def("diagnose_memory",real_args(&diagnose_memory),"reference"_a,"shorter"_a,"atol"_a,
         "Compare a shorter-memory solution with the reference at absolute tolerance atol on the common "
         "mesh.");
   nb::class_<DysonResult>(m,"DysonResult",
@@ -404,19 +404,19 @@ NB_MODULE(_core, m) {
     "Ratio and symmetric scans with the largest raw disagreement and its frequency.")
     .def_ro("ratio",&EstimatorComparison::ratio).def_ro("symmetric",&EstimatorComparison::symmetric)
     .def_ro("max_difference",&EstimatorComparison::max_difference).def_ro("frequency",&EstimatorComparison::frequency);
-  m.def("scan_self_energy",[](const Grid &w, const Data &s, double floor) {
+  m.def("scan_self_energy",[](const Grid &w, const Data &s, Real floor) {
     return scan_self_energy(w,s,floor);
   },"omega"_a,"sigma"_a,"floor"_a=0.,
         "Report negative retarded damping and its minimum on omega. Apply the nonnegative damping floor"
         " only to a separate copy.");
-  m.def("compare_self_energy",[](const Grid &w, double h, const Data &g, const Data &l, const Data &r,
-                                  const Data &c, double floor) {
+  m.def("compare_self_energy",[](const Grid &w, Real h, const Data &g, const Data &l, const Data &r,
+                                  const Data &c, Real floor) {
     return compare_self_energy(w,h,g,l,r,c,floor);
   },"omega"_a,"hartree"_a,"g"_a,"left"_a,"right"_a,"composite"_a,"floor"_a=0.,
         "Compare ratio and symmetric estimators from aligned propagator and composite samples. Report "
         "the largest disagreement before damping correction.");
-  m.def("spectral_self_energy",[](const Grid &w, double h, const Data &g, const Data &f, const Data &c,
-                                   std::optional<std::pair<double,double>> crossover, double floor,
+  m.def("spectral_self_energy",[](const Grid &w, Real h, const Data &g, const Data &f, const Data &c,
+                                   std::optional<std::pair<Real,Real>> crossover, Real floor,
                                    Interpolation method, KKEndpoint edge) {
     return spectral_self_energy(w,h,g,f,c,crossover,floor,method,edge);
   },"omega"_a,"hartree"_a,"g"_a,"f"_a,"composite"_a,"crossover"_a=nb::none(),"floor"_a=0.,
@@ -426,14 +426,14 @@ NB_MODULE(_core, m) {
   m.def("hybridization",&hybridization,"zeta"_a,"g"_a,
         "Compute Delta = zeta - 1/g with its cancellation factor; zeta must already include the local "
         "self-energy subtraction.");
-  m.def("lattice_hybridization",&lattice_hybridization,"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10,
+  m.def("lattice_hybridization",real_args(&lattice_hybridization),"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10,
         "Extract the centered lattice bath from a real DOS at shifted frequency z. Reject mass outside "
         "normalization_tolerance; report cancellation.");
-  m.def("bath_pole",&bath_pole,"spectrum"_a,"lower"_a,"upper"_a,"normalization_tolerance"_a=1e-10,
+  m.def("bath_pole",real_args(&bath_pole),"spectrum"_a,"lower"_a,"upper"_a,"normalization_tolerance"_a=1e-10,
         nb::call_guard<nb::gil_scoped_release>(),
         "Find the inverse residue at a zero in a specified open spectral gap. Return None if absent; "
         "weight inside the gap is invalid.");
-  m.def("bath_poles",&bath_poles,"spectrum"_a,"normalization_tolerance"_a=1e-10,
+  m.def("bath_poles",real_args(&bath_poles),"spectrum"_a,"normalization_tolerance"_a=1e-10,
         nb::call_guard<nb::gil_scoped_release>(),
         "Locate inverse-propagator residues in the gaps of a normalized scalar spectral measure.");
   nb::enum_<PoleStatus>(m,"PoleStatus",
@@ -446,7 +446,7 @@ NB_MODULE(_core, m) {
     .def_ro("inverse",&BathSeparation::inverse).def_ro("self_energy",&BathSeparation::self_energy)
     .def_ro("difference",&BathSeparation::difference).def_ro("status",&BathSeparation::status)
     .def_ro("bath",&BathSeparation::bath);
-  m.def("separate_bath_poles",[](const std::vector<Pole> &inv, const std::vector<Pole> &s, double tol, double res) {
+  m.def("separate_bath_poles",[](const std::vector<Pole> &inv, const std::vector<Pole> &s, Real tol, Real res) {
     return separate_bath_poles(inv,s,tol,res);
   },"inverse"_a,"self_energy"_a,"energy_tolerance"_a=0.,"resolution"_a=0.,
         "Match energies in the same physical frequency variable, subtract self-energy residues and "
@@ -461,42 +461,42 @@ NB_MODULE(_core, m) {
     .def_ro("test",&Finding::test).def_ro("status",&Finding::status)
     .def_ro("value",&Finding::value).def_ro("expected",&Finding::expected)
     .def_ro("frequency",&Finding::frequency).def_ro("note",&Finding::note);
-  m.def("diagnose_fermion",&diagnose_fermion,"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
+  m.def("diagnose_fermion",real_args(&diagnose_fermion),"spectrum"_a,"atol"_a=1e-8,"first_moment"_a=nb::none(),
         "temperature"_a=nb::none(),"measured_occupation"_a=nb::none(),
         "Test unit mass and nonnegative real weights of a canonical diagonal spectrum. Optional "
         "occupation comparison requires temperature.");
-  m.def("diagnose_quench",&diagnose_quench,"quench"_a,"t2"_a,"atol"_a=1e-8,
+  m.def("diagnose_quench",real_args(&diagnose_quench),"quench"_a,"t2"_a,"atol"_a=1e-8,
         "Check the equal-time sum rule at earlier time t2. Equilibrium positivity does not apply to a "
         "transient spectrum.");
-  m.def("diagnose_jump",&diagnose_jump,"zero_plus"_a,"beta_minus"_a,"expected"_a,
+  m.def("diagnose_jump",real_args(&diagnose_jump),"zero_plus"_a,"beta_minus"_a,"expected"_a,
         "statistics"_a=Statistics::fermion,"atol"_a=1e-8,
         "Compare the one-sided endpoints with the supplied anticommutator or commutator using absolute "
         "tolerance atol.");
-  m.def("diagnose_equal_time",&diagnose_equal_time,"data"_a,"i"_a,"atol"_a=1e-8,"measured_occupation"_a=nb::none(),
+  m.def("diagnose_equal_time",real_args(&diagnose_equal_time),"data"_a,"i"_a,"atol"_a=1e-8,"measured_occupation"_a=nb::none(),
         "Test the canonical jump, occupation bounds and optional measured occupation at mesh index i.");
-  m.def("diagnose_window",[](const RelativeTime &trace, const Grid &w, double h, double tol,
-                             TimeWindow window, std::optional<double> target) {
+  m.def("diagnose_window",[](const RelativeTime &trace, const Grid &w, Real h, Real tol,
+                             TimeWindow window, std::optional<Real> target) {
     return diagnose_window(trace,w,h,tol,window,target);
   },"trace"_a,"omega"_a,"shorter"_a,"atol"_a,"window"_a=TimeWindow::rectangular,"target_spacing"_a=nb::none(),
     nb::call_guard<nb::gil_scoped_release>(),
         "Compare Fourier results against a shorter available lag and optionally test the frequency "
         "spacing.");
-  m.def("diagnose_fdt",[](const Grid &w, const Data &r, const Data &l, const Data &g, double t, Statistics s, double tol) {
+  m.def("diagnose_fdt",[](const Grid &w, const Data &r, const Data &l, const Data &g, Real t, Statistics s, Real tol) {
     return diagnose_fdt(w,r,l,g,t,s,tol);
   },"omega"_a,"retarded"_a,"lesser"_a,"greater"_a,"temperature"_a,"statistics"_a=Statistics::fermion,"atol"_a=1e-8,
         "Test equilibrium lesser and greater samples against retarded data at the same frequencies "
         "relative to mu and the stated temperature.");
-  m.def("diagnose_thermal_mesh",[](const Grid &w, double s, double h, double limit) {
+  m.def("diagnose_thermal_mesh",[](const Grid &w, Real s, Real h, Real limit) {
     return diagnose_thermal_mesh(w,s,h,limit);
   },"omega"_a,"sigma"_a,"half_width"_a,"max_step_ratio"_a=1.,
         "Compare local frequency steps in the selected energy window with the thermal kernel scale "
         "sigma.");
-  m.def("diagnose_cancellation",[](const Grid &w, const DysonSeries &r, double limit) {
+  m.def("diagnose_cancellation",[](const Grid &w, const DysonSeries &r, Real limit) {
     return diagnose_cancellation(w,r,limit);
   },"omega"_a,"results"_a,"max_cancellation"_a,
         "Locate the largest cancellation factor. A zero result or a factor above the dimensionless "
         "limit is inconclusive.");
-  m.def("diagnose_cancellation",[](const Grid &w, const std::vector<DysonResult> &r, double limit) {
+  m.def("diagnose_cancellation",[](const Grid &w, const std::vector<DysonResult> &r, Real limit) {
     return diagnose_cancellation(w,r,limit);
   },"omega"_a,"results"_a,"max_cancellation"_a,
         "Locate the largest cancellation factor. A zero result or a factor above the dimensionless "
@@ -517,7 +517,7 @@ NB_MODULE(_core, m) {
   nb::class_<LowEnergyScan>(m,"LowEnergyScan",
     "Fits for every width and the widest end of a stable three-window sequence, or None.")
     .def_ro("fits",&LowEnergyScan::fits).def_ro("selected",&LowEnergyScan::selected);
-  m.def("low_energy",[](const Grid &w, const Data &s, double h, SlopeFit fit) { return low_energy(w,s,h,fit); },
+  m.def("low_energy",[](const Grid &w, const Data &s, Real h, SlopeFit fit) { return low_energy(w,s,h,fit); },
         "omega"_a,"sigma"_a,"half_width"_a,"fit"_a=SlopeFit::linear,
         "Fit Re Sigma and -Im Sigma against frequency and frequency squared inside the half-width. "
         "Points must straddle zero. Return residue, damping and residual.");
@@ -525,12 +525,12 @@ NB_MODULE(_core, m) {
         "omega"_a,"sigma"_a,
         "Use the nearest samples on both sides of zero to estimate Z and the damping at zero without a "
         "polynomial fit.");
-  m.def("scan_low_energy",[](const Grid &w, const Data &s, const Grid &widths, double tol, SlopeFit fit) {
+  m.def("scan_low_energy",[](const Grid &w, const Data &s, const Grid &widths, Real tol, SlopeFit fit) {
     return scan_low_energy(w,s,widths,tol,fit);
   },"omega"_a,"sigma"_a,"half_widths"_a,"z_tolerance"_a,"fit"_a=SlopeFit::linear,
         "Fit increasing windows with distinct point sets. Select the widest ending a triple whose Z "
         "range is within z_tolerance.");
-  m.def("diagnose_low_energy",[](const Grid &w, const Data &s, double a, double b, double tol, double res, SlopeFit fit) {
+  m.def("diagnose_low_energy",[](const Grid &w, const Data &s, Real a, Real b, Real tol, Real res, SlopeFit fit) {
     return diagnose_low_energy(w,s,a,b,tol,res,fit);
   },"omega"_a,"sigma"_a,"inner"_a,"outer"_a,"z_tolerance"_a,"resolution"_a,"fit"_a=SlopeFit::linear,
         "Compare inner and outer residues and test zero-frequency damping against both window drift and"
@@ -543,7 +543,7 @@ NB_MODULE(_core, m) {
     "Whether the central density is below threshold and optional crossing energies on either side.")
     .def_ro("suppressed",&Suppression::suppressed).def_ro("left",&Suppression::left)
     .def_ro("right",&Suppression::right);
-  m.def("suppression",[](const Grid &x, const Grid &a, double c) { return suppression(x,a,c); },
+  m.def("suppression",[](const Grid &x, const Grid &a, Real c) { return suppression(x,a,c); },
         "energy"_a,"density"_a,"cutoff"_a,
         "Find the connected interval around zero where a nonnegative real density is at or below "
         "cutoff. Missing crossings are None, not evidence for a gap.");
