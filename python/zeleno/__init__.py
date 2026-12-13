@@ -3,7 +3,7 @@ from ._core import (
     RealFrequencyGF, MatsubaraGF, ImaginaryTimeGF, read_gf, write_gf,
     MatsubaraLayout, matsubara_grid, matsubara_values,
     DysonResult, DysonSeries, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
-    Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
+    Band, bound_states, Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
     Component, Keldysh, RelativeTime, TimeWindow, diagnose_equal_time, diagnose_fdt, diagnose_window,
     Contour, ImaginaryBranch, volterra, langreth, contour_dyson, truncate_memory, diagnose_memory,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
@@ -30,6 +30,7 @@ __version__: str = getattr(_core, "__version__")
 build_info = {"version": __version__, "compiler": _core.__compiler__, "cxx_standard": 20,
               "eigen": hasattr(_core, "damping")}
 from .io import NRGSpectrum, read_nrg_h5, read_tdnrg, read_bins, read_density, report_dict, format_report
+from .io import read_spectrum, write_spectrum
 from .uncertainty import (
     Jackknife, jackknife, jackknife_mean, jackknife_bath_pole, propagate, propagate_dyson,
     propagate_transform, propagate_low_energy, ResolutionShift, resolution_scan,
@@ -37,7 +38,7 @@ from .uncertainty import (
 
 if hasattr(_core, "damping"):
     from ._core import (
-        MatrixPole, MatrixSpectrum, matrix_bath_poles,
+        MatrixBand, MatrixPole, MatrixSpectrum, matrix_bath_poles, matrix_bound_states,
         MatrixReconstruction, reconstruct_matrix_spectrum,
         MatrixBathSeparation, separate_matrix_bath_poles,
         MatrixCompletedTransform, matrix_completed_transform,

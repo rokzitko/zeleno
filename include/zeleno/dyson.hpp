@@ -63,11 +63,16 @@ inline void check_formation(double factor) {
          " in I - G0 Sigma. Check input precision near the pole.");
 }
 
+inline void positive_measure(const Spectrum &dos) {
+  const auto positive = [](Complex w) { return w.imag() == 0 && w.real() >= 0; };
+  for (const auto &b : dos.bands())
+    for (const auto &w : b.density) require(positive(w), "Expected a nonnegative real DOS");
+  for (const auto &p : dos.poles()) require(positive(p.weight), "Expected nonnegative real DOS weights");
+}
+
 inline double dos_mass(const Spectrum &dos, double tolerance) {
   require(tolerance >= 0 && std::isfinite(tolerance), "Invalid DOS normalization tolerance");
-  const auto positive = [](Complex w) { return w.imag() == 0 && w.real() >= 0; };
-  for (const auto &w : dos.density()) require(positive(w), "Expected a nonnegative real DOS");
-  for (const auto &p : dos.poles()) require(positive(p.weight), "Expected nonnegative real DOS weights");
+  positive_measure(dos);
   const double mass = dos.moment(0).real();
   require(mass > 0 && std::abs(mass-1) <= tolerance, "DOS must have unit weight");
   return mass;

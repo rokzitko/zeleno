@@ -14,6 +14,16 @@ The pair of numbers $(0,0.25)$ could mean a pole at zero with mass $0.25$, a den
 
 For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. With spacing $0.5$, treating the five sampled heights as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
 
+## Saving an entire spectral measure
+
+`write_spectrum(path, spectrum, metadata={"unit":"meV", "statistics":"fermion"})` writes or replaces a file. `read_spectrum(path)` returns the scalar or matrix measure; `read_spectrum(path, with_metadata=True)` returns the measure and its dictionary of string labels. Record the energy reference, units and orbital or Nambu order explicitly. The labels document the convention; they do not rescale data or change the thermal kernel. Exterior models supplied separately to completion functions are external inputs.
+
+The portable text format is shared with C++. Include `<zeleno/spectrum_io.hpp>` and, for matrices, `<zeleno/matrix_spectrum.hpp>`. `write_spectrum` takes a path or output stream, the measure and an optional `SpectrumMetadata` map. Use `read_spectrum(path)` or `read_spectrum<MatrixSpectrum>(path)` with an optional pointer to that map as second argument. Input streams also work. See the [hard-gap round trip](../examples/hard-gap/).
+
+The first line gives `zeleno-spectrum-v1`, `scalar` or `matrix`, dimension, number of bands, number of poles and number of quoted metadata pairs. After the pairs, each band starts with `band`, knot count, interpolation, two powers and two active window bounds. Each knot row gives energy followed by the real and imaginary parts of the prefactor, in row-major order for matrices. The `poles` line precedes rows with energy and integrated residues in the same layout. Decimal precision is sufficient to recover binary64 values.
+
+In Python, `.h5` and `.hdf5` select HDF5 with the optional `h5py` dependency. The root attributes give `format`, `kind`, `dimension` and JSON `metadata`. Numbered groups under `bands` hold `energy` and `density` datasets plus interpolation, powers and window attributes. `poles` holds `energy` and `weight`. Neither format samples discrete lines onto a frequency grid. A sampled Green function alone, including a TRIQS mesh, does not retain the decomposition.
+
 ## Text tables in C++
 
 `write_gf(path, samples)` writes or replaces a text table. `read_gf(path)` returns the recorded sampled object (`SampledGF`, a variant in C++). The first line is `# zeleno-v1 real fermion 0.125`, for example. Replace `real` by `iw` or `tau` and `fermion` by `boson` as appropriate. The final field is the nonnegative imaginary offset for a retarded curve, or positive inverse temperature for thermal data. Rows contain real coordinate, real part and imaginary part. Matsubara files contain the full mesh and a real frequency column. Cancellation factors are derived diagnostics, not saved measurements. To read untagged solver columns supply the physical metadata to the appropriate constructor instead.

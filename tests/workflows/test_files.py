@@ -27,6 +27,26 @@ def test_density_to_retarded_to_occupation_and_thermal_endpoints(tmp_path):
     assert -gt.values[-1].real == pytest.approx(.33761352227584723,abs=2e-10)
 
 
+def test_surface_hybridization_to_bound_state_and_half_filling(tmp_path):
+    t,u,n = np.loadtxt(examples/"subgap-state/input.dat")
+    a,b = u-t,u+t
+    x = np.linspace(a,b,int(n)+1)
+    f = np.sqrt((x+a)*(b+x))/(2*np.pi*x)
+    right = z.Spectrum.from_bands([z.Band(x,f,.5,.5,z.Interpolation.steffen)])
+    bath = right+right.reflected()
+    gap, = bath.continuum_gaps()
+    states = z.bound_states(0,bath,*gap)
+    path = tmp_path/"surface.dat"
+    z.write_spectrum(path,(1/u**2)*bath+z.Spectrum.from_poles(states))
+    local = z.read_spectrum(path)
+    # The normalized end mode decays by -t/u every two sites. The small
+    # error in its residue comes from interpolating the smooth prefactor.
+    assert local.pole_weight(*gap) == pytest.approx(1-(t/u)**2,abs=2e-7)
+    assert local.occupation(0) == pytest.approx(.5,abs=5e-8)
+    iw = z.matsubara_grid(12,10)
+    np.testing.assert_allclose(local(iw),1/(iw-bath(iw)),atol=2e-7,rtol=0)
+
+
 def test_solver_file_to_self_energy_and_thermal_occupation():
     w,r,i = np.loadtxt(examples/"iw-roundtrip/input.dat").T
     g = z.MatsubaraGF(w,r+1j*i,8,layout=z.MatsubaraLayout.positive_conjugate)

@@ -50,6 +50,8 @@ class TransformPlan {
   Spectrum spectrum_;
   std::vector<detail::Shape> shapes_;
   std::vector<Block> blocks_;
+  std::vector<TransformPlan> children_;
+  bool direct_ = false;
   bool real_ = true;
   double radius_ = 0;
   Complex mass_ = 0;
@@ -121,6 +123,29 @@ class TransformPlan {
 
 public:
   explicit TransformPlan(Spectrum spectrum) : spectrum_(std::move(spectrum)) {
+    const auto &bands = spectrum_.bands();
+    if (bands.size() > 1 || (!bands.empty() && (!bands[0].regular() || !bands[0].full()))) {
+      double variation = 0;
+      for (const auto &b : bands) {
+        radius_ = std::max({radius_,std::abs(b.window.first),std::abs(b.window.second)});
+        for (auto v : b.density) if (v.imag() != 0.) real_ = false;
+        b.panels([&](size_t j, double a, double c) {
+          const double bound = std::max(std::abs(b.density[j-1]),std::abs(b.density[j]));
+          variation += b.regular() ? (c-a)*bound :
+              detail::band_moment(b,{a,c,bound,bound,{}},0,1.,0.).real();
+        });
+        if (bands.size() > 1) children_.emplace_back(Spectrum::from_bands({b}));
+      }
+      for (const auto &p : spectrum_.poles()) {
+        if (p.weight.imag() != 0.) real_ = false;
+        if (p.weight != 0.) radius_ = std::max(radius_,std::abs(p.energy));
+        variation += std::abs(p.weight);
+      }
+      mass_ = spectrum_.moment(0);
+      unresolved_ = variation > 0 && std::abs(mass_) <= detail::resolution*variation;
+      direct_ = children_.empty();
+      return;
+    }
     const auto &x = spectrum_.grid();
     const auto &y = spectrum_.density();
     double variation = 0;
@@ -145,6 +170,26 @@ public:
 
   Complex operator()(Complex z) const {
     detail::require(detail::finite(z), "Nonfinite frequency");
+    if ((direct_ || !children_.empty()) && unresolved_ && radius_ > 0 && std::abs(z)*detail::resolution > radius_) {
+      detail::warn("TransformPlan",std::abs(z)/radius_,"unresolved leading spectral moment ",mass_,
+                   " at |z|=",std::abs(z)," compared with spectral radius ",radius_,". Check units and higher moments.");
+      return spectrum_.tail(z,terms).value;
+    }
+    if (direct_) return spectrum_(z);
+    if (!children_.empty()) {
+      for (const auto &b : spectrum_.bands()) {
+        const auto [l,r] = b.window;
+        if (z == l || z == r || (z.imag() != 0. && std::abs(z.imag()) <
+            detail::resolution*std::max(std::abs(z.real()-l),std::abs(z.real()-r)))) return spectrum_(z);
+      }
+      detail::Sum sum;
+      for (const auto &child : children_) sum += child(z);
+      for (const auto &p : spectrum_.poles()) if (p.weight != 0.) {
+        if (p.energy == z) throw std::domain_error("Evaluation at a discrete pole");
+        sum += p.weight/(z-p.energy);
+      }
+      return sum.value();
+    }
     const auto &x = spectrum_.grid();
     if (unresolved_ && radius_ > 0 && std::abs(z)*detail::resolution > radius_) {
       detail::warn("TransformPlan",std::abs(z)/radius_,"unresolved leading spectral moment ",mass_,
@@ -203,16 +248,33 @@ private:
   std::vector<double> signed_kk(std::span<const double> omega, double constant, size_t workers,
                                 KKEndpoint endpoint) const {
     detail::require(real_ && std::isfinite(constant), "KK requires real spectral samples and constant");
-    const auto &x = spectrum_.grid();
+    const auto &bands = spectrum_.bands();
     std::vector<double> out(omega.size());
     detail::parallel_points(omega.size(),workers,[&](size_t i) {
       const double w = omega[i];
       Complex v;
-      if (endpoint == KKEndpoint::subtracted && !x.empty() && (w == x.front() || w == x.back())) {
-        auto y = spectrum_.density();
-        const auto edge = w == x.front() ? y.front() : y.back();
-        for (auto &a : y) a -= edge;
-        v = Spectrum(x,std::move(y),spectrum_.poles(),spectrum_.interpolation())(w);
+      if (endpoint == KKEndpoint::subtracted && std::any_of(bands.begin(),bands.end(),[&](const Band &b) {
+            return w == b.window.first || w == b.window.second;
+          })) {
+        detail::Sum sum;
+        std::vector<Band> other;
+        for (const auto &b : bands) {
+          if (w != b.window.first && w != b.window.second) {
+            other.push_back(b);
+            continue;
+          }
+          detail::require(b.regular(),"Endpoint subtraction requires regular bands");
+          const auto edge = Spectrum::from_bands({b}).continuum(w);
+          const auto d = detail::slopes(b.grid,b.density,b.interpolation);
+          // Subtract after clipping. Shifting the original knots first
+          // can leave a rounding residual at the new logarithmic endpoint.
+          b.panels([&](size_t j, double l, double r) {
+            const auto p = detail::piece(b,d,j,l,r);
+            sum += detail::panel(l,r,p.l-edge,p.r-edge,p.s,w,0,0.);
+          });
+        }
+        sum += Spectrum::from_bands(std::move(other),spectrum_.poles())(w);
+        v = sum.value();
       } else v = (*this)(w);
       out[i] = detail::checked(constant-v.real()/pi).real();
     });
@@ -225,6 +287,9 @@ class KramersKronigPlan {
   TransformPlan plan_;
 
 public:
+  explicit KramersKronigPlan(Spectrum imaginary) : plan_(std::move(imaginary)) {
+    detail::require(plan_.real_, "KK requires real signed spectral data");
+  }
   KramersKronigPlan(std::vector<double> energy, std::vector<double> imaginary,
                     Interpolation interpolation = Interpolation::linear, std::vector<Pole> signed_poles = {})
       : plan_(Spectrum(std::move(energy),{imaginary.begin(),imaginary.end()},std::move(signed_poles),interpolation)) {

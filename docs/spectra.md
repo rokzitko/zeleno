@@ -57,6 +57,72 @@ In the [mixed spectrum](../examples/mixed-spectrum/) a triangle of height $1/4$ 
 
 Both proposed completions satisfy unit normalization. Only the last has the measured first moment and filling. Conversely, a mass deficit alone does not determine the positions or number of missing lines. Check independent moments before imposing the [positivity and moment constraints](../examples/reconstruction/).
 
+## Disconnected bands and subgap states
+
+Give each band its own grid whenever interpolation across the intervening energy range would be unphysical. For example, take two flat host bands with a hard gap of width two. Put a line of weight 0.1 at each of $E=\pm0.25$:
+
+```python
+import zeleno as z
+
+s = z.Spectrum.from_bands(
+    [z.Band([-2,-1], [.4,.4]), z.Band([1,2], [.4,.4])],
+    [z.Pole(-.25,.1), z.Pole(.25,.1)])
+print(s.continuum_gaps())   # [(-1, 1)]
+print(s.gaps())             # [(-1, -.25), (-.25, .25), (.25, 1)]
+print(s.continuum(.25), s.weight(-1,1))   # 0j, (0.2+0j)
+print(s.moment(0), s.occupation(0))        # (1+0j), (0.5+0j)
+```
+
+```cpp
+#include <zeleno/spectrum.hpp>
+#include <iostream>
+
+int main() {
+  const auto s = zeleno::Spectrum::from_bands(
+    {{{-2,-1},{.4,.4}}, {{1,2},{.4,.4}}}, {{-.25,.1},{.25,.1}});
+  std::cout << s.weight(-1,1) << ' ' << s.occupation(0.) << '\n';
+}
+```
+
+A single four-knot table would fill the gap, raising the mass to 1.8 and the occupation to 0.9. A [finite impurity band](../examples/impurity-band/) instead requires additional bands inside the parent gap. Each retains its width even if no point of the output mesh lies inside it.
+
+### Support and interval conventions
+
+`bands` lists the original components. Each `Band` holds `grid`, `density`, `interpolation`, `left_power`, `right_power` and `window`. The direct spectrum accessors `grid` and `density` require a single full regular table or a pole-only spectrum. They raise for several bands, nontrivial powers or clipped windows. The interpolation method is specified per band. Overlapping densities add.
+
+- `continuum_support()` merges closed intervals of nonzero panels. Two successive zero prefactors leave an empty panel; one isolated zero does not split a band. `support()` also includes nonzero poles as point intervals.
+- `continuum_gaps()` and `gaps()` give the bounded open intervals between the corresponding connected components. Touching bands leave no gap. These operations use the declared components, with no density threshold or tolerance. For positive measures this gives the spectral support; for signed sums it can overestimate support where components cancel. `suppression` instead tests a threshold on a supplied table.
+- `weight(a,b)` integrates the full measure on $[a,b)$. `continuum_weight(a,b)` and `pole_weight(a,b)` separate the two parts. `poles_in(a,b)` returns the actual lines in input order. The half-open convention counts a boundary pole once when adjoining bins are added. Infinite interval bounds are allowed.
+- `restrict(a,b)` returns another measure. Apply `moment(n)` or `occupation(T)` to it for interval integrals. Clipping changes the active `window`, retaining the original knots, cubic slopes and power-law origins. An isolated end of a band retains its one-sided density; where bands end and start together `continuum` uses the mean of the one-sided limits. The value at an endpoint has no effect on a continuum integral.
+
+### Combining and displaying components
+
+Use `s + t` to concatenate components, `c * s` to scale all weights, `shifted(c)` to translate every energy by a real constant and `reflected()` to replace $E$ by $-E$ without conjugation. A general complex multiplier on a Steffen interpolant can produce two bands, preserving the original real and imaginary interpolants separately. Use `Spectrum.from_bands([s.bands[i]])` to isolate one band. `only_poles()` and `without_poles()` split the entire measure.
+
+`merge_poles()` sorts energies, adds exactly coincident residues and drops zero sums. With a nonnegative absolute `tolerance`, each group extends from its lowest energy to that energy plus the tolerance. The result places the sum at the lowest energy, preserving mass but generally changing higher moments. No merging occurs on addition.
+
+For a plot use `s.only_poles().broadened(E, eta)` or `s.restrict(a,b).broadened(E, eta)`. This evaluates the normalized Lorentzian convolution of the chosen measure with half width $\eta>0$. It uses the difference of the two analytic continuations divided by $2\pi i$, retaining complex anomalous weights. The [heterostructure](../examples/heterostructure/) illustrates how the plotted density can be nonzero in an exact gap. Use `broaden` on the selected scalar pole list for other line shapes.
+
+### Factoring out the thresholds
+
+On the original grid $[a,b]$, `Band(energy, density, left_power=p, right_power=q)` represents
+
+$$
+A(E)=(E-a)^p(b-E)^q f(E),\qquad p,q>-1 .
+$$
+
+Supply **finite samples of the prefactor** $f$ in `density`, including the two endpoints. For a normalized fermion its units are energy to the power $-1-p-q$. Both powers default to zero. A zero prefactor at a negative-power endpoint removes that divergence. Point evaluation at a divergent edge raises an exception. For the [BCS chain](../examples/bcs-chain/) both powers are $-1/2$. For a flat normal-state density $\rho_0$, the positive-energy BCS continuum on a finite window instead has $p=-1/2$, $q=0$ and $f(E)=\rho_0 E/\sqrt{E+\Delta}$. Specify the outer cutoff or the missing high-energy contribution separately.
+
+For nonzero powers Zeleno integrates each panel by double-exponential quadrature, retaining distances to both endpoints separately. Near an interior real frequency it subtracts the edge factor locally, integrates the resulting polynomial Cauchy term analytically and integrates the regular remainder numerically. Close to an inverse-square-root threshold the analytic term includes the singular factor itself. This keeps the finite principal value accurate even when the imaginary part is much larger. A nonzero net jump gives a logarithmic divergence. These integrals have quadrature and roundoff errors in addition to the error of interpolating $f$. Compare meshes, especially when locating a root near a threshold.
+
+### Van Hove singularities
+
+A stationary point of the dispersion can give a large density without any discrete spectral weight. Choose the representation using the local form of the DOS. For an interior power law, split the band at the critical energy $E_v$ and put the appropriate power on each facing edge. For a finite background plus a one-sided square-root cusp, add a separate band with power $+1/2$ on the appropriate side. Linear interpolation across a cusp loses the singular slope.
+
+A two-dimensional quadratic saddle is different. For the [nearest-neighbor square lattice](../examples/square-saddle/), $\rho(E)\sim 2\log(4D/|E|)/(\pi^2D)$. A `Band` with a finite prefactor and a fixed power cannot represent that logarithm exactly. The logarithm in the analytic Hilbert transform of a **step** describes the real part of the propagator, not a logarithm in the input density. For this lattice use the product-of-cosines reduction for the bare DOS, or [integrate one momentum analytically](../examples/lattice-dos/) for a complex probe. For a tabulated DOS with a finite resolution, vary the resolution and mesh independently. A finite cap at the saddle is a model for the unresolved region.
+
+An interval test distinguishes the singularities. Write $W(h)$ for the mass within $h$ of $E_v$. One inverse-root edge $C/\sqrt{|E-E_v|}$ contributes $2C\sqrt h$. A two-sided logarithm $C\log(\Lambda/|E-E_v|)$ contributes $2Ch[1+\log(\Lambda/h)]$. Both go to zero, whereas a pole contributes its full weight for every $h>0$. Use `weight(Ev-h,Ev+h)` on the unbroadened measure. With finite Lorentzian resolution the height at the critical energy scales respectively as $\eta^{-1/2}$, $\log(1/\eta)$ in fixed energy units, and $1/\eta$.
+
 ## Choosing the interpolant
 
 Pass `interpolation=Interpolation.steffen` to `Spectrum`, `hilbert` or `kramers_kronig` to select a continuously differentiable cubic through at least three knots. In C++ use `Interpolation::steffen` after the pole list, complex argument or static constant, respectively. The default is `Interpolation.linear` in Python and `Interpolation::linear` in C++. The spectrum retains its choice in `interpolation` and uses it for **all** integrals and transforms.
@@ -77,6 +143,8 @@ With Eigen, `MatrixSpectrum(energy, density, poles)` accepts a common grid, one 
 
 The constructor accepts general correlators. For a canonical fermionic propagator, the weights and densities should be Hermitian positive semidefinite and $M_0=I_d$. The bath calculation checks these conditions. At an interior frequency away from a discrete pole, the spectral density is `damping(s(w))/pi`, including the complex off-diagonal entries.
 
+`MatrixSpectrum.from_bands` accepts `MatrixBand` components with independent meshes and scalar edge factors multiplying linearly interpolated matrices. Supply `dimension=d` to create an empty measure. All support, interval, arithmetic and broadening operations above apply in the common basis. For a full particle-then-hole spinor, `particle_hole()` reflects the energies, transposes the weights and exchanges particle and hole blocks. `nambu_rotated(phase)` applies `nambu_rotate` to each weight. See [Nambu sum rules](../examples/matrix-subgap/) for an explicit sign check.
+
 `s(z)`, `continuum`, `moment`, `moment_about`, `occupation` and `imaginary_time` return matrices with the scalar conventions. In particular, if $G_{ij}$ pairs $d_i$ with $d_j^\dagger$, the occupation matrix has entries $\langle d_j^\dagger d_i\rangle$. Absolute thermal integration tolerances apply per entry. `s.element(i,j)` returns a scalar `Spectrum` for zero-based indices $i,j$.
 
 For a retarded matrix the discontinuity reads
@@ -96,9 +164,9 @@ n_\sigma=\int A_\sigma(E)f(E)\thinspace dE,\qquad
 f(E)=\frac{1}{e^{E/T}+1}.
 $$
 
-At $T=0$ the linear or cubic interpolant is integrated analytically up to zero. A pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
+At $T=0$ the continuum is integrated up to zero, analytically for regular bands. A pole at zero contributes half its weight. This convention is the fixed-chemical-potential thermal limit. A different preparation of a degenerate ground state may require other occupations.
 
-For finite temperature we evaluate the exponential with nonpositive argument, split panels around the Fermi level and use an adaptive seven-point Gauss and fifteen-point Kronrod pair. Quadrature uses a local coordinate on each piece, so a narrow line far from zero retains its area. `atol` is the absolute target for the sum of embedded quadrature differences. This estimate does not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
+For finite temperature we evaluate the exponential with nonpositive argument and split panels around the Fermi level. Regular bands use an adaptive seven-point Gauss and fifteen-point Kronrod pair; bands with edge powers use the double-exponential rule. Quadrature uses a local coordinate on each piece, so a narrow line far from zero retains its area. `atol` sets the absolute error budget for quadrature differences. The edge rule also allows a relative roundoff term. These estimates do not bound interpolation error or missing spectral weight. Nonconvergence raises an exception.
 
 ## Hilbert transform
 
@@ -128,14 +196,14 @@ The second expression for $H_1$ applies for $z\ne 0$. It is numerically preferab
 
 ## High-frequency series and its error
 
-For a known compact spectrum, `s.tail(z, terms)` returns a `TailEstimate` with `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all knots and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives
+For a known compact spectrum, `s.tail(z, terms)` returns a `TailEstimate` with `value` and `truncation_bound`. Choose $1\le N\le33$ terms and $|z|>R$, where $R$ encloses all active band windows and nonzero poles. Expanding $1/(z-E)$ as a finite geometric sum gives
 
 $$
 \left|G(z)-\sum_{k=0}^{N-1}\frac{M_k}{z^{k+1}}\right|
 \leq\frac{B}{|z|-R}\left(\frac{R}{|z|}\right)^N .
 $$
 
-Here $B$ bounds the total absolute weight. Zeleno sums absolute pole weights and, on each interval, multiplies the width by a bound on the magnitude of the density. The latter uses the larger absolute endpoint of each component separately. The series is evaluated using energies scaled by $R$. At zero radius it is exact already with one term. The bound concerns series truncation alone. It does not account for roundoff, statistical noise, inaccurate moments or spectral weight missing from the input.
+Here $B$ bounds the total absolute weight. Zeleno sums absolute pole weights and, on each interval, integrates a bound on the magnitude of the density. It uses the larger absolute endpoint of each prefactor component separately, multiplied by the edge factors. The series is evaluated using energies scaled by $R$. At zero radius it is exact already with one term. The bound concerns series truncation alone. It does not account for quadrature, roundoff, statistical noise, inaccurate moments or spectral weight missing from the input.
 
 ## Kramers–Kronig reconstruction
 
@@ -171,6 +239,8 @@ $$
 Even tails cancel in the value at zero but **add** in the slope. For the [inverse-square completion](../examples/spectral-tail/) $D=1$ and $A_{\rm out}=1/(4E^2)$: $\delta G(0)=0$ yet $\delta G'(0)=-1/6$. A KK check at the symmetry point can pass even when a derivative inferred from nearby frequencies is biased. Repeat the analysis with a physically motivated exterior and retain the shift as a sensitivity to that assumption.
 
 ## Completing the spectrum outside a table
+
+For multiple bands the exterior starts at the outermost active window endpoints. They must straddle zero. Completion leaves internal gaps intact and adds each exterior only once.
 
 `completed_transform(spectrum, z, coefficients, constant=0)` takes a `Spectrum` whose grid spans zero, $a<0<b$. It adds a static term $F_0$ and the Cauchy transform of a specified exterior **density**:
 
@@ -238,11 +308,13 @@ $$
 A(E)=\frac{W(p+1)}{|b-a|}t^p,\qquad 0<t<1,\quad -1<p\le16.
 $$
 
-Either orientation is allowed. The total weight is $W$, which may be complex. For example `PowerBand(1,0,-.5)` diverges at the upper edge. Add contributions from separate bands, regular continua and poles at the level of their integrals. Do not sample a divergent endpoint into a `Spectrum`.
+Either orientation is allowed. The total weight is $W$, which may be complex. For example `PowerBand(1,0,-.5)` diverges at the upper edge. Use `band.as_band()` inside `Spectrum.from_bands` to combine this power law with other continua and poles. It converts the specified mass to a constant prefactor without sampling the singularity.
 
 `band.continuum(E)`, `band.moment(n)` through order 32, `band.occupation(T)` and `band.imaginary_time(tau,beta)` follow the scalar conventions. `band(z)` gives the dispersion integral, with the retarded limit on the real axis. At $z=a$ it is finite only for $p>0$, with value $-W(p+1)/[p(b-a)]$; at $z=b$ it diverges for nonzero weight. For thermal and dispersion integrals the final optional `atol` defaults to $10^{-11}$. Quadrature uses a power substitution or, near $p=-1$, $x=-\log t$. Near an interior pole it subtracts the analytic numerator at the pole. Close to a divergent edge it instead integrates the power on the half-line and subtracts the outside by a convergent expansion.
 
 ## Repeated dispersion integrals
+
+For several bands `TransformPlan` caches independent full regular grids. It integrates clipped and algebraic bands directly and combines coincident endpoint terms before testing for a jump. `KramersKronigPlan(-pi*s)` accepts an entire real measure scaled to the signed imaginary part, including its lines. Endpoint subtraction applies to each regular band ending or starting at the requested energy; it is undefined for algebraic bands.
 
 For a fixed scalar density on an irregular grid, including a Steffen interpolant, construct `plan = TransformPlan(spectrum)` once. Use `plan(z)` for one frequency, `plan.evaluate(z, workers=1)` for a sequence or `plan.evaluate_into(z, out, workers=1)` for preallocated buffers. In C++ include `<zeleno/batch.hpp>` and pass spans. In Python the direct buffers must be contiguous one-dimensional CPU NumPy arrays of type `complex128` and equal length. The output must be writable. Identical buffers are allowed, partial overlap is rejected. An exception during evaluation can leave a partly written output.
 

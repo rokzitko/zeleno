@@ -18,6 +18,7 @@ Zeleno warns about exceptional scale ratios even when it can evaluate the suppli
 - **Interpolation at a panel spanning zero:** the nearer endpoint is less than $64\epsilon$ times the panel width from zero. Check the chemical potential and whether that endpoint should be exactly zero. An explicit zero knot is unambiguous.
 - **Adaptive NRG convolution:** an inelastic line has $b_i|E_i|\le 64\epsilon\sigma$. Check whether the solver intended a zero-energy transition. The convolution retains the line as supplied.
 - **Dispersion in a gap or outside the band:** $0<|\mathrm{Im}\thinspace z|<64\epsilon d$, where $d$ is the distance from $\mathrm{Re}\thinspace z$ to spectral support. A small absolute error in $G$ can dominate $1/G$ near a zero. Compare with the [independent gap residue](dyson.md).
+- **Divergent band threshold:** the real projection lies on the edge panel and the distance in the complex plane to the threshold is less than $64\epsilon$ times that panel's width. Check the precision of the threshold and probe energies. A small relative shift of either can change their difference substantially.
 - **Cached transform:** $64\epsilon |z|$ exceeds the support radius and $|M_0|$ is at most $64\epsilon$ times an estimate of absolute spectral mass. Check the first nonvanishing moment. A zero commutator sum can be physical.
 - **Forward Dyson equation:** cancellation in $I-G_0\Sigma$ exceeds $2^{26}=1/\sqrt{\epsilon}$. The represented inputs can determine a precise answer that changes substantially if one input is rounded.
 
@@ -36,7 +37,7 @@ In C++ the default handler writes to `std::cerr`. Use `auto old = zeleno::warnin
 
 ## Reading a report
 
-`diagnose_fermion(spectrum, atol=1e-8, first_moment=None, temperature=None, measured_occupation=None)` is for a canonical diagonal equilibrium propagator. It checks unit weight, nonnegative real residues and continuum density, then any supplied moment and occupation references. For linear and Steffen interpolation nonnegativity at the knots implies nonnegativity throughout each panel. Each declared pole is tested individually. Combine opposite contributions at the same energy first if they represent one physical transition.
+`diagnose_fermion(spectrum, atol=1e-8, first_moment=None, temperature=None, measured_occupation=None)` is for a canonical diagonal equilibrium propagator. It checks unit weight, nonnegative real residues and continuum density, then any supplied moment and occupation references. Each band has a separate positivity check on its stored prefactors, including knots outside a clipped window. For linear and Steffen interpolation nonnegativity at the knots implies nonnegativity throughout each panel. Each declared pole is tested individually. Combine opposite contributions at the same energy first if they represent one physical transition.
 
 The comparison tolerance is absolute in the units of the reported quantity. Positivity is strict; even a tiny negative input is reported. The report does not renormalize, clip or fit the data. A finite frequency window can explain a missing fraction of the spectral weight. Repeat the check with more complete data before attributing the discrepancy to a solver.
 
@@ -85,7 +86,9 @@ For example, Struktura's `nambu_self_energy` converts an input phase $\phi$ **to
 
 Suppose the total weight and several higher moments are known independently, but noisy spectral samples have negative weights. Use `reconstruct_spectrum(spectrum, moments, errors=[], atol=1e-11, limit=10000)` for a scalar measure. With Eigen, `reconstruct_matrix_spectrum` accepts matrix data and adds `nambu=False` before `atol`. In C++ include `<zeleno/reconstruction.hpp>` or `<zeleno/matrix_reconstruction.hpp>`.
 
-The variables $X_j$ are the continuum densities at the knots followed by the integrated pole weights in input order. Knot positions and pole energies are fixed. Let $B_j$ denote the corresponding input and $\phi_j$ the linear hat function or unit point mass. The fit solves
+The variables $X_j$ are the prefactors at the knots of each band in input order, followed by the integrated pole weights in input order. For regular bands the prefactors are densities. Positions, active windows, edge powers and pole energies are fixed. Each continuum basis function is a linear hat multiplied by the two edge factors on that band's window. Only linear prefactor interpolation is supported. Thus a gap **between bands** is preserved exactly. Zero-valued knots within a single band are fit variables and may acquire weight. Supply separate bands for a known gap.
+
+Let $B_j$ denote the corresponding input and $\phi_j$ its basis function or unit point mass. The fit solves
 
 $$
 \min_{X_j\succeq 0}\ \sum_j\frac{\lVert X_j-B_j\rVert_F^2}{\sigma_j^2},
@@ -125,7 +128,7 @@ I_N & 0
 \end{pmatrix}.
 $$
 
-Knots and pole energies must each be exact reflection pairs in reverse index order, with equal errors in a pair. Project the average of each pair in the common basis, then reflect the result. A reduced spinor such as $(d_\uparrow,d_\downarrow^\dagger)^T$ need not obey this relation. Use the full spinor or supply the appropriate convention outside this fit.
+Bands and pole energies must have exact reflection partners with equal errors. Paired bands have reflected grids and windows and exchanged edge powers. A symmetric band can be its own partner. Project the average of each pair in the common basis, then reflect the result. A reduced spinor such as $(d_\uparrow,d_\downarrow^\dagger)^T$ need not obey this relation. Use the full spinor or supply the appropriate convention outside this fit.
 
 ### Interpreting a constrained solution
 

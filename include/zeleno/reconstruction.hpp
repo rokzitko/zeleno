@@ -16,15 +16,18 @@ struct Reconstruction {
 
 namespace detail {
 // Columns correspond to linear hat functions, then discrete unit masses.
-inline std::vector<double> moment_row(std::span<const double> x, std::span<const double> levels, unsigned n) {
-  std::vector<double> row(x.size());
-  for (size_t j = 1; j < x.size(); ++j) {
-    const double h = (x[j]-x[j-1])/double((n+1)*(n+2));
-    for (unsigned k = 0; k <= n; ++k) {
-      const double v = h*std::pow(x[j-1],int(n-k))*std::pow(x[j],int(k));
-      row[j-1] += (n+1-k)*v;
-      row[j] += (k+1)*v;
-    }
+template<class B>
+std::vector<double> moment_row(const std::vector<B> &bands, std::span<const double> levels, unsigned n) {
+  std::vector<double> row;
+  for (const auto &band : bands) {
+    const auto &x = band.grid;
+    const auto start = row.size();
+    row.resize(start+x.size());
+    band.panels([&](size_t j, double a, double b) {
+      const Piece left{x[j-1],x[j],1.,0.,{}}, right{x[j-1],x[j],0.,1.,{}};
+      row[start+j-1] += band_moment(band,left.clip(a,b),n,1.,0.).real();
+      row[start+j] += band_moment(band,right.clip(a,b),n,1.,0.).real();
+    });
   }
   for (double e : levels) row.push_back(std::pow(e,int(n)));
   for (double v : row) require(std::isfinite(v), "Moment constraint overflow; rescale energies");
@@ -34,8 +37,8 @@ inline std::vector<double> moment_row(std::span<const double> x, std::span<const
 // Whiten the variables by their standard deviations and orthonormalize
 // the moment rows. The dual gradient then has Lipschitz constant <= 1:
 // X = projection_cone(B + Q^T lambda), gradient = target - Q X.
-template<class T, class Project, class Norm, class Minimum, class Inner, class Trace>
-size_t reconstruct(std::span<const double> x, std::span<const double> levels, std::vector<T> &values,
+template<class B, class T, class Project, class Norm, class Minimum, class Inner, class Trace>
+size_t reconstruct(const std::vector<B> &bands, std::span<const double> levels, std::vector<T> &values,
                    std::span<const T> moments, std::span<const double> errors, double atol, size_t limit,
                    Project project, Norm norm, Minimum minimum, Inner inner, Trace trace) {
   const size_t n = values.size();
@@ -54,13 +57,21 @@ size_t reconstruct(std::span<const double> x, std::span<const double> levels, st
   const T zero = 0.*moments[0];
   std::vector<std::vector<double>> q, physical;
   std::vector<T> targets;
-  const auto mass = moment_row(x,levels,0);
-  for (auto v : mass) require(v > 0, "Underflow in spectral mass; rescale energies");
+  const auto mass = moment_row(bands,levels,0);
+  size_t offset = 0;
+  for (const auto &b : bands) {
+    b.panels([&](size_t j, double, double) {
+      require(mass[offset+j-1] > 0 && mass[offset+j] > 0,"Underflow in spectral mass; rescale energies");
+    });
+    offset += b.grid.size();
+  }
+  const size_t first = std::find_if(mass.begin(),mass.end(),[](double x) { return x > 0; })-mass.begin();
   for (size_t k = 0; k < moments.size(); ++k) {
-    auto row = moment_row(x,levels,k);
+    auto row = k ? moment_row(bands,levels,k) : mass;
     // Every projected channel is a nonnegative mixture of the same basis.
-    double lo = row[0]/mass[0], hi = lo;
+    double lo = row[first]/mass[first], hi = lo;
     for (size_t i = 0; i < n; ++i) {
+      if (!mass[i]) continue; // inactive knot outside a restricted band
       lo = std::min(lo,row[i]/mass[i]);
       hi = std::max(hi,row[i]/mass[i]);
       row[i] *= scale[i];
@@ -149,6 +160,7 @@ size_t reconstruct(std::span<const double> x, std::span<const double> levels, st
       }
       const double total = trace(moments[0]);
       for (size_t i = 0; i < n; ++i) {
+        if (!mass[i]) continue;
         T negative = zero;
         double scale = 0.;
         for (size_t k = 0; k < q.size(); ++k) {
@@ -176,10 +188,12 @@ Reconstruction<Measure> reconstruction_report(const Measure &input, Measure outp
     chi += pull*pull;
     r.max_pull = std::max(r.max_pull,pull);
   };
-  for (size_t i = 0; i < input.density().size(); ++i)
-    record(norm(r.spectrum.density()[i]-input.density()[i]),i);
+  size_t index = 0;
+  for (size_t b = 0; b < input.bands().size(); ++b)
+    for (size_t i = 0; i < input.bands()[b].density.size(); ++i)
+      record(norm(r.spectrum.bands()[b].density[i]-input.bands()[b].density[i]),index++);
   for (size_t i = 0; i < input.poles().size(); ++i)
-    record(norm(r.spectrum.poles()[i].weight-input.poles()[i].weight),i+input.density().size());
+    record(norm(r.spectrum.poles()[i].weight-input.poles()[i].weight),index++);
   r.chi_square = chi.value().real();
   for (size_t k = 0; k < targets.size(); ++k) {
     r.moment_errors.push_back(checked(norm(r.spectrum.moment(k)-targets[k])).real());
@@ -192,22 +206,26 @@ Reconstruction<Measure> reconstruction_report(const Measure &input, Measure outp
 
 inline Reconstruction<Spectrum> reconstruct_spectrum(const Spectrum &input, std::span<const double> moments,
     std::span<const double> errors = {}, double atol = 1e-11, size_t limit = 10000) {
-  detail::require(input.interpolation() == Interpolation::linear, "Reconstruction requires linear interpolation");
   std::vector<double> levels, values;
-  for (auto a : input.density()) values.push_back(a.real());
+  auto bands = input.bands();
+  for (const auto &b : bands) {
+    detail::require(b.interpolation == Interpolation::linear, "Reconstruction requires linear interpolation");
+    for (auto a : b.density) values.push_back(a.real());
+  }
   auto poles = input.poles();
   for (auto p : poles) {
     levels.push_back(p.energy);
     values.push_back(p.weight.real());
   }
   for (auto v : moments) detail::require(std::isfinite(v), "Nonfinite moment");
-  const auto steps = detail::reconstruct(input.grid(),levels,values,moments,errors,atol,limit,
+  const auto steps = detail::reconstruct(bands,levels,values,moments,errors,atol,limit,
     [](auto &v) { for (double &x : v) x = std::max(detail::checked(x).real(),0.); },
     [](double v) { return std::abs(v); }, [](double v) { return v; },
     [](double a, double b) { return a*b; }, [](double v) { return v; });
-  const auto n = input.grid().size();
-  for (size_t i = 0; i < poles.size(); ++i) poles[i].weight = values[n+i];
-  Spectrum out(input.grid(),std::vector<Complex>(values.begin(),values.begin()+n),std::move(poles));
+  size_t index = 0;
+  for (auto &b : bands) for (auto &v : b.density) v = values[index++];
+  for (auto &p : poles) p.weight = values[index++];
+  auto out = Spectrum::from_bands(std::move(bands),std::move(poles));
   return detail::reconstruction_report(input,std::move(out),steps,moments,errors,atol,[](Complex v) { return std::abs(v); });
 }
 

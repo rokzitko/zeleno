@@ -1,0 +1,4 @@
+# half width, components, full central gap, A(0), subgap weight
+.125 4 .25 0 .2
+.25 3 0 .2 .2
+.375 3 0 .2666666666666667 .2

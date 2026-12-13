@@ -84,7 +84,8 @@ inline Report diagnose_fermion(const Spectrum &s, double atol = 1e-8,
     }
     report.push_back(std::move(worst));
   };
-  positivity("Continuum positivity",s.grid().size(),[&](size_t j) { return Pole{s.grid()[j],s.density()[j]}; });
+  for (const auto &b : s.bands())
+    positivity("Continuum positivity",b.grid.size(),[&](size_t j) { return Pole{b.grid[j],b.density[j]}; });
   positivity("Pole positivity",s.poles().size(),[&](size_t j) { return s.poles()[j]; });
   if (first_moment) report.push_back(detail::comparison("First spectral moment",s.moment(1),*first_moment,atol));
   if (temperature) {

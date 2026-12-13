@@ -8,6 +8,7 @@
 #include <nanobind/stl/vector.h>
 #include <zeleno/zeleno.hpp>
 #include "arrays.hpp"
+#include "bands.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -69,6 +70,7 @@ NB_MODULE(_core, m) {
     .def("__call__",real_args(&PowerBand::operator()),"z"_a,"atol"_a=1e-11,
          "Integrate the power-law band at one complex frequency to absolute tolerance atol, using the "
          "retarded boundary on the real axis.")
+    .def("as_band",&PowerBand::as_band,"Return this normalized power law as an independent continuum component.")
     .def("continuum",real_args(&PowerBand::continuum),"energy"_a,
          "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
     .def("moment",&PowerBand::moment,"n"_a,
@@ -106,11 +108,16 @@ NB_MODULE(_core, m) {
   nb::class_<TailEstimate>(m,"TailEstimate",
     "Moment expansion value and absolute truncation bound, excluding roundoff and data errors.")
     .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
-  nb::class_<Spectrum>(m,"Spectrum",
-    "Scalar spectral measure with optional increasing energy grid, density per energy and discrete "
-    "masses. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.")
+  band_type<Band>(m,"Band")
+    .def(nb::init<Grid,Data,Real,Real,Interpolation,Window>(),"energy"_a,"density"_a,
+         "left_power"_a=0.,"right_power"_a=0.,"interpolation"_a=Interpolation::linear,"window"_a=nb::none());
+  spectrum_type<Spectrum>(m,"Spectrum",
+    "Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for "
+    "multiple grids or edge powers. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.")
     .def(nb::init<Grid,Data,std::vector<Pole>,Interpolation>(),"energy"_a=Grid{},"density"_a=Data{},
          "poles"_a=std::vector<Pole>{},"interpolation"_a=Interpolation::linear)
+    .def_static("from_bands",&Spectrum::from_bands,"bands"_a,"poles"_a=std::vector<Pole>{},
+         "Sum independent continuum bands and exact discrete masses. Overlapping densities add.")
     .def_static("from_poles",&Spectrum::from_poles,"poles"_a,
          "Build a pure line spectrum from integrated weights without adding a numerical width.")
     .def_static("from_density",[](const Grid &x, const Data &y, Interpolation method) {
@@ -135,7 +142,7 @@ NB_MODULE(_core, m) {
          "Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are "
          "retarded; a pole or uncancelled logarithmic singularity is an error.")
     .def("continuum",real_args(&Spectrum::continuum),"energy"_a,
-         "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
+         "Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.")
     .def("weighted",&Spectrum::weighted,"z"_a,"order"_a,
          "Integrate E**order dA(E)/(z-E), including explicit pole contributions.")
     .def("weighted_about",real_args(&Spectrum::weighted_about),"z"_a,"order"_a,"origin"_a,
@@ -169,6 +176,11 @@ NB_MODULE(_core, m) {
          "tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11,
          "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
          " A continuum across zero needs a zero-valued knot there.");
+  bind_spectrum_io<Spectrum>(m,"_read_spectrum");
+  m.def("bound_states",real_args(&bound_states),"level"_a,"hybridization"_a,"lower"_a,"upper"_a,
+        "self_energy"_a=Spectrum(),nb::call_guard<nb::gil_scoped_release>(),
+        "Find poles of the local Dyson propagator in an open continuum gap. Include static terms in level; "
+        "hybridization and self_energy are nonnegative dynamic spectral measures.");
   m.def("completed_occupation",[](const Spectrum &s, Real t, const Data &c, Real tol) {
     return completed_occupation(s,t,c,tol);
   },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11,
@@ -213,6 +225,7 @@ NB_MODULE(_core, m) {
   nb::class_<KramersKronigPlan>(m,"KramersKronigPlan",
     "Cached dispersion relation for signed Im F and optional masses equal to -pi times real pole "
     "residues.")
+    .def(nb::init<Spectrum>(),"imaginary"_a)
     .def(nb::init<Grid,Grid,Interpolation,std::vector<Pole>>(),"energy"_a,"imaginary"_a,
          "interpolation"_a=Interpolation::linear,"signed_poles"_a=std::vector<Pole>{})
     .def("evaluate",[](const KramersKronigPlan &plan, const Grid &w, Real c, size_t n, KKEndpoint edge) {

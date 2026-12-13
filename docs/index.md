@@ -1,17 +1,123 @@
 # Getting started
 
-Zeleno calculates and checks Green's functions. Start with the representation closest to your data.
-A list of transitions gives a sum over poles. A table of densities gives a continuum. A finite list of Matsubara values gives a truncated Fourier series. Each of these carries different information, even if they describe the same physical system.
+Zeleno calculates Green's functions from **discrete poles and continuous bands**. Each band has its own mesh and can have singular edges. A gap stays empty unless you put spectral weight there. The same spectrum determines real and imaginary frequency values, thermal averages and sum rules.
 
-Throughout this manual $\hbar=k_{\mathrm B}=1$. Choose one energy unit, for example the half-bandwidth $D$. Then time and inverse temperature are in units of $1/D$. The chemical potential is the origin of energy for thermal integrals. Normalize a canonical fermion spectrum per spin and orbital. Spin summation is explicit.
+![Local spectral density as the coupling, exchange or staggered potential increases.](figures/spectral-map.png)
+
+**[Resonant level](../examples/bound-level/).** A level coupled weakly to a reservoir of half-bandwidth $D=1$ forms a resonance. As the coupling $g=2V^2/D^2$ exceeds one, two bound states detach from the continuum.
+
+**[Yu–Shiba–Rusinov states](../examples/shiba/).** A magnetic impurity creates spin-resolved levels inside a superconducting gap $\Delta=1$. At exchange strength $\alpha=1$ the levels cross at zero. The map shows the spin average.
+
+**[Ionic chain](../examples/ionic-chain/).** Alternating site energies $\pm m$ split a chain with $2t=1$ into valence and conduction bands. Their inner edges move apart by $2m$. The map averages over both sites.
+
+Color gives $A_\eta(\omega)=-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$ on a logarithmic scale. The maps use the analytic propagators with $\eta=0.0125$ in the indicated units. The calculations below resolve discrete weights and band edges before any display broadening.
+
+## An impurity between two bands
+
+Take a semiconductor with one state per spin split equally between $[-2,-1]$ and $[1,2]$ eV. Its density is $0.5$ per eV in either band. Couple an impurity level at $\epsilon_d=0$ to this host with amplitude $V=1$ eV. In the gap there are no host states into which the electron can decay. Does the impurity retain all its weight?
+
+The hybridization is $\Delta(z)=V^2 G_{\rm host}(z)$. A zero of the impurity denominator gives the bound state, and its slope determines the weight:
+
+$$
+G_d(z)=\frac{1}{z-\epsilon_d-\Delta(z)},\qquad
+E_b-\epsilon_d-\Delta(E_b)=0,\qquad
+Z_b=\frac{1}{1-\Delta'(E_b)} .
+$$
+
+Install with `python -m pip install .` from the checkout. Put each band on its own grid. The search interval is the **open gap** between them.
+
+```python
+import zeleno as z
+
+host = z.Spectrum.from_bands([
+    z.Band([-2, -1], [0.5, 0.5]),
+    z.Band([ 1,  2], [0.5, 0.5]),
+])
+V = 1.0
+lo, hi = host.gaps()[0]
+p, = z.bound_states(0, V**2 * host, lo, hi)
+print(host.continuum(0), p.energy, p.weight.real)
+```
+
+Symmetry fixes $E_b=0$. Since $\Delta'(0)=-1/2$, the impurity retains **two thirds** of its weight in the gap. The output is `0j 0.0 0.6666666666666666`. One grid through all four endpoints would insert an extra unit of host weight inside the gap and destroy the state.
+
+The same calculation needs only the standard library in C++20. Save as `gap.cpp` and run `c++ -std=c++20 -Iinclude gap.cpp -o gap` followed by `./gap`.
+
+```cpp
+#include <zeleno/bath.hpp>
+#include <iostream>
+
+int main() {
+  const auto host = zeleno::Spectrum::from_bands(
+    {{{-2,-1},{.5,.5}}, {{1,2},{.5,.5}}});
+  const auto [lo,hi] = host.gaps().at(0);
+  const double V = 1.;
+  const auto p = zeleno::bound_states(0.,V*V*host,lo,hi).at(0);
+  std::cout << p.energy << ' ' << p.weight.real() << '\n';
+}
+```
+
+`bound_states` returns the **local poles in the requested interval**. The host DOS and the impurity continuum are different functions. For this host, even the sharp outer edges bind states. The [two-band calculation](../examples/hard-gap/) derives the residue and reads the bands from a file.
+
+## How much weight is in the continuum?
+
+![The green curves are densities. Numbers above arrows give integrated line weights.](figures/bound-states.png)
+
+**Left:** replace the semiconductor by a semicircular reservoir with $D=1$. At $g=2.5$ the impurity poles lie at $\pm1.25$. Each carries $3/8$, so integrating a perfectly resolved table inside the band still misses **three quarters** of the orbital. The [finite-band calculation](../examples/bound-level/) derives the local continuum from $G_d$. It has a square-root factor at each edge. Only the finite factor multiplying those roots belongs in `Band`:
+
+```python
+import numpy as np
+import zeleno as z
+
+g = 2.5
+bath = z.Spectrum.from_bands([z.Band([-1,1], [g/np.pi]*2, .5, .5)])
+p, = z.bound_states(0, bath, 1, 1+g)
+x = -np.cos(np.linspace(0, np.pi, 513))
+f = g/np.pi/(g*g-(2*g-1)*x*x)
+band = z.Band(x, f, .5, .5, z.Interpolation.steffen)
+local = z.Spectrum.from_bands([band], [p, z.Pole(-p.energy, p.weight)])
+print(local.continuum_weight(-1,1), local.moment(0), local.occupation(0))
+```
+
+The results approach $1/4$, $1$ and $1/2$ as the mesh is refined. At fixed $g$ the pole search uses the two exact prefactors of the hybridization. It is independent of the mesh used for the **local** continuum.
+
+**Right:** a classical magnetic impurity instead binds states inside a superconducting gap. For [exchange strength](../examples/shiba/) $\alpha=0.5$ the spin-averaged spectrum has lines of weight $0.32$ at $\pm0.6$. Their positions follow $E_\pm=\pm\Delta(1-\alpha^2)/(1+\alpha^2)$. At the crossing, `merge_poles()` adds the coincident weights. The plot is a finite window of a wide-band spectrum, so its area need not be one.
+
+Try changing the resolution on just the positive line. With $\Delta=1$ the following prints the half width, peak height and integrated subgap weight:
+
+```python
+import zeleno as z
+
+lines = z.Spectrum.from_poles([z.Pole(-0.6, 0.32), z.Pole(0.6, 0.32)])
+positive = lines.restrict(0, 1)
+for eta in (0.04, 0.01):
+    print(eta, positive.broadened(0.6, eta).real, lines.weight(-1, 1).real)
+```
+
+The height $0.32/(\pi\eta)$ rises from $2.55$ to $10.19$. The two lines still carry $0.64$ together. Integrating a broadened plot only between the gap edges would lose some of that weight to the Lorentzian tails.
+
+## Reading a lattice density of states
+
+![Dispersion and DOS per site and spin. The arrow represents the Lieb flat band.](figures/lattice-dos.png)
+
+The three lattices have identical half-bandwidth $D$. Read horizontally from the dispersion to the density at the same energy. Solid and dashed curves give the dispersive contributions at $\eta/D=0.01$ and $0.04$. The orange arrow is a separate pole. The square and Lieb paths run from $\Gamma=(0,0)$ via $X=(\pi,0)$ and $M=(\pi,\pi)$ back to $\Gamma$.
+
+- **Chain.** At a quadratic extremum the density diverges as the inverse square root of the distance from the edge. `chain` gives the analytic propagator. A `Band` with powers $-1/2$ at both ends and constant prefactor $1/\pi$ represents the same normalized measure.
+- **Square lattice.** The saddle at $X$ gives a logarithmic van Hove singularity. `Band` has no logarithmic weight in energy. The [unbroadened calculation](../examples/square-saddle/) changes integration variable so that only inverse square roots occur at every nonzero probe inside the band.
+- **Lieb lattice.** The dispersive bands have logarithmic peaks at $\pm D/\sqrt{2}$. The flat band contributes $1/3$ of the total mass at exactly zero. The [three-lattice calculation](../examples/lattice-dos/) shows how the peaks scale with the resolution.
+
+The [ionic chain](../examples/ionic-chain/) illustrates a further distinction. At $m=0.75$ both sites have the same gap $1.5$, but the occupied weights per spin are $0.11893$ and $0.88107$. One inner edge diverges and the other vanishes on a given site. A gap alone does not determine the charge distribution.
 
 ## How to use this manual
 
-Part I starts with an equilibrium file. In Part II, the [worked calculations](../examples/README.md) give the physics, inputs, programs and reference results. Long tables are excerpted with scripts to regenerate them. Part III derives the methods and discusses numerical accuracy. Part IV is for looking up individual operations. The [operation index](../examples/operations.md) links directly to the programs. Every calculation can be reproduced without downloading solver output.
+Part I continues with an equilibrium file. In Part II, the [worked calculations](../examples/README.md) give the physics, inputs, programs and reference results. Long tables are excerpted with scripts to regenerate them. Part III derives the methods and discusses numerical accuracy. Part IV is for looking up individual operations. The [operation index](../examples/operations.md) links directly to the programs. Every calculation can be reproduced without downloading solver output.
 
-Run chapter programs from the repository root. Compile C++ as in the first calculation below. For worked examples, change to the directory containing `input.dat` first. The tables give rounded values; use `reference.dat` for numerical comparisons.
+Throughout this manual $\hbar=k_{\mathrm B}=1$. Choose one energy unit, for example the half-bandwidth $D$. Then time and inverse temperature are in units of $1/D$. The chemical potential is the origin of energy for thermal integrals. Normalize a canonical fermion spectrum per spin and orbital. Spin summation is explicit.
+
+Run chapter programs from the repository root. Compile C++ as in the first calculation above. For worked examples, change to the directory containing `input.dat` first. The tables give rounded values; use `reference.dat` for numerical comparisons.
 
 - **From transitions to thermodynamics.** Start with [a continuum and two bound states](../examples/mixed-spectrum/). Follow the missing weight into the occupation and compare the [two Fourier directions](../examples/moment-convergence/) with the exact result for a single level.
+- **Inside a superconducting gap.** Give each [continuum](../examples/hard-gap/) its own mesh. Factor out [coherence peaks](../examples/bcs-chain/), find [Andreev levels](../examples/matrix-andreev/) and compare an [isolated magnetic impurity](../examples/shiba/) with [finite-width impurity bands](../examples/impurity-band/).
 - **From lattice data to an impurity.** Compare [three local band shapes](../examples/band-shapes/), extract the [hybridization of a dimer](../examples/hybridization/) and decide [which part of an inverse pole belongs to the bath](../examples/pole-separation/). Repeat the inversion with [noncommuting matrices](../examples/matrix-dyson/).
 - **From NRG bins to a low-energy scale.** Check [the input mass](../examples/nrg-files/), resolve [an elastic line](../examples/nrg-adaptive/) and compare [two self-energy estimators](../examples/estimator-comparison/) before interpreting a [low-energy fit](../examples/low-energy/).
 - **After a quench.** Compare [earlier-time](../examples/quench/) and [center-time](../examples/wigner/) spectra of the same dimer. Then distinguish the effects of [state preparation](../examples/contour/) and [discarding memory](../examples/memory/) on a Dyson solution.
@@ -27,7 +133,7 @@ Use the [spectral sum rules](../examples/read-spectrum/) input, or save the foll
 2  0
 ```
 
-The second column is **density per unit energy**. Integrating straight segments gives one state per spin, with one third below zero. Install the Python interface with `python -m pip install .` from the checkout. The C++ version is in the worked calculation.
+The second column is **density per unit energy**. Integrating straight segments gives one state per spin, with one third below zero. The C++ version is in the worked calculation.
 
 ```python
 import numpy as np
@@ -135,7 +241,7 @@ Check `z.__version__` and `z.build_info` to identify the installed compiler, C++
 
 The reference uses Python argument names. In C++ qualify functions and types with `zeleno::`, use scoped enumerators such as `Statistics::boson` and pass arguments positionally. For a `std::span<const Complex>` a `std::vector<zeleno::Complex>` suffices; a real vector is not implicitly a complex vector. A missing crossing or an exterior integral that is undefined in isolation is `std::nullopt` in C++ and `None` in Python. Check the optional before using its value.
 
-In C++ a `Spectrum` owns its grid, densities and poles. Pass vectors by value to retain a separate copy or use `std::move` to transfer their storage. `s.grid()`, `s.density()` and `s.poles()` give read-only references into the spectrum. In Python the corresponding properties are `s.grid`, `s.density` and `s.poles`. To change a density, construct a new spectrum so that the interpolant is recomputed.
+In C++ a `Spectrum` owns its bands and poles. Pass vectors by value to retain a separate copy or use `std::move` to transfer their storage. `s.bands()` and `s.poles()` give read-only references into the spectrum. In Python the corresponding properties are `s.bands` and `s.poles`. For a single unrestricted regular band use `s.grid` and `s.density` directly. To change a density, construct a new spectrum so that the interpolant is recomputed.
 
 ### Units and normalization
 

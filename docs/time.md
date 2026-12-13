@@ -58,7 +58,7 @@ $$
 G(\tau)=-C-\int A(E)\frac{e^{-E\tau}}{1-e^{-\beta E}}\thinspace dE .
 $$
 
-The same method on `MatrixSpectrum` takes an optional matrix $C$. A continuum touching or crossing zero must have a knot at zero with exactly zero density. The denominator is evaluated with `expm1` near zero. A finite commutator mass at zero is singular and is rejected. Degenerate transitions can have zero commutator weight yet contribute a constant correlation $C$. Supply that correlation **before** the overall minus sign. It adds $-\beta C$ only to the zero Matsubara frequency. It is not inferred from the retarded function.
+The same method on `MatrixSpectrum` takes an optional matrix $C$. Each band touching or crossing zero must have a knot at zero with exactly zero density. At a band edge a positive onset power suffices even for a nonzero prefactor. The denominator is evaluated with `expm1` near zero. A finite commutator mass at zero is singular and is rejected. Degenerate transitions can have zero commutator weight yet contribute a constant correlation $C$. Supply that correlation **before** the overall minus sign. It adds $-\beta C$ only to the zero Matsubara frequency. It is not inferred from the retarded function.
 
 For arbitrary operator pairs `diagnose_jump(zero_plus, beta_minus, expected, statistics, atol=1e-8)` compares the absolute complex residual of $-G(0^+)-G(\beta^-)$ for fermions or $-G(0^+)+G(\beta^-)$ for bosons to zero after subtracting `expected`. Supply the appropriate anticommutator or commutator, including for off-diagonal elements. A static bosonic contribution cancels. The default statistics are fermionic.
 

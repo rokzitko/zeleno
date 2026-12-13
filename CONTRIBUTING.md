@@ -68,18 +68,21 @@ Edit Markdown in `docs/` and the runnable examples in `examples/`. Use GitHub-co
 
 `examples/check.py` also runs each fenced Python listing in `README.md` and `docs/*.md` in a fresh interpreter from the repository root. The exchange chapter runs with `--triqs`. With `--cpp-dir build`, the checker compiles each C++ chapter listing with `CXX` (default `c++`) and runs it separately. Keep these listings self-contained with the standard-library build. The chapter check tests execution; the comparison with `reference.dat` applies to the worked programs.
 
-`tests/workflows/test_files.py` follows physical data across several operations. It checks spectral sum rules and dispersion, solver Fourier transforms, binary twist averages, a lattice-to-impurity update, damping and fit resolution, the static Bose weight and coupled-orbital occupation. `tests/workflows/test_reproduction.py` regenerates example inputs and independent reference tables in temporary directories. These checks complement the operation inventory: touching a routine does not establish that a workflow produces the right observable.
+`tests/workflows/test_files.py` follows physical data across several operations. It checks spectral sum rules and dispersion, a surface bound state and its contribution to half filling, solver Fourier transforms, binary twist averages, a lattice-to-impurity update, damping and fit resolution, the static Bose weight and coupled-orbital occupation. `tests/workflows/test_reproduction.py` regenerates example inputs and independent reference tables in temporary directories. These checks complement the operation inventory: touching a routine does not establish that a workflow produces the right observable.
 
 With CPython 3.12 or later, the Eigen-enabled bindings and h5py, `python tools/example_coverage.py --write` rebuilds `examples/operations.md`. Run without `--write` to check it. The audit traces direct Python function and method calls from the examples (including evaluation by `__call__`). It checks optional TRIQS calls in the exchange script and scans C++ sources for `zeleno::` functions and methods on explicitly typed variables. For instance, use `const zeleno::TwoTime r = ...` if `r` is the only example of a method. Calls on temporaries or `auto` variables can be missed. The header scan assumes free functions in column zero and public methods indented by two spaces, outside `detail`; update it for new declaration styles. Overloads count once. The reference check looks for function, type and method names in code spans and blocks of `docs/*.md`, independently of the worked programs. It does not assess interpretation, argument variants, accessors or numerical accuracy.
 
 ```sh
 python -m pip install matplotlib "mkdocs>=1.6,<2" pymdown-extensions
+python tools/plot_spectra.py
 python tools/plot_quench.py
 python tools/plot_gap.py
 python tools/manual.py
 python -m mkdocs build --strict
 ```
 
-For long tables include `generate.py` for inputs and `reference.py` for independently calculated outputs in the example directory. Run them there with NumPy and mpmath. The manuals excerpt tables longer than 16 lines and print the programs in full. Regenerate the introductory plots with `python tools/plot_essentials.py` (Matplotlib). Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. These builds do not need a solver, a network connection or external research data.
+The opening of `docs/index.md` up to its first `##` heading supplies the PDF cover. `tools/plot_spectra.py` uses the installed scalar routines and the worked models to draw the spectral maps, discrete lines and lattice DOS. Regenerate the other introductory plots with `python tools/plot_essentials.py` (Matplotlib).
+
+For long tables include `generate.py` for inputs and `reference.py` for independently calculated outputs in the example directory. Run them there with NumPy and mpmath. The manuals excerpt tables longer than 16 lines and print the programs in full. Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. These builds do not need a solver, a network connection or external research data.
 
 GitHub processes Markdown before typesetting the mathematics. End each matrix row at `\\` and start the next row on a new line. Use `\ast` for convolution and `\thinspace` for spacing. Asterisks and underscores can otherwise turn parts of a formula into italics. To run the separate online CI check, use `python tools/check_github_math.py` with an authenticated GitHub CLI. It sends the tracked Markdown files to GitHub's preview API and compares the formulas passed to the renderer with the source.

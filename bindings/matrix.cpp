@@ -7,6 +7,7 @@
 #include <nanobind/eigen/dense.h>
 #include <zeleno/matrix_reconstruction.hpp>
 #include "arrays.hpp"
+#include "bands.hpp"
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -17,11 +18,20 @@ void bind_matrix(nb::module_ &m) {
     "Discrete level with a square complex matrix residue in the supplied basis.")
     .def(nb::init<Real,Matrix>(),"energy"_a,"weight"_a)
     .def_ro("energy",&MatrixPole::energy).def_ro("weight",&MatrixPole::weight);
-  nb::class_<MatrixSpectrum>(m,"MatrixSpectrum",
+  band_type<MatrixBand>(m,"MatrixBand")
+    .def(nb::init<Grid,std::vector<Matrix>,Real,Real,Window>(),"energy"_a,"density"_a,
+         "left_power"_a=0.,"right_power"_a=0.,"window"_a=nb::none());
+  spectrum_type<MatrixSpectrum>(m,"MatrixSpectrum",
     "Matrix density and residues of common square shape. Linear interpolation preserves positivity "
     "of positive endpoint matrices.")
     .def(nb::init<Grid,std::vector<Matrix>,std::vector<MatrixPole>>(),
          "energy"_a=Grid{},"density"_a=std::vector<Matrix>{},"poles"_a=std::vector<MatrixPole>{})
+    .def_static("from_bands",&MatrixSpectrum::from_bands,"bands"_a,"poles"_a=std::vector<MatrixPole>{},"dimension"_a=0,
+         "Sum matrix continua and residues in one basis. Supply dimension for an empty measure.")
+    .def("particle_hole",&MatrixSpectrum::particle_hole,
+         "Reflect energies and transpose with particle and hole blocks exchanged in the full Nambu basis.")
+    .def("nambu_rotated",real_args(&MatrixSpectrum::nambu_rotated),"phase"_a,
+         "Apply nambu_rotate to each matrix density and residue.")
     .def_prop_ro("dimension",&MatrixSpectrum::dimension)
     .def_prop_ro("grid",[](const MatrixSpectrum &s) { return array_result(s.grid()); },nb::rv_policy::move)
     .def_prop_ro("density",[](const MatrixSpectrum &s) { return s.density(); })
@@ -33,7 +43,7 @@ void bind_matrix(nb::module_ &m) {
          "Evaluate the matrix spectral integral elementwise in the stored orbital basis at a single "
          "complex argument.")
     .def("continuum",real_args(&MatrixSpectrum::continuum),"energy"_a,
-         "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
+         "Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.")
     .def("moment",&MatrixSpectrum::moment,"n"_a,
          "Integrate E**n against the entire measure, including line weights. Order zero is total "
          "spectral mass.")
@@ -86,6 +96,11 @@ void bind_matrix(nb::module_ &m) {
   },"spectrum"_a,"z"_a,"coefficients"_a,"constant"_a=nb::none(),
         "Add exterior matrix density coefficients in ascending inverse powers and an optional constant "
         "matrix to the resolvent.");
+  bind_spectrum_io<MatrixSpectrum>(m,"_read_matrix_spectrum");
+  m.def("matrix_bound_states",real_args(&matrix_bound_states),"level"_a,"hybridization"_a,"lower"_a,"upper"_a,
+        "self_energy"_a=nb::none(),nb::call_guard<nb::gil_scoped_release>(),
+        "Find isolated Dyson poles and matrix residues in an open continuum gap. Supply a Hermitian local "
+        "Hamiltonian including static terms and positive dynamic spectral measures.");
   m.def("matrix_bath_poles",real_args(&matrix_bath_poles),"spectrum"_a,"gap"_a=nb::none(),
         "normalization_tolerance"_a=1e-10,nb::call_guard<nb::gil_scoped_release>(),
         "Find inverse residues of a normalized matrix spectral measure in its gaps, optionally "

@@ -19,10 +19,17 @@ for path in paths.rstrip("\0").split("\0"):
             line = text.count("\n", 0, m.start()) + 1
             locations.append(f"{path}:{line}")
 
-# One preview request for the tracked Markdown, with a block break between files.
-payload = {"mode": "gfm", "text": "\n\n---\n\n".join(pages)}
-html = subprocess.check_output(["gh", "api", "markdown", "--input", "-"], cwd=root,
-                               input=json.dumps(payload), text=True)
+# GitHub limits a preview to 400 KB. Never split a formula or a code fence.
+batches = [""]
+for page in pages:
+    combined = batches[-1]+"\n\n---\n\n"+page
+    if len(combined.encode()) > 380_000:
+        batches.append(page)
+    else:
+        batches[-1] = combined if batches[-1] else page
+html = "\n".join(subprocess.check_output(
+    ["gh", "api", "markdown", "--input", "-"], cwd=root,
+    input=json.dumps({"mode": "gfm", "text": text}), text=True) for text in batches)
 # GitHub escapes inline angle brackets both in the math payload and in HTML.
 rendered = [unescape(unescape(s)) for s in re.findall(
     r"<math-renderer\b[^>]*>(.*?)</math-renderer>", html, re.S)]

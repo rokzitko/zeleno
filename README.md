@@ -6,15 +6,40 @@
 [Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno computes Green's functions and physical observables from spectra, solver tables and time traces. Its header-only C++ core uses the standard library. The Python interface uses the same numerical routines. No solver is required.
+Zeleno computes Green's functions from **discrete poles and continuous bands in the same spectrum**. Give each band its own grid, keep gaps empty and factor out divergent edges. Find bound-state energies and residues from the Dyson equation, then include their exact weights in sum rules, occupations and transforms.
 
-![Spectral density and both components of the retarded Green's function](docs/figures/retarded.png)
+![Spectral maps: poles detach from a reservoir, magnetic impurity levels cross at zero, and an insulating gap opens](docs/figures/spectral-map.png)
 
-**An asymmetric band.** The spectral density fixes the imaginary part, $\mathrm{Im}\thinspace G^R=-\pi A$. The real part depends on the entire band and extends beyond it. [Calculate this curve](examples/retarded/) or [test a finite frequency cutoff](examples/kk-grid/).
+**Left to right:** in the [resonant-level model](examples/bound-level/) two bound states detach from the band for $g>1$, [Yu–Shiba–Rusinov states](examples/shiba/) cross at $\alpha=1$, and the [ionic chain](examples/ionic-chain/) develops a gap $2m$. Color shows $-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$ on a logarithmic scale with $\eta=0.0125$ in each model's units. The width is for display only.
+
+## Find a bound state in a gap
+
+Take a [two-band semiconductor](examples/hard-gap/) with half its weight in each band. Couple a level at zero to the host with $V=1$ eV. From the checkout, install with `python -m pip install .` and run:
+
+```python
+import zeleno as z
+
+host = z.Spectrum.from_bands([
+    z.Band([-2, -1], [0.5, 0.5]),
+    z.Band([ 1,  2], [0.5, 0.5]),
+])
+lo, hi = host.gaps()[0]                     # (-1, 1) eV
+V = 1.0
+state, = z.bound_states(0, V**2 * host, lo, hi)
+print(state.energy, state.weight.real)       # 0.0  0.6666666666666666
+```
+
+The host density vanishes at zero, yet the impurity has a pole there carrying **two thirds** of its spectral weight. Joining the four endpoints on a single grid would fill the gap. The [manual](docs/index.md) shows how to combine a local continuum and its poles, with examples in C++ and Python.
+
+## Van Hove singularity or flat band?
+
+![Chain, square and Lieb lattices with their dispersions and densities of states at two resolutions](docs/figures/lattice-dos.png)
+
+Reduce the Lorentzian width by a factor of four. The chain edge nearly doubles in height, the square-lattice saddle grows logarithmically, and the Lieb flat-band peak would quadruple. The arrow shows its exact weight $1/3$ per site and spin, separately from the dispersive bands. [Compare the three lattices](examples/lattice-dos/) or [calculate the bare square-lattice DOS](examples/square-saddle/) without broadening.
 
 ## From a file to observables
 
-From the checkout, run `python -m pip install .`. The [input file](examples/read-spectrum/input.dat) gives energy relative to the chemical potential and spectral density per spin.
+Zeleno also reads solver tables and time traces. The [input file](examples/read-spectrum/input.dat) gives energy relative to the chemical potential and spectral density per spin.
 
 ```python
 import zeleno as z
@@ -26,7 +51,7 @@ print(s(0.))                    # -0.46209812 - 2.09439510j
 g = s(z.matsubara_grid(64, beta=8))
 ```
 
-In C++ save the following as `band.cpp` and run `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`. No library needs linking.
+The C++20 core is header-only and uses the standard library. Python calls the same routines. In C++ save the following as `band.cpp` and run `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`.
 
 ```cpp
 #include <zeleno/zeleno.hpp>
@@ -48,7 +73,8 @@ int main() {
 
 | Start with | Calculate |
 |---|---|
-| An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
+| Disconnected bands and discrete poles | [Insulating chain](examples/ionic-chain/), [surface state](examples/subgap-state/), [BCS coherence peaks](examples/bcs-chain/), [Andreev levels](examples/matrix-andreev/), [magnetic impurity bands](examples/impurity-band/) |
+| An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [retarded propagator](examples/retarded/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
 | Transition energies and weights | [Broadening](examples/broaden-lines/), [NRG twist averaging](examples/nrg-observables/), [thermal convolution](examples/thermal-mesh/) |
 | A solver table | [Sampled functions](examples/sampled/), [Fourier round trip](examples/iw-roundtrip/), [self-energy extraction](examples/dyson-grid/), [quasiparticle weight](examples/measured-sigma/) |
 | A lattice or impurity model | [Resonant level](examples/resonant-level/), [DMFT update](examples/bethe-step/), [coupled orbitals](examples/matrix-orbitals/), [Nambu symmetry](examples/matrix-nambu/) |

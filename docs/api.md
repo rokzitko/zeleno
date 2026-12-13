@@ -58,6 +58,19 @@ void validate() const
 
 [Adaptive NRG](../examples/nrg-adaptive/): `runs[-1].validate()`.
 
+### Band
+
+Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power`; the optional window clips support without moving a or b.
+
+`grid`, `density`, `left_power`, `right_power`, `window`, `interpolation`.
+
+```text
+Band(energy: Seq[float], density: Seq[complex], left_power: float = 0.0, right_power: float = 0.0, interpolation: Interpolation = Interpolation.linear, window: tuple[float, float] | None = None)
+<zeleno/bands.hpp>
+Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
+Band(std::vector<double> energy, const std::vector<double> &density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {})
+```
+
 ### BathSeparation
 
 Matched inverse and self-energy poles, signed residue difference, status and optional resolved bath pole.
@@ -298,8 +311,10 @@ Normalized line shapes; log_gaussian uses a dimensionless width and preserves si
 Cached dispersion relation for signed Im F and optional masses equal to -pi times real pole residues.
 
 ```text
+KramersKronigPlan(imaginary: Spectrum)
 KramersKronigPlan(energy: Seq[float], imaginary: Seq[float], interpolation: Interpolation = Interpolation.linear, signed_poles: Seq[Pole] = [])
 <zeleno/batch.hpp>
+explicit KramersKronigPlan(Spectrum imaginary)
 KramersKronigPlan(std::vector<double> energy, std::vector<double> imaginary, Interpolation interpolation = Interpolation::linear, std::vector<Pole> signed_poles = {})
 ```
 
@@ -343,6 +358,18 @@ Bracketing frequencies, secant residue and measured or interpolated damping at z
 
 ```text
 <zeleno/analysis.hpp>
+```
+
+### MatrixBand
+
+Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power`; the optional window clips support without moving a or b.
+
+`grid`, `density`, `left_power`, `right_power`, `window`, `interpolation`.
+
+```text
+MatrixBand(energy: Seq[float], density: Seq[Matrix], left_power: float = 0.0, right_power: float = 0.0, window: tuple[float, float] | None = None)
+<zeleno/matrix_spectrum.hpp>
+MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0., std::optional<Interval> window = {})
 ```
 
 ### MatrixBathSeparation
@@ -410,7 +437,7 @@ Positive matrix fit, iterations, weighted deviations and moment errors in the in
 
 Matrix density and residues of common square shape. Linear interpolation preserves positivity of positive endpoint matrices.
 
-`dimension`, `grid`, `density`, `poles`.
+`bands`, `dimension`, `grid`, `density`, `poles`.
 
 ```text
 MatrixSpectrum(energy: Seq[float] = [], density: Seq[Matrix] = [], poles: Seq[MatrixPole] = [])
@@ -442,9 +469,21 @@ Matrix boson_time(double tau, double beta, const std::optional<Matrix> &static_w
 
 [Matrix completion](../examples/matrix-thermal/): `boson.boson_time(beta / 2, beta)`.
 
+### MatrixSpectrum.broadened
+
+Sample the Lorentzian convolution of this measure at energy with positive half width.
+
+```text
+MatrixSpectrum.broadened(energy: float, width: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix broadened(double energy, double width) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `crossing.broadened(0, 0.1)`.
+
 ### MatrixSpectrum.continuum
 
-Interpolate only the regular spectral density at one energy; no discrete mass is included.
+Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.
 
 ```text
 MatrixSpectrum.continuum(energy: float) -> Matrix
@@ -453,6 +492,42 @@ Matrix continuum(double e) const
 ```
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.continuum(0)`.
+
+### MatrixSpectrum.continuum_gaps
+
+Bounded gaps of the continua, ignoring discrete levels.
+
+```text
+MatrixSpectrum.continuum_gaps() -> list[tuple[float, float]]
+<zeleno/matrix_spectrum.hpp>
+std::vector<Interval> continuum_gaps() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.continuum_gaps()`.
+
+### MatrixSpectrum.continuum_support
+
+Merged support of nonzero continuum panels alone.
+
+```text
+MatrixSpectrum.continuum_support() -> list[tuple[float, float]]
+<zeleno/matrix_spectrum.hpp>
+std::vector<Interval> continuum_support() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.continuum_support()`.
+
+### MatrixSpectrum.continuum_weight
+
+Integrate only the continua on [lower, upper).
+
+```text
+MatrixSpectrum.continuum_weight(lower: float, upper: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix continuum_weight(double a, double b) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.continuum_weight(0, b)`.
 
 ### MatrixSpectrum.element
 
@@ -466,6 +541,30 @@ Spectrum element(Eigen::Index i, Eigen::Index j) const
 
 [Matrix completion](../examples/matrix-thermal/): `boson.element(0, 1)`.
 
+### MatrixSpectrum.from_bands
+
+Sum matrix continua and residues in one basis. Supply dimension for an empty measure.
+
+```text
+MatrixSpectrum.from_bands(bands: Seq[MatrixBand], poles: Seq[MatrixPole] = [], dimension: int = 0) -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+static MatrixSpectrum from_bands(std::vector<MatrixBand> bands, std::vector<MatrixPole> poles = {}, Eigen::Index dimension = 0)
+```
+
+[Andreev bound states](../examples/matrix-andreev/): `z.MatrixSpectrum.from_bands([z.MatrixBand(x, y, -0.5, -0.5)])`.
+
+### MatrixSpectrum.gaps
+
+Bounded open gaps between support components, split at discrete lines.
+
+```text
+MatrixSpectrum.gaps() -> list[tuple[float, float]]
+<zeleno/matrix_spectrum.hpp>
+std::vector<Interval> gaps() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.gaps()`.
+
 ### MatrixSpectrum.imaginary_time
 
 Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
@@ -478,6 +577,18 @@ Matrix imaginary_time(double tau, double beta, double atol = 1e-11) const
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.imaginary_time(beta, beta)`.
 
+### MatrixSpectrum.merge_poles
+
+Group levels within an absolute tolerance of the lowest energy in each group and sum at that energy.
+
+```text
+MatrixSpectrum.merge_poles(tolerance: float = 0.0) -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum merge_poles(double tolerance = 0.) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `(zero + zero.particle_hole()).merge_poles()`.
+
 ### MatrixSpectrum.moment
 
 Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
@@ -488,7 +599,7 @@ MatrixSpectrum.moment(n: int) -> Matrix
 Matrix moment(unsigned n) const
 ```
 
-[Matrix completion](../examples/matrix-thermal/): `fermion.moment(0)`.
+[Nambu sum rules](../examples/matrix-subgap/): `s.moment(0)`.
 
 ### MatrixSpectrum.moment_about
 
@@ -502,6 +613,18 @@ Matrix moment_about(unsigned n, double origin) const
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.moment_about(2, 0.0)`.
 
+### MatrixSpectrum.nambu_rotated
+
+Apply nambu_rotate to each matrix density and residue.
+
+```text
+MatrixSpectrum.nambu_rotated(phase: float) -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum nambu_rotated(double phase) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.nambu_rotated(np.pi / 2)`.
+
 ### MatrixSpectrum.occupation
 
 Integrate the Fermi factor against the full measure at nonnegative temperature. For a canonical diagonal element this is occupation per spin.
@@ -513,6 +636,126 @@ Matrix occupation(double temperature, double atol = 1e-11) const
 ```
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.occupation(1 / beta)`.
+
+### MatrixSpectrum.only_poles
+
+Return the discrete part without broadening.
+
+```text
+MatrixSpectrum.only_poles() -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum only_poles() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `right.only_poles()`.
+
+### MatrixSpectrum.particle_hole
+
+Reflect energies and transpose with particle and hole blocks exchanged in the full Nambu basis.
+
+```text
+MatrixSpectrum.particle_hole() -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum particle_hole() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `zero.particle_hole()`.
+
+### MatrixSpectrum.pole_weight
+
+Sum residues on [lower, upper).
+
+```text
+MatrixSpectrum.pole_weight(lower: float, upper: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix pole_weight(double a, double b) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.pole_weight(0, a)`.
+
+### MatrixSpectrum.poles_in
+
+Select lines in [lower, upper) in input order.
+
+```text
+MatrixSpectrum.poles_in(lower: float, upper: float) -> list[MatrixPole]
+<zeleno/matrix_spectrum.hpp>
+std::vector<MatrixPole> poles_in(double a, double b) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.poles_in(lo, hi)`.
+
+### MatrixSpectrum.reflected
+
+Reflect all energies through zero, leaving residues unchanged.
+
+```text
+MatrixSpectrum.reflected() -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum reflected() const
+```
+
+[Andreev bound states](../examples/matrix-andreev/): `lead(-1).reflected()`.
+
+### MatrixSpectrum.restrict
+
+Keep the measure on [lower, upper), preserving interpolation.
+
+```text
+MatrixSpectrum.restrict(lower: float, upper: float) -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum restrict(double a, double b) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.restrict(-b, 0)`.
+
+### MatrixSpectrum.shifted
+
+Translate all energies by offset.
+
+```text
+MatrixSpectrum.shifted(offset: float) -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum shifted(double offset) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `right.only_poles().shifted(-e)`.
+
+### MatrixSpectrum.support
+
+Merged closed support of nonzero components, including isolated levels.
+
+```text
+MatrixSpectrum.support() -> list[tuple[float, float]]
+<zeleno/matrix_spectrum.hpp>
+std::vector<Interval> support() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.support()`.
+
+### MatrixSpectrum.weight
+
+Integrate the full measure on [lower, upper).
+
+```text
+MatrixSpectrum.weight(lower: float, upper: float) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+Matrix weight(double a, double b) const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.weight(lo, hi)`.
+
+### MatrixSpectrum.without_poles
+
+Return the continuum part, retaining the individual meshes.
+
+```text
+MatrixSpectrum.without_poles() -> MatrixSpectrum
+<zeleno/matrix_spectrum.hpp>
+MatrixSpectrum without_poles() const
+```
+
+[Nambu sum rules](../examples/matrix-subgap/): `s.without_poles()`.
 
 ### MatsubaraGF
 
@@ -622,6 +865,18 @@ Complex operator()(Complex z, double atol = 1e-11) const
 ```
 
 [Thermal kernels](../examples/thermal-edge/): `edge(.25)`.
+
+### PowerBand.as_band
+
+Return this normalized power law as an independent continuum component.
+
+```text
+PowerBand.as_band() -> Band
+<zeleno/power_band.hpp>
+Band as_band() const
+```
+
+[Superconducting heterostructure](../examples/heterostructure/): `edge.as_band()`.
 
 ### PowerBand.continuum
 
@@ -851,9 +1106,9 @@ Polynomial model of Re Sigma; the damping fit remains linear in frequency square
 
 ### Spectrum
 
-Scalar spectral measure with optional increasing energy grid, density per energy and discrete masses. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
+Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for multiple grids or edge powers. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
 
-`grid`, `density`, `poles`, `interpolation`.
+`bands`, `grid`, `density`, `poles`, `interpolation`.
 
 ```text
 Spectrum(energy: Seq[float] = [], density: Seq[complex] = [], poles: Seq[Pole] = [], interpolation: Interpolation = Interpolation.linear)
@@ -875,7 +1130,7 @@ std::vector<Complex> operator()(std::span<const Complex> z) const
 std::vector<Complex> operator()(std::span<const double> omega) const
 ```
 
-[Resonant level](../examples/resonant-level/): `level(w+1j*gamma)`.
+[Two-band semiconductor](../examples/hard-gap/): `t(.5)`.
 
 ### Spectrum.boson_time
 
@@ -891,9 +1146,21 @@ std::vector<Complex> boson_time(std::span<const double> tau, double beta, Comple
 
 [Bosonic Fourier pair](../examples/oscillator/): `s.boson_time(t, beta)`.
 
+### Spectrum.broadened
+
+Sample the Lorentzian convolution of this measure at energy with positive half width.
+
+```text
+Spectrum.broadened(energy: float, width: float) -> complex
+<zeleno/spectrum.hpp>
+Complex broadened(double energy, double width) const
+```
+
+[Superconducting heterostructure](../examples/heterostructure/): `lines.broadened(0, 0.25)`.
+
 ### Spectrum.continuum
 
-Interpolate only the regular spectral density at one energy; no discrete mass is included.
+Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.
 
 ```text
 Spectrum.continuum(energy: float) -> complex
@@ -901,7 +1168,55 @@ Spectrum.continuum(energy: float) -> complex
 Complex continuum(double e) const
 ```
 
-[Mixed spectrum](../examples/mixed-spectrum/): `s.continuum(-3)`.
+[Yu–Shiba–Rusinov states](../examples/shiba/): `s.continuum(1.5)`.
+
+### Spectrum.continuum_gaps
+
+Bounded gaps of the continua, ignoring discrete levels.
+
+```text
+Spectrum.continuum_gaps() -> list[tuple[float, float]]
+<zeleno/spectrum.hpp>
+std::vector<Interval> continuum_gaps() const
+```
+
+[Subgap end state](../examples/subgap-state/): `local.continuum_gaps()`.
+
+### Spectrum.continuum_support
+
+Merged support of nonzero continuum panels alone.
+
+```text
+Spectrum.continuum_support() -> list[tuple[float, float]]
+<zeleno/spectrum.hpp>
+std::vector<Interval> continuum_support() const
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `s.continuum_support()`.
+
+### Spectrum.continuum_weight
+
+Integrate only the continua on [lower, upper).
+
+```text
+Spectrum.continuum_weight(lower: float, upper: float) -> complex
+<zeleno/spectrum.hpp>
+Complex continuum_weight(double a, double b) const
+```
+
+[Finite-band resonant level](../examples/bound-level/): `local.continuum_weight(-1, 1)`.
+
+### Spectrum.from_bands
+
+Sum independent continuum bands and exact discrete masses. Overlapping densities add.
+
+```text
+Spectrum.from_bands(bands: Seq[Band], poles: Seq[Pole] = []) -> Spectrum
+<zeleno/spectrum.hpp>
+static Spectrum from_bands(std::vector<Band> bands, std::vector<Pole> poles = {})
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `z.Spectrum.from_bands(bands)`.
 
 ### Spectrum.from_density
 
@@ -938,7 +1253,19 @@ Spectrum.from_poles(poles: Seq[Pole]) -> Spectrum
 static Spectrum from_poles(std::vector<Pole> poles)
 ```
 
-[Resonant level](../examples/resonant-level/): `z.Spectrum.from_poles([z.Pole(e, 1)])`.
+[Finite-band resonant level](../examples/bound-level/): `z.Spectrum.from_poles([p])`.
+
+### Spectrum.gaps
+
+Bounded open gaps between support components, split at discrete lines.
+
+```text
+Spectrum.gaps() -> list[tuple[float, float]]
+<zeleno/spectrum.hpp>
+std::vector<Interval> gaps() const
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `s.gaps()`.
 
 ### Spectrum.imaginary_time
 
@@ -954,6 +1281,18 @@ std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, do
 
 [Density to imaginary time](../examples/density-tau/): `s.imaginary_time(u * beta, beta)`.
 
+### Spectrum.merge_poles
+
+Group levels within an absolute tolerance of the lowest energy in each group and sum at that energy.
+
+```text
+Spectrum.merge_poles(tolerance: float = 0.0) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum merge_poles(double tolerance = 0.) const
+```
+
+[Yu–Shiba–Rusinov states](../examples/shiba/): `(0.5 * (up + up.reflected())).merge_poles()`.
+
 ### Spectrum.moment
 
 Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
@@ -964,7 +1303,7 @@ Spectrum.moment(n: int) -> complex
 Complex moment(unsigned n) const
 ```
 
-[Spectral sum rules](../examples/read-spectrum/): `s.moment(0)`.
+[Two-band semiconductor](../examples/hard-gap/): `s.moment(0)`.
 
 ### Spectrum.moment_about
 
@@ -988,7 +1327,91 @@ Spectrum.occupation(temperature: float, atol: float = 1e-11) -> complex
 Complex occupation(double temperature, double atol = 1e-11) const
 ```
 
-[Spectral sum rules](../examples/read-spectrum/): `s.occupation(t)`.
+[Two-band semiconductor](../examples/hard-gap/): `s.occupation(0)`.
+
+### Spectrum.only_poles
+
+Return the discrete part without broadening.
+
+```text
+Spectrum.only_poles() -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum only_poles() const
+```
+
+[Superconducting heterostructure](../examples/heterostructure/): `s.only_poles()`.
+
+### Spectrum.pole_weight
+
+Sum residues on [lower, upper).
+
+```text
+Spectrum.pole_weight(lower: float, upper: float) -> complex
+<zeleno/spectrum.hpp>
+Complex pole_weight(double a, double b) const
+```
+
+[Yu–Shiba–Rusinov states](../examples/shiba/): `s.pole_weight(-d, d)`.
+
+### Spectrum.poles_in
+
+Select lines in [lower, upper) in input order.
+
+```text
+Spectrum.poles_in(lower: float, upper: float) -> list[Pole]
+<zeleno/spectrum.hpp>
+std::vector<Pole> poles_in(double a, double b) const
+```
+
+[Subgap end state](../examples/subgap-state/): `local.poles_in(lo, hi)`.
+
+### Spectrum.reflected
+
+Reflect all energies through zero, leaving residues unchanged.
+
+```text
+Spectrum.reflected() -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum reflected() const
+```
+
+[Finite-band resonant level](../examples/bound-level/): `line.reflected()`.
+
+### Spectrum.restrict
+
+Keep the measure on [lower, upper), preserving interpolation.
+
+```text
+Spectrum.restrict(lower: float, upper: float) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum restrict(double a, double b) const
+```
+
+[Magnetic impurity bands](../examples/impurity-band/): `s.restrict(0, 1)`.
+
+### Spectrum.shifted
+
+Translate all energies by offset.
+
+```text
+Spectrum.shifted(offset: float) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum shifted(double offset) const
+```
+
+[Superconducting heterostructure](../examples/heterostructure/): `layer.shifted(gap)`.
+
+### Spectrum.support
+
+Merged closed support of nonzero components, including isolated levels.
+
+```text
+Spectrum.support() -> list[tuple[float, float]]
+<zeleno/spectrum.hpp>
+std::vector<Interval> support() const
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `t.support()`.
 
 ### Spectrum.tail
 
@@ -1001,6 +1424,18 @@ TailEstimate tail(Complex z, unsigned terms) const
 ```
 
 [Cubic band](../examples/weighted-band/): `s.tail(5j, 8)`.
+
+### Spectrum.weight
+
+Integrate the full measure on [lower, upper).
+
+```text
+Spectrum.weight(lower: float, upper: float) -> complex
+<zeleno/spectrum.hpp>
+Complex weight(double a, double b) const
+```
+
+[Gap closing](../examples/gap-closing/): `s.weight(-1, 1)`.
 
 ### Spectrum.weighted
 
@@ -1025,6 +1460,18 @@ Complex weighted_about(Complex z, unsigned order, double origin) const
 ```
 
 [Cubic band](../examples/weighted-band/): `s.weighted_about(1j, 1, 0.5)`.
+
+### Spectrum.without_poles
+
+Return the continuum part, retaining the individual meshes.
+
+```text
+Spectrum.without_poles() -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum without_poles() const
+```
+
+[Subgap end state](../examples/subgap-state/): `local.without_poles()`.
 
 ### Statistics
 
@@ -1257,6 +1704,18 @@ std::vector<Pole> bin_poles(std::span<const Pole> poles, std::span<const double>
 
 [Spectral resolution](../examples/resolution/): `z.bin_poles(lines, x)`.
 
+### bound_states
+
+Find poles of the local Dyson propagator in an open continuum gap. Include static terms in level; hybridization and self_energy are nonnegative dynamic spectral measures.
+
+```text
+bound_states(level: float, hybridization: Spectrum, lower: float, upper: float, self_energy: Spectrum = Spectrum()) -> list[Pole]
+<zeleno/bath.hpp>
+std::vector<Pole> bound_states(double level, const Spectrum &hybridization, double lower, double upper, const Spectrum &self_energy = Spectrum())
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `z.bound_states(0, v * v * t, lo, hi)`.
+
 ### broaden
 
 Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.
@@ -1279,7 +1738,7 @@ chain(z: complex, D: float = 1.0) -> complex
 Complex chain(Complex z, double D = 1)
 ```
 
-[Three band shapes](../examples/band-shapes/): `z.chain(1j * w)`.
+[Chain, square and Lieb DOS](../examples/lattice-dos/): `z.chain(w)`.
 
 ### compare_self_energy
 
@@ -1731,6 +2190,18 @@ std::vector<MatrixPole> matrix_bath_poles(const MatrixSpectrum &s, std::optional
 
 [Two impurity orbitals](../examples/matrix-poles/): `z.matrix_bath_poles(local)`.
 
+### matrix_bound_states
+
+Find isolated Dyson poles and matrix residues in an open continuum gap. Supply a Hermitian local Hamiltonian including static terms and positive dynamic spectral measures.
+
+```text
+matrix_bound_states(level: Matrix, hybridization: MatrixSpectrum, lower: float, upper: float, self_energy: MatrixSpectrum | None = None) -> list[MatrixPole]
+<zeleno/matrix_spectrum.hpp>
+std::vector<MatrixPole> matrix_bound_states(const Matrix &level, const MatrixSpectrum &hybridization, double lower, double upper, const std::optional<MatrixSpectrum> &self_energy = {})
+```
+
+[Andreev bound states](../examples/matrix-andreev/): `z.matrix_bound_states(h, bath, -d, d)`.
+
 ### matrix_completed_boson_time
 
 Include matrix commutator tails and subtract an optional static correlation matrix of matching dimension.
@@ -2017,6 +2488,20 @@ read_nrg_h5(path: str | PathLike) -> NRGSpectrum
 
 [Two views of one spectrum](../examples/nrg-files/): `z.read_nrg_h5(archive)`.
 
+### read_spectrum
+
+Read an entire scalar or matrix spectral measure, optionally returning (spectrum, metadata).
+Paths ending in .h5 or .hdf5 use HDF5; all others use the C++ text format.
+
+```text
+read_spectrum(path: str | PathLike, *, with_metadata: bool = False)
+<zeleno/spectrum_io.hpp>
+template<class Measure = Spectrum> Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = nullptr)
+template<class Measure = Spectrum> Measure read_spectrum(const std::string &path, SpectrumMetadata *metadata = nullptr)
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `z.read_spectrum(path, with_metadata=True)`.
+
 ### read_tdnrg
 
 Read the six-column text file tdnrg_spec_<name>.bin, preserving both quadratures.
@@ -2246,6 +2731,20 @@ void write_gf(const std::string &path, const SampledGF &samples)
 
 [Sampled functions](../examples/sampled/): `z.write_gf(path, gt)`.
 
+### write_spectrum
+
+Write all bands, edge powers, active windows, poles and optional physical labels.
+Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text.
+
+```text
+write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | None = None) -> None
+<zeleno/spectrum_io.hpp>
+template<class Measure> void write_spectrum(std::ostream &output, const Measure &s, const SpectrumMetadata &metadata = {})
+template<class Measure> void write_spectrum(const std::string &path, const Measure &s, const SpectrumMetadata &metadata = {})
+```
+
+[Two-band semiconductor](../examples/hard-gap/): `z.write_spectrum(path, s, metadata={'unit': 'eV'})`.
+
 ### z_average
 
 Average integrated masses of equally weighted twist runs. Empty runs contribute zero and still count.
@@ -2269,7 +2768,7 @@ Read one tuple per nonempty line. Declare arithmetic column types as template ar
 template<class... Columns> std::vector<std::tuple<Columns...>> read_table(const std::string &path)
 ```
 
-[Spectral sum rules](../examples/read-spectrum/): `zeleno::read_table<double,double>("input.dat")`.
+[Two-band semiconductor](../examples/hard-gap/): `zeleno::read_table<double,double,double>("input.dat")`.
 
 ### band_root
 

@@ -1,10 +1,99 @@
 """Explicit input conventions for NRG Ljubljana and portable diagnostic records."""
 from dataclasses import dataclass
+import json
 from os import PathLike
+from pathlib import Path
 
 import numpy as np
 
+from . import _core
 from ._core import AdaptivePole, AdaptiveRun, Pole, Quench, Spectrum, Transition
+
+
+def _metadata(labels):
+    if not isinstance(labels, dict) or not all(isinstance(s, str) for pair in labels.items() for s in pair):
+        raise ValueError("Spectrum metadata must be a dictionary of strings")
+    return labels
+
+
+def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | None = None) -> None:
+    """Write all bands, edge powers, active windows, poles and optional physical labels.
+    Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text."""
+    path = Path(path)
+    labels = _metadata({} if metadata is None else metadata)
+    if path.suffix.lower() not in (".h5", ".hdf5"):
+        path.write_text(_core._spectrum_text(spectrum, labels), encoding="utf-8")
+        return
+    import h5py
+    if not isinstance(spectrum, (Spectrum, getattr(_core, "MatrixSpectrum", ()))):
+        raise TypeError("Expected a spectral measure")
+    matrix = not isinstance(spectrum, Spectrum)
+    d = spectrum.dimension if matrix else 1
+    with h5py.File(path, "w") as f:
+        f.attrs.update(format="zeleno-spectrum-v1", kind="matrix" if matrix else "scalar",
+                       dimension=d, metadata=json.dumps(labels))
+        bands = f.create_group("bands")
+        for i, b in enumerate(spectrum.bands):
+            g = bands.create_group(str(i))
+            g.attrs.update(left_power=b.left_power, right_power=b.right_power,
+                           interpolation=b.interpolation.name, window=b.window)
+            g["energy"] = b.grid
+            g["density"] = np.asarray(b.density, complex)
+        p = f.create_group("poles")
+        entries = spectrum.poles
+        p["energy"] = np.asarray([v.energy for v in entries], float)
+        shape = (len(entries), d, d) if matrix else (len(entries),)
+        p["weight"] = np.asarray([v.weight for v in entries], complex).reshape(shape)
+
+
+def _read_hdf5_spectrum(path):
+    import h5py
+    with h5py.File(path, "r") as f:
+        if f.attrs["format"] != "zeleno-spectrum-v1" or f.attrs["kind"] not in ("matrix", "scalar"):
+            raise ValueError("Invalid HDF5 spectrum header")
+        matrix = f.attrs["kind"] == "matrix"
+        if matrix and not hasattr(_core, "MatrixSpectrum"):
+            raise ImportError("Matrix spectra require Eigen")
+        d = f.attrs["dimension"]
+        if not isinstance(d, (int, np.integer)) or d < 1 or (not matrix and d != 1):
+            raise ValueError("Invalid spectral dimension")
+        bands = []
+        for i in range(len(f["bands"])):
+            g = f[f"bands/{i}"]
+            x, y = g["energy"][:], g["density"][:]
+            args = dict(left_power=g.attrs["left_power"], right_power=g.attrs["right_power"],
+                        window=tuple(g.attrs["window"]))
+            method = g.attrs["interpolation"]
+            if method == "linear":
+                bands.append((_core.MatrixBand if matrix else _core.Band)(x, y, **args))
+            elif not matrix and method == "steffen":
+                bands.append(_core.Band(x, y, interpolation=_core.Interpolation.steffen, **args))
+            else:
+                raise ValueError("Invalid band interpolation")
+        x, y = f["poles/energy"][:], f["poles/weight"][:]
+        if x.ndim != 1 or y.shape != ((len(x), d, d) if matrix else x.shape):
+            raise ValueError("Invalid pole table")
+        pole = _core.MatrixPole if matrix else Pole
+        poles = [pole(e, w) for e, w in zip(x, y)]
+        s = _core.MatrixSpectrum.from_bands(bands, poles, int(d)) if matrix else Spectrum.from_bands(bands, poles)
+        return s, _metadata(json.loads(f.attrs["metadata"]))
+
+
+def read_spectrum(path: str | PathLike, *, with_metadata: bool = False):
+    """Read an entire scalar or matrix spectral measure, optionally returning (spectrum, metadata).
+    Paths ending in .h5 or .hdf5 use HDF5; all others use the C++ text format."""
+    path = Path(path)
+    if path.suffix.lower() in (".h5", ".hdf5"):
+        result = _read_hdf5_spectrum(path)
+    else:
+        text = path.read_text(encoding="utf-8")
+        if text.split(maxsplit=2)[:2] == ["zeleno-spectrum-v1", "matrix"]:
+            if not hasattr(_core, "_read_matrix_spectrum"):
+                raise ImportError("Matrix spectra require Eigen")
+            result = _core._read_matrix_spectrum(text)
+        else:
+            result = _core._read_spectrum(text)
+    return result if with_metadata else result[0]
 
 
 def read_tdnrg(path: str | PathLike) -> Quench:
@@ -22,7 +111,6 @@ def read_tdnrg(path: str | PathLike) -> Quench:
 
 def read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum:
     """Read native double pairs or triples (energy, Re weight[, Im weight])."""
-    from pathlib import Path
     columns = 3 if complex_weights else 2
     path = Path(path)
     if path.stat().st_size % (8*columns):

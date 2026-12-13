@@ -19,8 +19,9 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `bath_pole` | [bath-pole](bath-pole/), [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
 | `bath_poles` | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) |
 | `bin_poles` | [resolution](resolution/) | [resolution](resolution/) |
+| `bound_states` | [bound-level](bound-level/), [hard-gap](hard-gap/), [subgap-state](subgap-state/) | [bound-level](bound-level/), [hard-gap](hard-gap/), [subgap-state](subgap-state/) |
 | `broaden` | [broaden-lines](broaden-lines/), [resolution](resolution/) | [broaden-lines](broaden-lines/), [resolution](resolution/) |
-| `chain` | [band-shapes](band-shapes/) | [band-shapes](band-shapes/) |
+| `chain` | [band-shapes](band-shapes/), [lattice-dos](lattice-dos/) | [band-shapes](band-shapes/), [lattice-dos](lattice-dos/) |
 | `compare_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
 | `completed_boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `completed_imaginary_time` | [spectral-tail](spectral-tail/) | [spectral-tail](spectral-tail/) |
@@ -59,6 +60,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `low_energy` | [fit-errors](fit-errors/), [low-energy](low-energy/) | [fit-errors](fit-errors/) |
 | `low_energy_secant` | [low-energy](low-energy/) | [low-energy](low-energy/) |
 | `matrix_bath_poles` | [matrix-coincidence](matrix-coincidence/), [matrix-poles](matrix-poles/) | [matrix-coincidence](matrix-coincidence/), [matrix-poles](matrix-poles/) |
+| `matrix_bound_states` | [matrix-andreev](matrix-andreev/) | [matrix-andreev](matrix-andreev/) |
 | `matrix_completed_boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `matrix_completed_imaginary_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `matrix_completed_occupation` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
@@ -85,7 +87,8 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `read_density` | — | [bethe-step](bethe-step/), [density-iw](density-iw/), [density-tau](density-tau/), [gapped-bands](gapped-bands/), [read-spectrum](read-spectrum/), [retarded](retarded/) |
 | `read_gf` | [sampled](sampled/) | [sampled](sampled/) |
 | `read_nrg_h5` | — | [nrg-files](nrg-files/) |
-| `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [bethe-step](bethe-step/), [broaden-lines](broaden-lines/), [contour](contour/), [density-iw](density-iw/), [density-tau](density-tau/), [dyson-grid](dyson-grid/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [iw-roundtrip](iw-roundtrip/), [jackknife](jackknife/), [kk-grid](kk-grid/), [kramers-kronig](kramers-kronig/), [low-energy](low-energy/), [matrix](matrix/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-orbitals](matrix-orbitals/), [matrix-poles](matrix-poles/), [matrix-thermal](matrix-thermal/), [measured-sigma](measured-sigma/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [pole-separation](pole-separation/), [quench](quench/), [read-spectrum](read-spectrum/), [reconstruction](reconstruction/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [spectral-tail](spectral-tail/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
+| `read_spectrum` | [hard-gap](hard-gap/) | [hard-gap](hard-gap/) |
+| `read_table` | [band-shapes](band-shapes/), [batch](batch/), [bath-pole](bath-pole/), [bcs-chain](bcs-chain/), [bethe-step](bethe-step/), [bound-level](bound-level/), [broaden-lines](broaden-lines/), [contour](contour/), [density-iw](density-iw/), [density-tau](density-tau/), [dyson-grid](dyson-grid/), [estimator-comparison](estimator-comparison/), [fit-errors](fit-errors/), [fluctuation](fluctuation/), [gap-closing](gap-closing/), [gap-test](gap-test/), [gapped-bands](gapped-bands/), [hard-gap](hard-gap/), [heterostructure](heterostructure/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [impurity-band](impurity-band/), [ionic-chain](ionic-chain/), [iw-roundtrip](iw-roundtrip/), [jackknife](jackknife/), [kk-grid](kk-grid/), [kramers-kronig](kramers-kronig/), [lattice-dos](lattice-dos/), [low-energy](low-energy/), [matrix](matrix/), [matrix-andreev](matrix-andreev/), [matrix-bath](matrix-bath/), [matrix-coincidence](matrix-coincidence/), [matrix-dyson](matrix-dyson/), [matrix-nambu](matrix-nambu/), [matrix-orbitals](matrix-orbitals/), [matrix-poles](matrix-poles/), [matrix-subgap](matrix-subgap/), [matrix-thermal](matrix-thermal/), [measured-sigma](measured-sigma/), [memory](memory/), [mixed-spectrum](mixed-spectrum/), [moment-convergence](moment-convergence/), [nrg-adaptive](nrg-adaptive/), [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [pole-separation](pole-separation/), [quench](quench/), [read-spectrum](read-spectrum/), [reconstruction](reconstruction/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [shiba](shiba/), [spectral-tail](spectral-tail/), [square-saddle](square-saddle/), [subgap-state](subgap-state/), [thermal-edge](thermal-edge/), [thermal-mesh](thermal-mesh/), [weighted-band](weighted-band/), [wigner](wigner/) | — |
 | `read_tdnrg` | — | [quench](quench/) |
 | `reconstruct_matrix_spectrum` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
 | `reconstruct_spectrum` | [reconstruction](reconstruction/) | [reconstruction](reconstruction/) |
@@ -107,6 +110,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `volterra` | [memory](memory/) | [memory](memory/) |
 | `write_archive` | — | [triqs](triqs/) |
 | `write_gf` | [sampled](sampled/) | [sampled](sampled/) |
+| `write_spectrum` | [hard-gap](hard-gap/) | [hard-gap](hard-gap/) |
 | `z_average` | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) |
 
 ## Methods
@@ -122,16 +126,35 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `KramersKronigPlan.evaluate` | [batch](batch/) | [batch](batch/) |
 | `MatrixSpectrum()` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.broadened` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
 | `MatrixSpectrum.continuum` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.continuum_gaps` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.continuum_support` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.continuum_weight` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
 | `MatrixSpectrum.element` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.from_bands` | [matrix-andreev](matrix-andreev/), [matrix-subgap](matrix-subgap/) | [matrix-andreev](matrix-andreev/), [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.gaps` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
 | `MatrixSpectrum.imaginary_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
-| `MatrixSpectrum.moment` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.merge_poles` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.moment` | [matrix-subgap](matrix-subgap/), [matrix-thermal](matrix-thermal/) | [matrix-subgap](matrix-subgap/), [matrix-thermal](matrix-thermal/) |
 | `MatrixSpectrum.moment_about` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.nambu_rotated` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
 | `MatrixSpectrum.occupation` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
+| `MatrixSpectrum.only_poles` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.particle_hole` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.pole_weight` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.poles_in` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.reflected` | [matrix-andreev](matrix-andreev/) | [matrix-andreev](matrix-andreev/) |
+| `MatrixSpectrum.restrict` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.shifted` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.support` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.weight` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
+| `MatrixSpectrum.without_poles` | [matrix-subgap](matrix-subgap/) | [matrix-subgap](matrix-subgap/) |
 | `MatsubaraGF.dyson` | [sampled](sampled/) | [sampled](sampled/) |
 | `MatsubaraGF.self_energy` | [sampled](sampled/) | [sampled](sampled/) |
 | `MatsubaraGF.to_tau` | [sampled](sampled/) | [sampled](sampled/) |
 | `PowerBand()` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
+| `PowerBand.as_band` | [heterostructure](heterostructure/) | [heterostructure](heterostructure/) |
 | `PowerBand.continuum` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
 | `PowerBand.imaginary_time` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
 | `PowerBand.moment` | [thermal-edge](thermal-edge/) | [thermal-edge](thermal-edge/) |
@@ -144,19 +167,35 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in source.
 | `RealFrequencyGF.spectral_density` | [sampled](sampled/) | [sampled](sampled/) |
 | `RelativeTime.transform` | [wigner](wigner/) | [memory](memory/), [wigner](wigner/) |
 | `RelativeTime.truncated` | [wigner](wigner/) | [wigner](wigner/) |
-| `Spectrum()` | [batch](batch/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [quench](quench/), [resolution](resolution/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [density-iw](density-iw/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [kramers-kronig](kramers-kronig/), [oscillator](oscillator/), [quench](quench/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
+| `Spectrum()` | [batch](batch/), [density-iw](density-iw/), [hard-gap](hard-gap/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [ionic-chain](ionic-chain/), [lattice-dos](lattice-dos/), [quench](quench/), [resolution](resolution/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) | [batch](batch/), [bcs-chain](bcs-chain/), [density-iw](density-iw/), [hard-gap](hard-gap/), [hubbard-atom](hubbard-atom/), [hybridization](hybridization/), [impurity-band](impurity-band/), [ionic-chain](ionic-chain/), [kramers-kronig](kramers-kronig/), [lattice-dos](lattice-dos/), [oscillator](oscillator/), [quench](quench/), [resolution](resolution/), [resonant-level](resonant-level/), [retarded](retarded/), [thermal-edge](thermal-edge/), [weighted-band](weighted-band/) |
 | `Spectrum.boson_time` | [thermal-edge](thermal-edge/) | [oscillator](oscillator/), [thermal-edge](thermal-edge/) |
-| `Spectrum.continuum` | [mixed-spectrum](mixed-spectrum/), [retarded](retarded/) | [mixed-spectrum](mixed-spectrum/) |
+| `Spectrum.broadened` | [heterostructure](heterostructure/) | [heterostructure](heterostructure/) |
+| `Spectrum.continuum` | [gap-closing](gap-closing/), [heterostructure](heterostructure/), [mixed-spectrum](mixed-spectrum/), [retarded](retarded/), [shiba](shiba/) | [gap-closing](gap-closing/), [heterostructure](heterostructure/), [mixed-spectrum](mixed-spectrum/), [shiba](shiba/) |
+| `Spectrum.continuum_gaps` | [subgap-state](subgap-state/) | [subgap-state](subgap-state/) |
+| `Spectrum.continuum_support` | [hard-gap](hard-gap/), [heterostructure](heterostructure/) | [hard-gap](hard-gap/), [heterostructure](heterostructure/) |
+| `Spectrum.continuum_weight` | [bound-level](bound-level/), [impurity-band](impurity-band/) | [bound-level](bound-level/), [impurity-band](impurity-band/) |
+| `Spectrum.from_bands` | [bcs-chain](bcs-chain/), [bound-level](bound-level/), [hard-gap](hard-gap/), [heterostructure](heterostructure/), [ionic-chain](ionic-chain/), [shiba](shiba/), [square-saddle](square-saddle/), [subgap-state](subgap-state/) | [bcs-chain](bcs-chain/), [bound-level](bound-level/), [hard-gap](hard-gap/), [heterostructure](heterostructure/), [ionic-chain](ionic-chain/), [shiba](shiba/), [square-saddle](square-saddle/), [subgap-state](subgap-state/) |
 | `Spectrum.from_density` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
 | `Spectrum.from_imaginary_part` | [kramers-kronig](kramers-kronig/) | [kramers-kronig](kramers-kronig/) |
-| `Spectrum.from_poles` | [hybridization](hybridization/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/) | [hybridization](hybridization/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/) |
+| `Spectrum.from_poles` | [bound-level](bound-level/), [heterostructure](heterostructure/), [hybridization](hybridization/), [lattice-dos](lattice-dos/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/), [shiba](shiba/), [subgap-state](subgap-state/) | [bound-level](bound-level/), [hybridization](hybridization/), [lattice-dos](lattice-dos/), [nrg-observables](nrg-observables/), [oscillator](oscillator/), [resonant-level](resonant-level/), [subgap-state](subgap-state/) |
+| `Spectrum.gaps` | [gap-closing](gap-closing/), [hard-gap](hard-gap/), [ionic-chain](ionic-chain/) | [gap-closing](gap-closing/), [hard-gap](hard-gap/), [ionic-chain](ionic-chain/) |
 | `Spectrum.imaginary_time` | [density-tau](density-tau/), [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) | [density-tau](density-tau/), [hubbard-atom](hubbard-atom/), [moment-convergence](moment-convergence/) |
-| `Spectrum.moment` | [bethe-step](bethe-step/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [weighted-band](weighted-band/) | [bethe-step](bethe-step/), [broaden-lines](broaden-lines/), [gapped-bands](gapped-bands/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [sampled](sampled/), [weighted-band](weighted-band/) |
+| `Spectrum.merge_poles` | [heterostructure](heterostructure/) | [heterostructure](heterostructure/), [shiba](shiba/) |
+| `Spectrum.moment` | [bethe-step](bethe-step/), [bound-level](bound-level/), [gapped-bands](gapped-bands/), [hard-gap](hard-gap/), [ionic-chain](ionic-chain/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [square-saddle](square-saddle/), [subgap-state](subgap-state/), [weighted-band](weighted-band/) | [bcs-chain](bcs-chain/), [bethe-step](bethe-step/), [bound-level](bound-level/), [broaden-lines](broaden-lines/), [gapped-bands](gapped-bands/), [hard-gap](hard-gap/), [impurity-band](impurity-band/), [ionic-chain](ionic-chain/), [mixed-spectrum](mixed-spectrum/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/), [quench](quench/), [read-spectrum](read-spectrum/), [sampled](sampled/), [square-saddle](square-saddle/), [subgap-state](subgap-state/), [weighted-band](weighted-band/) |
 | `Spectrum.moment_about` | [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
-| `Spectrum.occupation` | [density-tau](density-tau/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/) | [density-tau](density-tau/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/), [resonant-level](resonant-level/), [spectral-tail](spectral-tail/) |
+| `Spectrum.occupation` | [density-tau](density-tau/), [hard-gap](hard-gap/), [ionic-chain](ionic-chain/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/) | [density-tau](density-tau/), [hard-gap](hard-gap/), [ionic-chain](ionic-chain/), [mixed-spectrum](mixed-spectrum/), [nrg-observables](nrg-observables/), [read-spectrum](read-spectrum/), [resonant-level](resonant-level/), [spectral-tail](spectral-tail/) |
+| `Spectrum.only_poles` | [heterostructure](heterostructure/) | [heterostructure](heterostructure/) |
+| `Spectrum.pole_weight` | [shiba](shiba/), [subgap-state](subgap-state/) | [shiba](shiba/), [subgap-state](subgap-state/) |
+| `Spectrum.poles_in` | [subgap-state](subgap-state/) | [subgap-state](subgap-state/) |
+| `Spectrum.reflected` | [bcs-chain](bcs-chain/), [gap-closing](gap-closing/), [heterostructure](heterostructure/), [impurity-band](impurity-band/), [shiba](shiba/), [subgap-state](subgap-state/) | [bcs-chain](bcs-chain/), [bound-level](bound-level/), [gap-closing](gap-closing/), [heterostructure](heterostructure/), [impurity-band](impurity-band/), [ionic-chain](ionic-chain/), [shiba](shiba/), [subgap-state](subgap-state/) |
+| `Spectrum.restrict` | [impurity-band](impurity-band/) | [impurity-band](impurity-band/) |
+| `Spectrum.shifted` | [heterostructure](heterostructure/) | [heterostructure](heterostructure/) |
+| `Spectrum.support` | [gap-closing](gap-closing/), [hard-gap](hard-gap/) | [gap-closing](gap-closing/), [hard-gap](hard-gap/) |
 | `Spectrum.tail` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `Spectrum.weight` | [gap-closing](gap-closing/) | [gap-closing](gap-closing/) |
 | `Spectrum.weighted` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
 | `Spectrum.weighted_about` | [weighted-band](weighted-band/) | [weighted-band](weighted-band/) |
+| `Spectrum.without_poles` | [subgap-state](subgap-state/) | [subgap-state](subgap-state/) |
 | `TransformPlan()` | [batch](batch/) | [batch](batch/) |
 | `TransformPlan.evaluate` | [batch](batch/) | [batch](batch/) |
 | `TransformPlan.evaluate_into` | [batch](batch/) | [batch](batch/) |

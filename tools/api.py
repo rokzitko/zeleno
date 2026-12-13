@@ -46,7 +46,7 @@ for header in sorted((root/"include/zeleno").glob("*.hpp")):
         headers[name] = header.name
     for m in re.finditer(r"^(?:inline |Jackknife )[^\n(]*?(?<!:)\b(\w+)\([^;]*?\)\s*(?=\{)", source, re.M):
         register(header, m[1], m[0])
-    for kind, cls, body in re.findall(r"^(class|struct) (\w+) \{(.*?)^\};", source, re.M | re.S):
+    for kind, cls, body in re.findall(r"^(class|struct) (\w+)(?: : [^\n{]+)? \{(.*?)^\};", source, re.M | re.S):
         public = body.partition("public:")[2].partition("\nprivate:")[0] if kind == "class" else body
         for m in re.finditer(rf"^  (?:explicit )?{cls}\([^;]*?\)(?=\s*[:{{])", public, re.M):
             register(header, cls, m[0].replace("vector<T>", "vector<double>"))
@@ -57,6 +57,9 @@ for header in sorted((root/"include/zeleno").glob("*.hpp")):
 headers.update(MatrixReconstruction="matrix_reconstruction.hpp", MatrixCompletedTransform="matrix_spectrum.hpp")
 prototypes["read_table"][0] = "template<class... Columns> "+prototypes["read_table"][0]
 prototypes["jackknife"][0] = "template<class Estimator> "+prototypes["jackknife"][0]
+for name in ("write_spectrum", "read_spectrum"):
+    default = " = Spectrum" if name == "read_spectrum" else ""
+    prototypes[name] = [f"template<class Measure{default}> "+s for s in prototypes[name]]
 
 titles = {name:title for title,name in calculations()}
 calls = {}
@@ -70,11 +73,11 @@ for line in (examples/"operations.md").read_text().splitlines():
 
 def usage(key, directory):
     explicit = {
-        "read_table": 'zeleno::read_table<double,double>("input.dat")',
+        "read_table": 'zeleno::read_table<double,double,double>("input.dat")',
         "band_root": "zeleno::band_root(z,D)",
         "Keldysh.__call__": "full.real(z.Component.lesser,n,0)",
         "TwoTime.__call__": "r(n,0)",
-        "Spectrum.__call__": "level(w+1j*gamma)", "MatrixSpectrum.__call__": "fermion(1j)",
+        "Spectrum.__call__": "t(.5)", "MatrixSpectrum.__call__": "fermion(1j)",
         "KramersKronigPlan.evaluate": "signed.evaluate(w[eta == 0])",
         "RelativeTime.transform": "r.wigner_trace(end/2).transform(0.)",
         "MatsubaraGF.dyson": "g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))",
@@ -93,6 +96,7 @@ def usage(key, directory):
 
 
 def clean(text):
+    text = text.replace("Spectrum(bands=[], poles=[])", "Spectrum()")
     text = re.sub(r"(?:zeleno\.(?:_core|uncertainty|io|samples)\.|collections\.abc\.|os\.)", "", text)
     text = text.replace("Sequence[","Seq[").replace("numpy.ndarray","Array")
     text = re.sub(r"Array\[dtype=complex128, shape=\(\*, \*\).*?\]", "Matrix", text)

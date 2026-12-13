@@ -17,6 +17,7 @@
 #include "reconstruction.hpp"
 #include "samples.hpp"
 #include "spectrum.hpp"
+#include "spectrum_io.hpp"
 #include "table.hpp"
 #include "thermal.hpp"
 #include "two_time.hpp"

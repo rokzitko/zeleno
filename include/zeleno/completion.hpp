@@ -66,22 +66,30 @@ inline Complex exterior_constant(double a, double b, Complex z) {
   }
   return Complex(0,z.imag() < 0 ? pi : -pi)-panel(a,b,1.,1.,{},z,0,0.);
 }
+inline Interval exterior_edges(const Spectrum &s) {
+  double a = 0., b = 0.;
+  for (const auto &band : s.bands()) {
+    a = std::min(a,band.window.first);
+    b = std::max(b,band.window.second);
+  }
+  require(a < 0 && b > 0,"Completion needs bands spanning zero");
+  return {a,b};
+}
 } // namespace detail
 
 // The coefficients describe the density outside [a,b], not moments of
 // the propagator. Keep compact Spectrum operations independent of them.
 inline CompletedTransform<Complex> completed_transform(const Spectrum &s, Complex z,
     std::span<const Complex> coefficients, Complex constant = 0.) {
-  const auto &x = s.grid();
-  detail::require(!x.empty() && x.front() < 0 && x.back() > 0, "Completion needs a grid spanning zero");
+  const auto [a,b] = detail::exterior_edges(s);
   detail::require(!coefficients.empty() && coefficients.size() <= 17, "Expected powers 0 through at most 16");
   detail::require(detail::finite(z) && detail::finite(constant), "Nonfinite frequency or static term");
   for (auto v : coefficients) detail::require(detail::finite(v), "Nonfinite exterior coefficient");
   if (z.imag() == 0.) z.imag(0.);
-  const double a = x.front(), b = x.back();
   detail::Sum tails, total;
-  detail::exterior_powers(tails,z,a,coefficients,s.density().front());
-  detail::exterior_powers(tails,z,b,coefficients,s.density().back());
+  const auto edge = (z == a || z == b) ? s.continuum(z.real()) : Complex{};
+  detail::exterior_powers(tails,z,a,coefficients,edge);
+  detail::exterior_powers(tails,z,b,coefficients,edge);
   total += constant;
   if (z != a && z != b) {
     tails += coefficients[0]*detail::exterior_constant(a,b,z);
@@ -92,12 +100,9 @@ inline CompletedTransform<Complex> completed_transform(const Spectrum &s, Comple
 
   // Subtract the joining density over the entire interior. Combine its
   // box transform with both exterior logarithms before taking the limit.
-  const auto edge = z == a ? s.density().front() : s.density().back();
-  auto shifted = s.density();
-  for (auto &v : shifted) v -= edge;
   const double finite_log = (z == a ? -1. : 1.)*std::log((b-a)/std::abs(z.real()));
   tails += (edge-coefficients[0])*finite_log;
-  total += Spectrum(x,std::move(shifted),s.poles(),s.interpolation())(z);
+  total += (s+Spectrum({a,b},{-edge,-edge}))(z);
   total += Complex(0,-pi)*edge;
   total += tails.value();
   return {total.value(),edge == 0. ? std::optional{tails.value()} : std::nullopt};
@@ -109,12 +114,12 @@ namespace detail {
 template<class Kernel>
 Complex exterior_thermal(const Spectrum &s, std::span<const Complex> c, Kernel kernel,
                          std::span<const double> rates, double atol) {
-  require(!s.grid().empty() && s.grid().front() < 0 && s.grid().back() > 0, "Completion needs a grid spanning zero");
+  const auto [a,b] = exterior_edges(s);
   require(!c.empty() && c.size() <= 17 && c[0] == 0. && (c.size() == 1 || c[1] == 0.),
           "Finite spectral mass requires zero constant and inverse-linear coefficients");
   for (auto v : c) require(finite(v), "Nonfinite exterior coefficient");
   Sum total;
-  for (double edge : {s.grid().front(),s.grid().back()}) {
+  for (double edge : {a,b}) {
     const double r = std::abs(edge);
     std::vector<double> cuts{0.,1.};
     for (double rate : rates) {

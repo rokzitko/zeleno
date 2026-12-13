@@ -1,0 +1,4 @@
+# subgap mass, anomalous line, anomalous bulk, occupied anomalous, rotated line
+.2 .1 .4 -.5 -.1
+# poles at crossing, broadened A11(0), bulk mass, off-diagonal real and imaginary parts
+1 .6366197723675814 .8 0 0

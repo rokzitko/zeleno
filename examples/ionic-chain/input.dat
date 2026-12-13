@@ -1,0 +1,4 @@
+# staggered potential m in units of 2t, panels per band
+.25 1024
+.75 1024
+1.5 1024

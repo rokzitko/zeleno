@@ -10,8 +10,14 @@ inline Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSp
     std::span<const Matrix> moments, std::span<const double> errors = {}, bool nambu = false,
     double atol = 1e-11, size_t limit = 10000) {
   const auto d = input.dimension();
-  const size_t n = input.grid().size();
-  auto values = input.density();
+  auto bands = input.bands();
+  std::vector<Matrix> values;
+  std::vector<size_t> offsets;
+  for (const auto &b : bands) {
+    offsets.push_back(values.size());
+    values.insert(values.end(),b.density.begin(),b.density.end());
+  }
+  const size_t n = values.size();
   auto poles = input.poles();
   std::vector<double> levels;
   for (const auto &p : poles) {
@@ -24,14 +30,40 @@ inline Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSp
       for (Eigen::Index j = 0; j < d; ++j) b(i,j) = a((j+d/2)%d,(i+d/2)%d);
     return b;
   };
-  const auto partner = [&](size_t i) { return i < n ? n-1-i : n+values.size()-1-i; };
+  detail::require(!values.empty(),"Reconstruction needs at least one band or pole");
+  std::vector<size_t> partner(values.size(),values.size());
   if (nambu) {
     detail::require(d%2 == 0 && (errors.empty() || errors.size() == values.size()), "Invalid Nambu inputs");
-    for (size_t i = 0; i < values.size(); ++i) {
-      const size_t j = partner(i);
-      const auto energy = [&](size_t k) { return k < n ? input.grid()[k] : levels[k-n]; };
-      detail::require(energy(i) == -energy(j) && (errors.empty() || errors[i] == errors[j]),
-                      "Nambu knots, poles and uncertainties must be reflection paired");
+    const auto matches = [&](size_t i, size_t j) { return errors.empty() || errors[i] == errors[j]; };
+    for (size_t i = 0; i < bands.size(); ++i) {
+      if (partner[offsets[i]] != values.size()) continue;
+      const auto &a = bands[i];
+      for (size_t j = i; j < bands.size(); ++j) {
+        const auto &b = bands[j];
+        if (partner[offsets[j]] != values.size() || a.grid.size() != b.grid.size() ||
+            a.left_power != b.right_power || a.right_power != b.left_power ||
+            a.window.first != -b.window.second || a.window.second != -b.window.first) continue;
+        const size_t last = b.grid.size()-1;
+        size_t k = 0;
+        while (k <= last && a.grid[k] == -b.grid[last-k] && matches(offsets[i]+k,offsets[j]+last-k)) ++k;
+        if (k <= last) continue;
+        for (k = 0; k <= last; ++k) {
+          partner[offsets[i]+k] = offsets[j]+last-k;
+          partner[offsets[j]+last-k] = offsets[i]+k;
+        }
+        break;
+      }
+      detail::require(partner[offsets[i]] != values.size(),"Nambu bands and uncertainties must be reflection paired");
+    }
+    for (size_t i = n; i < values.size(); ++i) {
+      if (partner[i] != values.size()) continue;
+      for (size_t j = values.size(); j-- > i;)
+        if (partner[j] == values.size() && levels[i-n] == -levels[j-n] && matches(i,j)) {
+          partner[i] = j;
+          partner[j] = i;
+          break;
+        }
+      detail::require(partner[i] != values.size(),"Nambu poles and uncertainties must be reflection paired");
     }
   }
   const double eps = 64*d*std::numeric_limits<double>::epsilon();
@@ -44,7 +76,7 @@ inline Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSp
   }
   auto project = [&](std::vector<Matrix> &v) {
     for (size_t i = 0; i < v.size(); ++i) {
-      const auto j = nambu ? partner(i) : i;
+      const auto j = nambu ? partner[i] : i;
       if (j < i) continue;
       Matrix a = detail::hermitian_part(v[i]);
       if (nambu) a = .5*a+.5*conjugate(detail::hermitian_part(v[j]));
@@ -55,13 +87,14 @@ inline Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSp
     }
   };
   const auto norm = [](const Matrix &m) { return m.stableNorm(); };
-  const auto steps = detail::reconstruct(input.grid(),levels,values,moments,errors,atol,limit,project,norm,
+  const auto steps = detail::reconstruct(bands,levels,values,moments,errors,atol,limit,project,norm,
     [](const Matrix &m) { return detail::gap_eigen(m,Eigen::EigenvaluesOnly).eigenvalues().minCoeff(); },
     [](const Matrix &a, const Matrix &b) { return (a.conjugate().cwiseProduct(b)).sum().real(); },
     [](const Matrix &m) { return m.trace().real(); });
   for (size_t i = 0; i < poles.size(); ++i) poles[i].weight = values[n+i];
-  values.resize(n);
-  MatrixSpectrum out(input.grid(),std::move(values),std::move(poles));
+  size_t index = 0;
+  for (auto &b : bands) for (auto &v : b.density) v = std::move(values[index++]);
+  auto out = MatrixSpectrum::from_bands(std::move(bands),std::move(poles));
   return detail::reconstruction_report(input,std::move(out),steps,moments,errors,atol,norm);
 }
 

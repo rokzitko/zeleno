@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "hilbert.hpp"
+#include "bands.hpp"
 #include <concepts>
 #include <numeric>
 #include <utility>
@@ -57,69 +57,102 @@ Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
 }
 } // namespace detail
 
-// A compactly supported interpolated continuum plus discrete masses.
-// The continuum is the regular part only; no pole is sampled into it.
+// A sum of independently interpolated bands and discrete masses.
 class Spectrum {
-  std::vector<double> x_;
-  std::vector<Complex> density_;
-  std::vector<Pole> poles_;
-  Interpolation method_;
-  std::vector<Complex> derivatives_;
+  using Parts = detail::Parts<Band,Pole>;
+  Parts parts_;
+  std::vector<std::vector<Complex>> slopes_;
+  Interpolation empty_method_ = Interpolation::linear;
+
+  // Deduction keeps this overload out of calls such as Spectrum({},{}).
+  template<std::same_as<Parts> Data>
+  explicit Spectrum(Data data, Interpolation method)
+      : parts_(std::move(data)), empty_method_(method) {
+    for (const auto &band : bands()) {
+      band.validate();
+      slopes_.push_back(detail::slopes(band.grid,band.density,band.interpolation));
+    }
+    for (const auto &p : poles())
+      detail::require(std::isfinite(p.energy) && detail::finite(p.weight), "Nonfinite pole");
+  }
+  void single() const {
+    detail::require(bands().empty() || (bands().size() == 1 && bands()[0].regular() && bands()[0].full()),
+                    "No single regular density table; use bands");
+  }
 
   double radius(double origin = 0) const {
-    double r = x_.empty() ? 0 : std::max(std::abs(x_.front()-origin),std::abs(x_.back()-origin));
-    for (const auto &p : poles_) if (p.weight != 0.) r = std::max(r,std::abs(p.energy-origin));
+    double r = 0;
+    for (const auto &b : bands()) r = std::max({r,std::abs(b.window.first-origin),std::abs(b.window.second-origin)});
+    for (const auto &p : poles()) if (p.weight != 0.) r = std::max(r,std::abs(p.energy-origin));
     return r;
   }
 
   Complex scaled_moment(unsigned n, double unit, double origin = 0) const {
     detail::Sum sum;
-    for (const auto &p : poles_)
+    for (const auto &p : poles())
       if (p.weight != 0.) sum += p.weight*std::pow((p.energy-origin)/unit,int(n));
-    sum += detail::continuum_moment(x_,density_,derivatives_,n,unit,origin);
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &b = bands()[i];
+      if (b.regular() && b.full()) sum += detail::continuum_moment(b.grid,b.density,slopes_[i],n,unit,origin);
+      else b.panels([&](size_t j, double l, double r) {
+        sum += detail::band_moment(b,detail::piece(b,slopes_[i],j,l,r),n,unit,origin);
+      });
+    }
     return sum.value();
   }
 
   template<class Kernel>
-  Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol) const {
+  Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol, double bose_beta = 0.) const {
     detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
-    detail::check_spacing(x_,false);
+    detail::WarningBatch warnings;
     detail::Sum sum;
-    for (const auto &p : poles_) if (p.weight != 0.) sum += p.weight*kernel(p.energy);
+    for (const auto &p : poles()) if (p.weight != 0.) sum += p.weight*kernel(p.energy);
     std::sort(cuts.begin(), cuts.end());
-    const double budget = atol/double(x_.size()+cuts.size()+1);
-    for (size_t j = 1; j < x_.size(); ++j) {
-      const double h = x_[j]-x_[j-1];
-      const auto s = detail::shape(derivatives_,j,h,density_[j]-density_[j-1]);
-      const auto piece = [&](double a, double b) {
-        // Integrate in the local coordinate even if there is no representable
-        // energy between a and b. Retain the distance to a Bose zero explicitly.
-        const double width = b-a;
-        return detail::integrate([&](double u) {
-          const double t = std::fma(u,width,a-x_[j-1])/h;
-          const double v = std::fma(1-u,width,x_[j]-b)/h;
-          const auto y = detail::interpolate(density_[j-1],density_[j],s,t,v);
-          return (width*y)*kernel(std::lerp(a,b,u));
-        },0.,1.,budget);
-      };
-      double a = x_[j-1];
-      for (double c : cuts) if (a < c && c < x_[j]) {
-        sum += piece(a,c);
-        a = c;
-      }
-      sum += piece(a,x_[j]);
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &band = bands()[i];
+      detail::check_spacing(band.grid,false);
+      const double budget = atol/bands().size()/(band.grid.size()+cuts.size()+1);
+      band.panels([&](size_t j, double l, double r) {
+        const auto p = detail::piece(band,slopes_[i],j,l,r);
+        const auto piece = [&](double a, double b) {
+          if (!band.regular() && bose_beta && (a == 0 || b == 0)) {
+            return detail::divided_integral(band,p.clip(a,b),a == 0,[&](double distance) {
+              const double sign = a == 0 ? 1. : -1.;
+              if (bose_beta*distance < std::numeric_limits<double>::epsilon()) return -sign/bose_beta;
+              return distance*kernel(sign*distance);
+            },budget);
+          }
+          if (!band.regular()) return detail::band_integral(band,p.clip(a,b),[&](double u, double v) {
+            return kernel(u < v ? a+u : b-v);
+          },budget);
+          // Local coordinates retain the panel area even between adjacent doubles.
+          const double width = b-a;
+          return detail::integrate([&](double u) {
+            const double t = std::fma(u,width,a-l)/(r-l), v = std::fma(1-u,width,r-b)/(r-l);
+            return (width*p.at(t,v))*kernel(std::lerp(a,b,u));
+          },0.,1.,budget);
+        };
+        double a = l;
+        for (double c : cuts) if (a < c && c < r) {
+          sum += piece(a,c);
+          a = c;
+        }
+        sum += piece(a,r);
+      });
     }
+    warnings.flush();
     return sum.value();
   }
 
 public:
   explicit Spectrum(std::vector<double> x = {}, std::vector<Complex> density = {}, std::vector<Pole> poles = {},
                     Interpolation interpolation = Interpolation::linear)
-      : x_(std::move(x)), density_(std::move(density)), poles_(std::move(poles)), method_(interpolation) {
-    if (!x_.empty() || !density_.empty()) detail::check_table(x_, density_);
-    derivatives_ = detail::slopes(x_,density_,method_);
-    for (const auto &p : poles_)
-      detail::require(std::isfinite(p.energy) && detail::finite(p.weight), "Nonfinite pole");
+      : Spectrum(Parts{{},std::move(poles)},interpolation) {
+    if (!x.empty() || !density.empty()) {
+      parts_.bands.emplace_back(std::move(x),std::move(density),0.,0.,interpolation);
+      const auto &b = bands().front();
+      slopes_.push_back(detail::slopes(b.grid,b.density,interpolation));
+    }
   }
   // Constrain the real overload so brace-initialized densities and {} still
   // select the original complex constructor without ambiguity.
@@ -144,20 +177,85 @@ public:
     return Spectrum(std::move(energy),imaginary,{},interpolation);
   }
 
-  const auto &grid() const { return x_; }
-  const auto &density() const { return density_; }
-  const auto &poles() const { return poles_; }
-  Interpolation interpolation() const { return method_; }
+  static Spectrum from_bands(std::vector<Band> bands, std::vector<Pole> poles = {}) {
+    return Spectrum(Parts{std::move(bands),std::move(poles)},Interpolation::linear);
+  }
+  const std::vector<Band> &bands() const { return parts_.bands; }
+  const std::vector<Pole> &poles() const { return parts_.poles; }
+  const auto &grid() const {
+    single();
+    static const std::vector<double> empty;
+    return bands().empty() ? empty : bands()[0].grid;
+  }
+  const auto &density() const {
+    single();
+    static const std::vector<Complex> empty;
+    return bands().empty() ? empty : bands()[0].density;
+  }
+  Interpolation interpolation() const {
+    detail::require(bands().size() <= 1,"Use individual band interpolation");
+    return bands().empty() ? empty_method_ : bands()[0].interpolation;
+  }
+  std::vector<Interval> support() const { return parts_.support(true); }
+  std::vector<Interval> continuum_support() const { return parts_.support(false); }
+  std::vector<Interval> gaps() const { return detail::gaps_between(support()); }
+  std::vector<Interval> continuum_gaps() const { return detail::gaps_between(continuum_support()); }
+  std::vector<Pole> poles_in(double a, double b) const { return parts_.poles_in(a,b); }
+  Spectrum restrict(double a, double b) const { return Spectrum(parts_.restrict(a,b),empty_method_); }
+  Spectrum without_poles() const { return from_bands(bands()); }
+  Spectrum only_poles() const { return from_poles(poles()); }
+  Complex weight(double a, double b) const { return restrict(a,b).moment(0); }
+  Complex continuum_weight(double a, double b) const { return restrict(a,b).without_poles().moment(0); }
+  Complex pole_weight(double a, double b) const { return from_poles(poles_in(a,b)).moment(0); }
+  Spectrum shifted(double offset) const { return Spectrum(parts_.shifted(offset,false),empty_method_); }
+  Spectrum reflected() const { return Spectrum(parts_.shifted(0,true),empty_method_); }
+  Spectrum merge_poles(double tolerance = 0.) const { return Spectrum(parts_.merged(tolerance),empty_method_); }
+  Spectrum operator+(const Spectrum &other) const {
+    auto out = parts_;
+    out.bands.insert(out.bands.end(),other.bands().begin(),other.bands().end());
+    out.poles.insert(out.poles.end(),other.poles().begin(),other.poles().end());
+    return Spectrum(std::move(out),empty_method_);
+  }
+  Spectrum operator*(Complex factor) const {
+    detail::require(detail::finite(factor),"Invalid scale");
+    // Steffen limiting acts separately on Re and Im. Mixing the two
+    // before recomputing the derivatives would change the interpolant.
+    if (factor.real() != 0 && factor.imag() != 0 && std::any_of(bands().begin(),bands().end(),
+        [](const Band &b) { return b.interpolation == Interpolation::steffen; })) {
+      auto s = without_poles();
+      return s*factor.real()+s*Complex(0,factor.imag())+only_poles()*factor;
+    }
+    auto out = parts_;
+    for (auto &b : out.bands) for (auto &y : b.density) y *= factor;
+    for (auto &p : out.poles) p.weight *= factor;
+    return Spectrum(std::move(out),empty_method_);
+  }
+  friend Spectrum operator*(Complex factor, const Spectrum &s) { return s*factor; }
 
   Complex continuum(double e) const {
     detail::require(std::isfinite(e), "Nonfinite interpolation argument");
-    if (x_.empty() || e < x_.front() || e > x_.back()) return 0.;
-    const size_t j = std::lower_bound(x_.begin(),x_.end(),e)-x_.begin();
-    if (x_[j] == e) return density_[j];
-    detail::check_zero_panel(x_[j-1],x_[j]);
-    const double h = x_[j]-x_[j-1];
-    const auto s = detail::shape(derivatives_,j,h,density_[j]-density_[j-1]);
-    return detail::interpolate(density_[j-1],density_[j],s,(e-x_[j-1])/h,(x_[j]-e)/h);
+    detail::Sum result, ends;
+    bool start = false, finish = false;
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &b = bands()[i];
+      if (e < b.window.first || e > b.window.second) continue;
+      const auto &x = b.grid;
+      const size_t j = std::lower_bound(x.begin(),x.end(),e)-x.begin();
+      Complex y = b.density[j];
+      if (x[j] != e) {
+        detail::check_zero_panel(x[j-1],x[j]);
+        const double h = x[j]-x[j-1];
+        y = detail::piece(b,slopes_[i],j,x[j-1],x[j]).at((e-x[j-1])/h,(x[j]-e)/h);
+      }
+      if (e == b.window.first || e == b.window.second) {
+        start |= e == b.window.first;
+        finish |= e == b.window.second;
+        if (y != 0.) ends += y*detail::edge_factor(b,e);
+      } else if (y != 0.) result += y*detail::edge_factor(b,e);
+    }
+    // At a shared boundary use the mean of the two one-sided limits.
+    result += (start && finish ? .5 : 1.)*ends.value();
+    return result.value();
   }
 
   // Change only the numerator. In particular retain the original knot
@@ -165,24 +263,49 @@ public:
   Complex weighted_about(Complex z, unsigned order, double origin) const {
     detail::require(detail::finite(z) && std::isfinite(origin), "Nonfinite frequency or energy origin");
     detail::require(order <= 2, "Energy weighting supports powers 0, 1 and 2");
-    if (order == 1 && !poles_.empty() && std::abs(z-origin)/2 > radius(origin))
+    if (order == 1 && std::abs(z-origin)/2 > radius(origin))
       return detail::checked((moment_about(1,origin)+weighted_about(z,2,origin))/(z-origin));
-    detail::Sum sum;
-    if (!x_.empty()) sum += detail::transform(x_,density_,derivatives_,z,order,origin);
+    if (z.imag() == 0) z.imag(0.);
+    detail::Sum sum, jump;
     double distance = std::numeric_limits<double>::infinity();
-    for (auto [e,w] : poles_) {
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &b = bands()[i];
+      if (bands().size() == 1 && b.regular() && b.full()) {
+        sum += detail::transform(b.grid,b.density,slopes_[i],z,order,origin);
+        continue;
+      }
+      b.panels([&](size_t j, double l, double r) {
+        if (b.density[j-1] == 0. && b.density[j] == 0.) return;
+        distance = std::min(distance,std::max({0.,l-z.real(),z.real()-r}));
+        const auto p = detail::piece(b,slopes_[i],j,l,r);
+        if (!order || z != origin) {
+          if (z == l && p.l != 0.) jump += p.l*detail::edge_factor(b,l);
+          if (z == r && p.r != 0.) jump += -p.r*detail::edge_factor(b,r);
+        }
+        sum += detail::band_transform(b,p,z,order,origin);
+      });
+    }
+    if (jump.value() != 0.) throw std::domain_error("Logarithmic divergence at a spectral jump");
+    for (auto [e,w] : poles()) {
       if (w == 0.0 || (e == origin && order > 0)) continue;
       if (z == e) throw std::domain_error("Evaluation at a discrete pole");
       distance = std::min(distance,std::abs(e-z.real()));
       for (unsigned k = 0; k < order; ++k) w *= e-origin;
       sum += w/(z-e);
     }
-    detail::check_gap(x_,density_,z,distance);
+    if (bands().size() == 1 && bands()[0].regular() && bands()[0].full())
+      detail::check_gap(grid(),density(),z,distance);
+    else detail::check_gap({},{},z,distance);
     return sum.value();
   }
 
   Complex weighted(Complex z, unsigned order) const { return weighted_about(z,order,0.); }
   Complex operator()(Complex z) const { return weighted(z,0); }
+  Complex broadened(double energy, double width) const {
+    detail::require(width > 0 && std::isfinite(width),"Expected positive Lorentzian half width");
+    const Complex z(energy,width);
+    return detail::checked(((*this)(std::conj(z))-(*this)(z))/Complex(0.,2*pi));
+  }
   std::vector<Complex> operator()(std::span<const Complex> z) const {
     return detail::sample(z,[this](Complex v) { return (*this)(v); });
   }
@@ -206,12 +329,14 @@ public:
     detail::require(std::isfinite(magnitude) && magnitude > r, "Tail requires |z| outside the spectral support");
     if (r == 0) return {(*this)(z),0.};
     detail::Sum mass;
-    for (const auto &p : poles_) mass += std::abs(p.weight);
-    for (size_t j = 1; j < x_.size(); ++j) {
-      const auto a = density_[j-1], b = density_[j];
-      mass += (x_[j]-x_[j-1])*std::hypot(std::max(std::abs(a.real()),std::abs(b.real())),
-                                         std::max(std::abs(a.imag()),std::abs(b.imag())));
-    }
+    for (const auto &p : poles()) mass += std::abs(p.weight);
+    for (const auto &band : bands()) band.panels([&](size_t j, double l, double u) {
+      const auto a = band.density[j-1], b = band.density[j];
+      const double scale = std::hypot(std::max(std::abs(a.real()),std::abs(b.real())),
+                                      std::max(std::abs(a.imag()),std::abs(b.imag())));
+      if (band.regular()) mass += (u-l)*scale;
+      else mass += detail::band_integral(band,{l,u,scale,scale,{}},[](double,double) { return 1.; });
+    });
     Complex result = 0;
     for (unsigned k = terms; k > 0; --k) result = scaled_moment(k-1,r)+(r/z)*result;
     const double bound = mass.value().real()/(magnitude-r)*std::pow(r/magnitude,int(terms));
@@ -222,17 +347,17 @@ public:
     detail::require(temperature >= 0 && std::isfinite(temperature), "Invalid temperature");
     if (temperature == 0) {
       detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
-      detail::check_spacing(x_,false);
+      detail::WarningBatch warnings;
       detail::Sum sum;
-      for (const auto &p : poles_) sum += p.weight*fermi(p.energy,0.);
-      for (size_t j = 1; j < x_.size() && x_[j-1] < 0; ++j) {
-        const double h = x_[j]-x_[j-1], width = std::min(x_[j],0.)-x_[j-1];
-        const auto l = density_[j-1], r = density_[j];
-        const auto s = detail::shape(derivatives_,j,h,r-l);
-        // Primitive of the cubic correction t(1-t)[(1-t)l+t*r].
-        const double t = width/h;
-        sum += width*((1-t/2)*l+(t/2)*r+t*((.5-t*(2./3-t/4))*s.l+t*(1./3-t/4)*s.r));
+      for (const auto &p : poles()) sum += p.weight*fermi(p.energy,0.);
+      for (size_t i = 0; i < bands().size(); ++i) {
+        const auto &band = bands()[i];
+        detail::check_spacing(band.grid,false);
+        band.panels([&](size_t j, double a, double b) {
+          if (a < 0) sum += detail::band_moment(band,detail::piece(band,slopes_[i],j,a,std::min(b,0.)),0,1.,0.);
+        });
       }
+      warnings.flush();
       return sum.value();
     }
     const double width = 32*temperature;
@@ -252,11 +377,15 @@ public:
   // correlation. Its weight is specified separately, before the minus sign.
   Complex boson_time(double tau, double beta, Complex static_weight = 0., double atol = 1e-11) const {
     detail::require(detail::finite(static_weight), "Nonfinite static bosonic weight");
-    if (!x_.empty() && x_.front() <= 0 && x_.back() >= 0)
-      detail::require(std::binary_search(x_.begin(),x_.end(),0.) && continuum(0.) == 0.,
+    for (const auto &band : bands()) if (band.window.first <= 0 && band.window.second >= 0) {
+      const auto it = std::lower_bound(band.grid.begin(),band.grid.end(),0.);
+      const bool onset = (band.grid.front() == 0. && band.left_power > 0.) ||
+                         (band.grid.back() == 0. && band.right_power > 0.);
+      detail::require(onset || (it != band.grid.end() && *it == 0. && band.density[it-band.grid.begin()] == 0.),
                       "Bosonic continuum needs an explicit zero-density knot at zero");
+    }
     const auto kernel = [=](double e) { return detail::tau_kernel(e,tau,beta,Statistics::boson); };
-    return detail::checked(thermal(kernel,detail::tau_cuts(tau,beta),atol)-static_weight);
+    return detail::checked(thermal(kernel,detail::tau_cuts(tau,beta),atol,beta)-static_weight);
   }
   std::vector<Complex> boson_time(std::span<const double> tau, double beta, Complex static_weight = 0.,
                                   double atol = 1e-11) const {

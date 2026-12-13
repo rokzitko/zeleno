@@ -31,7 +31,9 @@ def index(page, label):
     return re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text)
 
 
-sections = [r"\part{Practical introduction}"+"\n\n"+chapter("index"),
+heading, intro = chapter("index").split("\n", 1)
+cover, first = intro.split("\n## ", 1)
+sections = [r"\part{Practical introduction}"+"\n\n"+heading+"\n\n## "+first,
             r"\part{Worked calculations}"+"\n\n"+index("README","worked")]
 
 for _, name in calculations():
@@ -53,8 +55,20 @@ sections.extend(chapter(name) for name in ("nrg", "time", "contour", "dyson", "d
 sections.append(r"\part{API reference}"+"\n\n"+chapter("api"))
 sections.append(index("operations","operations"))
 
-# Keep the title and contents free of chapter headers.
-document = "\\clearpage\n\\pagestyle{manual}\n\n" + "\n\n\\clearpage\n\n".join(sections)
+# The web introduction also serves as the illustrated title page.
+document = r"\large" + "\n\n" + cover + r"""
+
+\clearpage
+\normalsize
+\begingroup
+\hypersetup{linkcolor=black}
+\setcounter{tocdepth}{2}
+\tableofcontents
+\endgroup
+\clearpage
+\pagestyle{manual}
+
+""" + "\n\n\\clearpage\n\n".join(sections)
 document = re.sub(r"\]\(\.\./examples/([\w-]+)/\)", r"](#ex-\1)", document)
 document = document.replace("(../examples/README.md)", "(#worked)").replace("(operations.md)", "(#operations)")
 document = document.replace("(../examples/operations.md)", "(#operations)")
@@ -63,9 +77,9 @@ help_text = subprocess.check_output(["pandoc", "--help"], text=True)
 highlight = "--syntax-highlighting=idiomatic" if "--syntax-highlighting" in help_text else "--listings"
 subprocess.run([
     "pandoc", "-f", "markdown+tex_math_dollars+raw_tex", "--pdf-engine=xelatex",
-    "--toc", "--toc-depth=2", "--number-sections", highlight,
+    "--number-sections", highlight,
     "-M", "title=Zeleno", "-M", "subtitle=User’s and Reference Manual · 0.1.0",
     "-V", "geometry:margin=23mm", "-V", "papersize:a4", "-V", "colorlinks=true",
-    "-V", "linkcolor:zeleno", "-V", "urlcolor:zeleno", "-V", "toccolor:black",
+    "-V", "linkcolor:zeleno", "-V", "urlcolor:zeleno",
     "-H", str(root/"tools/manual.tex"), "-o", str(args.output.resolve())
 ], cwd=root/"docs", input=document, text=True, check=True)

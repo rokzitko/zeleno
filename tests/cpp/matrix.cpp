@@ -1,8 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <doctest/doctest.h>
 #include <zeleno/matrix_reconstruction.hpp>
+#include <zeleno/spectrum_io.hpp>
 
 using namespace zeleno;
+
+TEST_CASE("Matrix Dyson residues include a degenerate crossing inside the continuum gap") {
+  const Matrix unit = Matrix::Identity(2,2);
+  const auto plus = MatrixSpectrum::from_bands({{{1,2},{unit,unit},-.5}});
+  const auto s = plus+plus.particle_hole();
+  std::stringstream file;
+  write_spectrum(file,s);
+  const auto copy = read_spectrum<MatrixSpectrum>(file);
+  const auto states = matrix_bound_states(0.*unit,copy,-1.,1.);
+  REQUIRE(states.size() == 1);
+  CHECK(states[0].energy == 0.);
+  // 2 integral_1^2 dE / (sqrt(E-1) E^2) = 1+pi/2.
+  CHECK((states[0].weight-unit/(2+pi/2)).norm() < 1e-13);
+  CHECK((copy.only_poles().moment(0)).isZero(0.));
+}
 
 TEST_CASE("Nambu particle and hole poles are paired across zero") {
   const Matrix unit = Matrix::Identity(2,2);

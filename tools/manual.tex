@@ -7,6 +7,13 @@
 \floatplacement{figure}{H}
 \usepackage{fancyhdr}
 \definecolor{zeleno}{HTML}{006553}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \thispagestyle{empty}%
+  {\sffamily\bfseries\color{zeleno}\fontsize{36}{42}\selectfont\@title\par}%
+  \vspace{4pt}{\Large Green's functions for quantum many-body physics\par}%
+  \vspace{8pt}{\color{zeleno}\hrule height 1pt}\vspace{12pt}}
+\makeatother
 \setlength{\headheight}{14pt}
 \fancypagestyle{manual}{
   \fancyhf{}

@@ -6,6 +6,40 @@
 
 using namespace zeleno;
 
+TEST_CASE("Separate bands preserve a hard gap through projection and exchange") {
+  const Spectrum empty({},{});
+  const std::vector<double> y{.4,.4};
+  const auto s = Spectrum::from_bands({{{-2,-1},y},{{1,2},y}},{{-.25,.1},{.25,.1}});
+  CHECK(s.moment(0) == 1.);
+  CHECK(s.continuum(0.) == 0.);
+  CHECK(s.continuum_gaps() == std::vector<Interval>{{-1.,1.}});
+  CHECK(s.gaps().size() == 3);
+  const auto fit = reconstruct_spectrum(.9*s,std::array{1.});
+  CHECK(fit.spectrum.continuum(.5) == 0.);
+  CHECK(std::abs(fit.spectrum.moment(0)-1.) < 1e-14);
+  std::stringstream file;
+  write_spectrum(file,s,{{"unit","meV"}});
+  SpectrumMetadata labels;
+  const auto copy = read_spectrum(file,&labels);
+  CHECK(labels.at("unit") == "meV");
+  CHECK(copy(Complex(.3,.2)) == s(Complex(.3,.2)));
+  const auto poles = bound_states(0.,2.5*copy.without_poles(),-1.,1.,empty);
+  REQUIRE(poles.size() == 1);
+  CHECK(poles[0].energy == 0.);
+  CHECK(std::abs(poles[0].weight-.5) < 1e-14);
+}
+
+TEST_CASE("Two integrable edges and a shrinking band") {
+  const auto s = Spectrum::from_bands({{{-1,1},{1/pi,1/pi},-.5,-.5}});
+  CHECK(std::abs(s(.7)-chain(.7)) < 2e-14);
+  CHECK(std::abs(s.weight(-.5,.5)-1./3) < 2e-14);
+  const double w = std::ldexp(1.,-20);
+  const Spectrum narrow({.25-w,.25+w},{.5/w,.5/w});
+  CHECK(narrow.poles().empty());
+  CHECK(narrow.moment(0) == 1.);
+  CHECK(std::abs(narrow(Complex(.25,1.))-Complex(0,-1.)) < w*w);
+}
+
 TEST_CASE("Parallel warnings reach the calling thread once, with the worst sample") {
   static const auto caller = std::this_thread::get_id();
   static std::atomic<int> received;

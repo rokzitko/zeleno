@@ -70,6 +70,14 @@ struct GapPoint {
 // displacement from the nearer endpoint, down to adjacent doubles.
 template<class F>
 GapPoint gap_zero(double lower, double upper, const F &value) {
+  // Use zero itself as an anchor when the gap straddles the Fermi level.
+  // Otherwise the last bit of an endpoint sets the resolution near zero.
+  if (lower < 0 && upper > 0) {
+    const double center = value(GapPoint(0.));
+    if (center == 0.) return GapPoint(0.);
+    if (center > 0) lower = 0.;
+    else upper = 0.;
+  }
   const double half = (upper-lower)/2;
   GapPoint point(lower,half);
   double v = value(point);
@@ -99,20 +107,53 @@ void each_gap(std::vector<std::pair<double,double>> support, const F &visit) {
   }
 }
 
-inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> slopes, std::span<const Pole> levels,
-                                    double mass, double lower, double upper) {
+template<class B>
+GapValue band_gap_panel(const B &band, double lo, double hi, bool left, double d,
+                        double near, double far, double l, double r, bool boundary) {
+  const double h = hi-lo;
+  if (band.regular()) return gap_panel(d,h,near,far,l,r);
+  const double power = left ? (hi == band.grid.back() ? band.right_power : 0.)
+                            : (lo == band.grid.front() ? band.left_power : 0.);
+  if (d == 0 && near > 0 && power <= 0) return {std::numeric_limits<double>::infinity(),0.};
+  const bool soft = d == 0 && near > 0;
+  const auto v = edge_integral(band,lo,hi,[&](double u, double v, double weight, double) {
+    const double a = left ? v : u, b = left ? u : v;
+    const double t = a/h, w = b/h;
+    if (d == 0 && !soft) return Complex(weight*(far+w*(w*l+t*r))/h);
+    const double y = w*near+t*far+t*w*(w*l+t*r);
+    if (y == 0.) return Complex{};
+    const double g = soft ? weight*y : weight*y/(d+a);
+    return Complex(g,boundary ? 0. : g/(d+a));
+  },0.,soft && !left,soft && left,d);
+  return {v.real(),v.imag()};
+}
+
+inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Pole> levels,
+                                    double mass, double lower, double upper, std::optional<double> level = {}) {
   require(lower < upper && std::isfinite(upper-lower), "Invalid spectral gap bounds");
-  const auto &x = s.grid();
-  const auto &y = s.density();
   for (const auto &p : levels)
     require(p.energy <= lower || p.energy >= upper, "Discrete weight inside the gap");
-  for (size_t j = 1; j < x.size(); ++j)
-    require((y[j-1] == 0. && y[j] == 0.) || x[j] <= lower || x[j-1] >= upper, "Continuum inside the gap");
+  struct Panel { const Band *band; Piece piece; };
+  std::vector<Panel> panels;
+  for (const auto &b : s.bands()) {
+    const auto d = slopes(b.grid,b.density,b.interpolation);
+    b.panels([&](size_t j, double a, double c) {
+      if (b.density[j-1] == 0. && b.density[j] == 0.) return;
+      require(c <= lower || a >= upper, "Continuum inside the gap");
+      panels.push_back({&b,piece(b,d,j,a,c)});
+    });
+  }
 
   const auto evaluate = [&](GapPoint point, bool boundary = false) -> GapValue {
     Sum g, slope;
     double scale = 0;
     bool band_edge = false;
+    if (level) {
+      // -G^{-1} = level - x + Delta(x) + Sigma(x) decreases in a gap.
+      g += -point.distance(*level);
+      slope += 1.;
+      scale = std::abs(point.distance(*level));
+    }
     for (const auto &p : levels) {
       const double d = point.distance(p.energy);
       if (d == 0.) return {std::copysign(std::numeric_limits<double>::infinity(),p.energy == lower ? 1. : -1.),0.};
@@ -121,15 +162,11 @@ inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> 
       g += term;
       slope += term/d;
     }
-    for (size_t j = 1; j < x.size(); ++j) {
-      if (y[j-1] == 0. && y[j] == 0.) continue;
-      const double h = x[j]-x[j-1];
-      const auto c = shape(slopes,j,h,y[j]-y[j-1]);
-      const bool left = x[j] <= lower;
-      const double d = left ? point.distance(x[j]) : -point.distance(x[j-1]);
-      const auto panel = left
-        ? gap_panel(d,h,y[j].real(),y[j-1].real(),c.r.real(),c.l.real())
-        : gap_panel(d,h,y[j-1].real(),y[j].real(),c.l.real(),c.r.real());
+    for (const auto &[band,p] : panels) {
+      const bool left = p.b <= lower;
+      const double d = left ? point.distance(p.b) : -point.distance(p.a);
+      const auto panel = band_gap_panel(*band,p.a,p.b,left,d,(left ? p.r : p.l).real(),(left ? p.l : p.r).real(),
+                                        (left ? p.s.r : p.s.l).real(),(left ? p.s.l : p.s.r).real(),boundary);
       const double term = left ? panel.g : -panel.g;
       if (d == 0. && std::isinf(term)) return {term,0.};
       band_edge |= d == 0.;
@@ -161,26 +198,36 @@ inline std::optional<Pole> gap_pole(const Spectrum &s, std::span<const Complex> 
 inline std::optional<Pole> bath_pole(const Spectrum &spectrum, double lower, double upper,
                                      double normalization_tolerance = 1e-10) {
   const double mass = detail::dos_mass(spectrum,normalization_tolerance);
-  const auto d = detail::slopes(spectrum.grid(),spectrum.density(),spectrum.interpolation());
-  return detail::gap_pole(spectrum,d,detail::gap_levels(spectrum),mass,lower,upper);
+  return detail::gap_pole(spectrum,detail::gap_levels(spectrum),mass,lower,upper);
 }
 
 // Merge touching support intervals, including coincident atoms and atoms
 // embedded in a band. A single vanishing knot does not split a band.
 inline std::vector<Pole> bath_poles(const Spectrum &spectrum, double normalization_tolerance = 1e-10) {
   const double mass = detail::dos_mass(spectrum,normalization_tolerance);
-  const auto &x = spectrum.grid();
-  const auto &y = spectrum.density();
-  const auto d = detail::slopes(x,y,spectrum.interpolation());
   const auto levels = detail::gap_levels(spectrum);
-  std::vector<std::pair<double,double>> support;
-  for (size_t j = 1; j < x.size(); ++j)
-    if (y[j-1] != 0. || y[j] != 0.) support.emplace_back(x[j-1],x[j]);
-  for (const auto &p : levels) support.emplace_back(p.energy,p.energy);
   std::vector<Pole> result;
-  detail::each_gap(std::move(support),[&](double lower, double upper) {
-    if (const auto pole = detail::gap_pole(spectrum,d,levels,mass,lower,upper)) result.push_back(*pole);
+  detail::each_gap(spectrum.support(),[&](double lower, double upper) {
+    if (const auto pole = detail::gap_pole(spectrum,levels,mass,lower,upper)) result.push_back(*pole);
   });
+  return result;
+}
+
+// Dynamic parts are causal spectral measures; absorb all real static
+// terms into level. Interior poles partition the requested continuum gap.
+inline std::vector<Pole> bound_states(double level, const Spectrum &hybridization, double lower, double upper,
+                                      const Spectrum &self_energy = Spectrum()) {
+  detail::require(std::isfinite(level),"Nonfinite local energy");
+  const auto s = hybridization+self_energy;
+  detail::positive_measure(s);
+  const auto levels = detail::gap_levels(s);
+  std::vector<Pole> result;
+  const auto search = [&](double right) {
+    if (auto p = detail::gap_pole(s,levels,1.,lower,right,level)) result.push_back(*p);
+    lower = right;
+  };
+  for (const auto &p : levels) if (lower < p.energy && p.energy < upper) search(p.energy);
+  search(upper);
   return result;
 }
 

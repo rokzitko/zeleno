@@ -80,6 +80,13 @@ public:
                     "Invalid band or exponent (expected -1 < p <= 16)");
   }
 
+  Band as_band() const {
+    const Complex scale = weight_*((1+p_)/std::pow(std::abs(width_),1+p_));
+    if (weight_ != 0. && scale == 0.) throw std::overflow_error("Power-law prefactor underflow");
+    if (width_ > 0) return Band({edge_,end_},{scale,scale},p_);
+    return Band({end_,edge_},{scale,scale},0.,p_);
+  }
+
   Complex continuum(double e) const {
     detail::require(std::isfinite(e), "Nonfinite frequency");
     if (e < std::min(edge_,end_) || e > std::max(edge_,end_) || weight_ == 0.) return 0.;

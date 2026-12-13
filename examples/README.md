@@ -1,6 +1,6 @@
 # Worked examples
 
-Each directory contains a calculation, its inputs, a derivation or independent check and numerical reference values. Energies are relative to the chemical potential unless specified; $\hbar=k_{\rm B}=1$. Start with the spectral sum rules. The first calculations work through one representation at a time.
+Each directory contains a calculation, its inputs, a derivation or independent check and numerical reference values. Energies are relative to the chemical potential unless specified; $\hbar=k_{\rm B}=1$. Start with the two-band semiconductor to find a bound state, or with the spectral sum rules if you have a table of densities.
 After installing Zeleno, change to the directory of interest and run `python example.py`.
 To find a program that calls a specific routine, search the [operation index](operations.md).
 For standard-library C++ examples, from the same directory run
@@ -20,6 +20,17 @@ cmake --build build
 For instance run `../../build/example_matrix-dyson` from `examples/matrix-dyson/`. For Python with Eigen install from the repository root with `python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`; for the NRG file example install `h5py` or the `hdf5` extra.
 
 The numerical rows follow `reference.dat` in column order. Lines beginning with `#` are supplementary diagnostics. Values in the explanations are rounded. Change one parameter at a time and compare with the limiting cases before applying the same procedure to solver data.
+
+## Bound states, gaps and lattice spectra
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Locate an impurity pole between two bands | [Two-band semiconductor](hard-gap/) | C++, Python |
+| Find states outside a reservoir and recover the sum rule | [Finite-band resonant level](bound-level/) | C++, Python |
+| Follow a magnetic impurity through a zero-energy crossing | [Yu–Shiba–Rusinov states](shiba/) | C++, Python |
+| Measure charge transfer across an insulating gap | [Ionic chain](ionic-chain/) | C++, Python |
+| Distinguish a van Hove peak from a flat band | [Chain, square and Lieb DOS](lattice-dos/) | C++, Python |
+| Resolve a logarithmic saddle without broadening | [Square-lattice DOS](square-saddle/) | C++, Python |
 
 ## Essentials
 
@@ -75,6 +86,18 @@ Both programs write plain text: use `python example.py > curve.dat` or redirect 
 | Separate a bath pole from the continuous weight | [Gapped bands](gapped-bands/) | C++, Python |
 | Subtract a local self-energy pole from an inverse residue | [Pole separation](pole-separation/) | C++, Python |
 | Estimate errors in a pole position and residue | [Bath pole from paired bins](bath-pole/) | C++, Python |
+
+## Gaps, superconductors and bound states
+
+| I want to… | Example | Interfaces |
+|---|---|---|
+| Complete a local continuum with a Dyson pole | [Subgap end state](subgap-state/) | C++, Python |
+| Integrate divergent coherence peaks | [BCS chain](bcs-chain/) | C++, Python |
+| Resolve the particle and hole weights of an impurity | [Andreev bound states](matrix-andreev/) | C++, Python with Eigen |
+| Replace isolated lines by finite-width bands | [Magnetic impurity bands](impurity-band/) | C++, Python |
+| Track the closing of the excitation gap | [Gap closing](gap-closing/) | C++, Python |
+| Combine layers with different thresholds | [Superconducting heterostructure](heterostructure/) | C++, Python |
+| Check normal and anomalous weight in a gap | [Nambu sum rules](matrix-subgap/) | C++, Python with Eigen |
 
 ## Matrix and superconducting systems
 

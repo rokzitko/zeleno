@@ -168,6 +168,40 @@ $$
 
 These formulas require invertible local $G$. A zero of $G$ can signal a bath pole. The routines raise an exception at a singular solve; they do not prescribe a pole weight or add an imaginary regulator.
 
+## Finding bound states of the local propagator
+
+Given a local Hamiltonian $h$, hybridization $\Delta$ and self-energy $\Sigma$, write
+
+$$
+F(z)=G^{-1}(z)=zI-h-\Delta(z)-\Sigma(z).
+$$
+
+Put **all static terms** in $h$. Supply the two dynamic parts as spectral measures with nonnegative scalar or positive semidefinite matrix weights. Their masses have units of energy squared and need not equal one. The local basis is orthonormal. Call `bound_states(level, hybridization, lower, upper, self_energy=Spectrum())` or, with Eigen, `matrix_bound_states(level, hybridization, lower, upper, self_energy=None)`. The respective C++ headers are `<zeleno/bath.hpp>` and `<zeleno/matrix_spectrum.hpp>`. The matrix `level` must be Hermitian.
+
+Search a finite **open** interval free of continuum weight in both dynamic inputs. A pole in either input partitions the search. Between such poles,
+
+$$
+F'(E)=I+\int\frac{dA_\Delta(x)+dA_\Sigma(x)}{(E-x)^2}
+$$
+
+is positive definite. The scalar equation has at most one root per subinterval. Each ordered eigenvalue increases in a matrix problem. Counting signs of the eigenvalues at the two ends locates crossings even when the determinant has the same sign at both ends. For an isolated zero with null-space basis $U$, the residue of $G$ is
+
+$$
+W_b=U[U^\dagger F'(E_b)U]^{-1}U^\dagger .
+$$
+
+The scalar result is $Z_b=1/[1-\Delta'(E_b)-\Sigma'(E_b)]$. A degenerate state gives one matrix residue. If a matrix input pole coincides with a zero in a different channel the regular block must also include the mixing correction derived below. Unresolved signs or multiplicities raise an error. A threshold itself is excluded.
+
+```python
+import zeleno as z
+
+delta = z.Spectrum.from_bands([z.Band([-2,-1],[1,1]), z.Band([1,2],[1,1])])
+p, = z.bound_states(0, delta, -1, 1)
+print(p.energy, p.weight)   # 0, 0.5
+```
+
+Here reflection symmetry pins the zero at the chemical potential and $-\Delta'(0)=2\int_1^2 dx/x^2=1$. The search returns **local lines**. Combine them with the local continuum from the Dyson solution, accounting also for states in other gaps or outside the host. The hybridization density itself is generally different from the local spectral density. See the [dimerized chain](../examples/subgap-state/) and [Andreev states](../examples/matrix-andreev/). For correlated errors rebuild the dynamic measures and repeat the search within `jackknife`; check the number and identity of states in each replica before comparing residues.
+
 ## Isolated poles in scalar gaps
 
 Let $dP(E)$ be the normalized, nonnegative spectral measure of a scalar propagator. Inside an open interval free of spectral weight, $G(x)$ is real and strictly decreasing:

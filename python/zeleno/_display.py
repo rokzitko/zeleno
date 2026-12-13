@@ -12,7 +12,8 @@ def _show(value):
 
 def _record(result):
     cls = type(result)
-    fields = (f"{k}={_show(getattr(result,k))}" for k,v in vars(cls).items() if isinstance(v, property))
+    skip = {"grid", "density", "interpolation"} if hasattr(cls, "bands") else set()
+    fields = (f"{k}={_show(getattr(result,k))}" for k,v in vars(cls).items() if isinstance(v, property) and k not in skip)
     return f"{cls.__name__}({', '.join(fields)})"
 
 
@@ -21,7 +22,7 @@ def install_reprs(core):
         "Pole Transition Finding TailEstimate DysonResult DysonSeries SelfEnergyScan EstimatorComparison "
         "LowEnergy LowEnergyScan LowEnergySecant Suppression CompletedTransform Reconstruction BathSeparation "
         "AdaptiveResult AdaptivePole Projection MatrixPole MatrixEstimate MatrixDysonResult MatrixBathSeparation "
-        "MatrixCompletedTransform MatrixReconstruction TailFit Spectrum MatrixSpectrum "
+        "MatrixCompletedTransform MatrixReconstruction TailFit Band MatrixBand Spectrum MatrixSpectrum "
         "RealFrequencyGF MatsubaraGF ImaginaryTimeGF"
     ).split():
         cls = getattr(core, name, None)
