@@ -44,8 +44,21 @@ inline Shape shape(std::span<const Complex> d, size_t j, double h, Complex delta
   return {checked(h*d[j-1]-delta),checked(delta-h*d[j])};
 }
 
-inline Complex interpolate(Complex left, Complex right, Shape s, double t) {
-  return checked((1-t)*left+t*right + t*(1-t)*((1-t)*s.l+t*s.r));
+// Supply both endpoint distances: t may round to one while v is nonzero.
+// Interpolate from the nearer endpoint to preserve constants and bounds.
+inline double linear(double left, double right, double t, double v) {
+  return t <= v ? std::lerp(left,right,t) : std::lerp(right,left,v);
+}
+
+inline Complex linear(Complex left, Complex right, double t, double v) {
+  return {linear(left.real(),right.real(),t,v),linear(left.imag(),right.imag(),t,v)};
+}
+
+inline Complex interpolate(Complex left, Complex right, Shape s, double t, double v) {
+  if (s.l == 0. && s.r == 0.) return checked(linear(left,right,t,v));
+  // Hermite form retains a quadratic zero at a stationary endpoint.
+  const auto delta = right-left;
+  return checked(v*v*(1+2*t)*left+t*t*(1+2*v)*right+t*v*(v*(delta+s.l)-t*(delta-s.r)));
 }
 } // namespace detail
 } // namespace zeleno

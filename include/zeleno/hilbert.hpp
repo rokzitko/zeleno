@@ -63,6 +63,8 @@ inline Complex panel(double a, double b, Complex left, Complex right, Shape s, C
   // shared knots. Omit the two cancelling logs there, including at z=0.
   Complex fz = std::abs(u) < std::abs(v) ? left + slope*(u/h) : right + slope*(v/h);
   fz += (u/h)*(-v/h)*((-v/h)*s.l+(u/h)*s.r);
+  if (z.imag() == 0 && z.real() > a && z.real() < b)
+    fz = interpolate(left,right,s,u.real()/h,-v.real()/h);
   for (unsigned n = 0; n < order; ++n) fz *= z-origin;
   const Complex log_u = u == 0.0 ? Complex{} : std::log(u);
   const Complex log_v = v == 0.0 ? Complex{} : std::log(v);

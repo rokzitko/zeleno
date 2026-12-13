@@ -97,7 +97,7 @@ class Spectrum {
           const double v = e/x_[j-1];
           return v*(density_[j-1]+t*(v*s.l+t*s.r))*kernel(e);
         }
-        return detail::interpolate(density_[j-1],density_[j],s,t)*kernel(e);
+        return detail::interpolate(density_[j-1],density_[j],s,t,1-t)*kernel(e);
       };
       double a = x_[j-1];
       for (double c : cuts) if (a < c && c < x_[j]) {
@@ -151,9 +151,10 @@ public:
     if (x_.empty() || e < x_.front() || e > x_.back()) return 0.;
     const size_t j = std::lower_bound(x_.begin(),x_.end(),e)-x_.begin();
     if (x_[j] == e) return density_[j];
+    detail::check_zero_panel(x_[j-1],x_[j]);
     const double h = x_[j]-x_[j-1];
     const auto s = detail::shape(derivatives_,j,h,density_[j]-density_[j-1]);
-    return detail::interpolate(density_[j-1],density_[j],s,(e-x_[j-1])/h);
+    return detail::interpolate(density_[j-1],density_[j],s,(e-x_[j-1])/h,(x_[j]-e)/h);
   }
 
   // Change only the numerator. In particular retain the original knot

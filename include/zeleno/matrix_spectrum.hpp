@@ -65,8 +65,12 @@ public:
     if (x_.empty() || e < x_.front() || e > x_.back()) return Matrix::Zero(dimension(),dimension());
     const size_t j = std::lower_bound(x_.begin(),x_.end(),e)-x_.begin();
     if (x_[j] == e) return density_[j];
-    const double t = (e-x_[j-1])/(x_[j]-x_[j-1]);
-    return (1-t)*density_[j-1]+t*density_[j];
+    detail::check_zero_panel(x_[j-1],x_[j]);
+    const double h = x_[j]-x_[j-1];
+    const double t = (e-x_[j-1])/h, v = (x_[j]-e)/h;
+    return density_[j-1].binaryExpr(density_[j],[=](Complex left, Complex right) {
+      return detail::linear(left,right,t,v);
+    });
   }
 
   Matrix operator()(Complex z) const { return apply([=](const Spectrum &s) { return s(z); }); }

@@ -109,7 +109,8 @@ inline LowEnergySecant low_energy_secant(std::span<const double> omega, std::spa
   const size_t l = k-1, r = omega[k] == 0. ? k+1 : k;
   const double h = omega[r]-omega[l];
   const double z = detail::residue((sigma[r].real()-sigma[l].real())/h);
-  const double im = k == r ? std::lerp(sigma[l].imag(),sigma[r].imag(),-omega[l]/h) : sigma[k].imag();
+  if (k == r) detail::check_zero_panel(omega[l],omega[r]);
+  const double im = k == r ? detail::linear(sigma[l].imag(),sigma[r].imag(),-omega[l]/h,omega[r]/h) : sigma[k].imag();
   return {omega[l],omega[r],z,-im};
 }
 
@@ -187,10 +188,19 @@ inline Suppression suppression(std::span<const double> x, std::span<const double
                   std::isfinite(cutoff) && cutoff >= 0, "Invalid threshold or support");
   for (double y : a) detail::require(y >= 0 && std::isfinite(y), "Expected nonnegative spectral density");
   const size_t k = std::lower_bound(x.begin(),x.end(),0.)-x.begin();
-  const double center = std::lerp(a[k-1],a[k],-x[k-1]/(x[k]-x[k-1]));
+  detail::check_zero_panel(x[k-1],x[k]);
+  const double h = x[k]-x[k-1];
+  const double center = detail::linear(a[k-1],a[k],-x[k-1]/h,x[k]/h);
   if (center > cutoff) return {false,{},{}};
   auto crossing = [&](size_t j) {
-    return std::lerp(x[j-1],x[j],(cutoff-a[j-1])/(a[j]-a[j-1]));
+    if (j == k) {
+      // Start at the same A(0) used for the threshold test. Interpolating
+      // across the full panel can put a near-zero crossing on the wrong side.
+      const size_t end = a[k] > cutoff ? k : k-1;
+      return x[end]*((cutoff-center)/(a[end]-center));
+    }
+    const double d = a[j]-a[j-1];
+    return detail::linear(x[j-1],x[j],(cutoff-a[j-1])/d,(a[j]-cutoff)/d);
   };
   Suppression result{true,{},{}};
   for (size_t j = k; j > 0; --j)

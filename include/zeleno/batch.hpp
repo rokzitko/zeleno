@@ -70,7 +70,7 @@ class TransformPlan {
         for (double sign : {-1.,1.}) {
           const double t = (1+sign*u[p])*.5;
           const double v = ((x[j]-c)+h*t)/r;
-          Complex a = detail::interpolate(y[j],y[j+1],shapes_[j],t)*(h*(.5*w[p]));
+          Complex a = detail::interpolate(y[j],y[j+1],shapes_[j],t,1-t)*(h*(.5*w[p]));
           for (auto &s : sums) { s += a; a *= v; }
         }
     }
