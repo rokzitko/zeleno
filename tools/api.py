@@ -141,7 +141,7 @@ for name, cls in sorted(public.items()):
     elif hasattr(cls.__init__, "__nb_signature__"):
         signatures, _ = describe(cls.__init__, name)
         signatures = [sig.removesuffix(" -> None") for sig in signatures]
-    elif cls.__module__ != "zeleno._core":
+    elif cls.__module__ != "zeleno._core" and not issubclass(cls, Warning):
         signatures, _ = describe(cls,name)
     sections.append(entry(name, signatures, inspect.getdoc(cls), fields))
     for key in sorted(k for k in calls if k.startswith(name+".")):

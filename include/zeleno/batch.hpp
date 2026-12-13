@@ -13,16 +13,27 @@ template<class F>
 void parallel_points(size_t count, size_t workers, F evaluate) {
   require(workers > 0, "Expected a positive worker count");
   workers = std::min(workers,count);
+  WarningBatch warnings;
   if (workers <= 1) {
-    for (size_t i = 0; i < count; ++i) evaluate(i);
+    for (size_t i = 0; i < count; ++i) {
+      warnings.index = i;
+      evaluate(i);
+    }
+    warnings.flush();
     return;
   }
-  std::vector<std::future<void>> tasks;
+  std::vector<std::future<std::vector<Notice>>> tasks;
   for (size_t k = 0; k < workers; ++k)
     tasks.push_back(std::async(std::launch::async,[&,k] {
-      for (size_t i = k; i < count; i += workers) evaluate(i);
+      WarningBatch local;
+      for (size_t i = k; i < count; i += workers) {
+        local.index = i;
+        evaluate(i);
+      }
+      return local.take();
     }));
-  for (auto &t : tasks) t.get();
+  for (auto &t : tasks) for (auto &n : t.get()) WarningBatch::add(std::move(n));
+  warnings.flush();
 }
 } // namespace detail
 

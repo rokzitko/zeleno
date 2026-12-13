@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "warnings.hpp"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -32,7 +33,12 @@ template<class T, class Function>
 std::vector<Complex> sample(std::span<const T> points, Function evaluate) {
   std::vector<Complex> result;
   result.reserve(points.size());
-  for (auto x : points) result.push_back(evaluate(x));
+  WarningBatch warnings;
+  for (auto x : points) {
+    warnings.index = result.size();
+    result.push_back(evaluate(x));
+  }
+  warnings.flush();
   return result;
 }
 

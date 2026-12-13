@@ -20,6 +20,12 @@ from ._core import (
     adaptive_convolve, nrg_broaden, nrg_convolve, thermal_convolve, diagnose_thermal_mesh, z_average,
 )
 from . import _core
+
+
+class ZelenoNumericalWarning(RuntimeWarning):
+    """Unusual numerical scales: check input units, mesh precision and resolution."""
+
+
 __version__: str = getattr(_core, "__version__")
 build_info = {"version": __version__, "compiler": _core.__compiler__, "cxx_standard": 20,
               "eigen": hasattr(_core, "damping")}

@@ -22,9 +22,11 @@ class MatrixSpectrum {
   template<class F>
   Matrix apply(const F &f) const {
     Matrix result(dimension(),dimension());
+    detail::WarningBatch warnings;
     for (Eigen::Index j = 0; j < dimension(); ++j)
       for (Eigen::Index i = 0; i < dimension(); ++i)
         result(i,j) = f(element(i,j));
+    warnings.flush();
     return result;
   }
 
@@ -92,6 +94,7 @@ public:
 namespace detail {
 template<class Thermal>
 Matrix completed_matrix_thermal(const MatrixSpectrum &s, std::span<const Matrix> coefficients, Thermal thermal) {
+  WarningBatch warnings;
   Matrix result(s.dimension(),s.dimension());
   for (const auto &m : coefficients) check_like(result,m);
   std::vector<Complex> c(coefficients.size());
@@ -100,6 +103,7 @@ Matrix completed_matrix_thermal(const MatrixSpectrum &s, std::span<const Matrix>
       for (size_t k = 0; k < c.size(); ++k) c[k] = coefficients[k](i,j);
       result(i,j) = thermal(s.element(i,j),c);
     }
+  warnings.flush();
   return result;
 }
 } // namespace detail
@@ -135,6 +139,7 @@ inline CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectru
     std::span<const Matrix> coefficients, const std::optional<Matrix> &constant = {}) {
   const auto n = s.dimension();
   Matrix value(n,n), exterior(n,n);
+  detail::WarningBatch warnings;
   for (const auto &c : coefficients) detail::check_like(value,c);
   if (constant) detail::check_like(value,*constant);
   bool separate = true;
@@ -147,6 +152,7 @@ inline CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectru
       if (r.exterior) exterior(i,j) = *r.exterior;
       else separate = false;
     }
+  warnings.flush();
   return {std::move(value),separate ? std::optional{std::move(exterior)} : std::nullopt};
 }
 

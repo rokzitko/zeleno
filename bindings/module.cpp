@@ -21,6 +21,11 @@ void bind_matrix(nb::module_ &);
 #endif
 
 NB_MODULE(_core, m) {
+  warning_handler = [](const std::string &message) {
+    nb::gil_scoped_acquire acquire;
+    nb::object category = nb::module_::import_("zeleno").attr("ZelenoNumericalWarning");
+    if (PyErr_WarnEx(category.ptr(),message.c_str(),1)) throw nb::python_error();
+  };
   m.attr("__version__") = ZELENO_VERSION;
   m.attr("__compiler__") = ZELENO_COMPILER;
   nb::enum_<Statistics>(m,"Statistics",
