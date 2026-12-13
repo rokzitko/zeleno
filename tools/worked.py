@@ -48,14 +48,14 @@ def on_files(files, config):
 
     nav = []
     for title, name in [("By problem", "README"), ("By operation", "operations")]:
-        text = (examples/f"{name}.md").read_text().replace("../docs/figures/", "../figures/")
+        text = (examples/f"{name}.md").read_text().replace("](../docs/", "](../")
         item = page(title, "index" if name == "README" else name, re.sub(r"\]\(([\w-]+)/\)", r"](\1.md)", text))
         if name == "README":
             nav.append(item)
     for heading, group in groups().items():
         pages = []
         for title, name in group:
-            text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "../figures/")
+            text = (examples/name/"README.md").read_text().replace("](../../docs/", "](../")
             text += f"\n## Input data, programs and reference results\n\nDirectory: `examples/{name}`.\n"
             for file, listing in listings(name):
                 text += f"\n**{file}**\n\n{listing}\n"
