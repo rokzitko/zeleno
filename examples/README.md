@@ -33,6 +33,7 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 | Zero-energy crossing of magnetic subgap states | [Yu–Shiba–Rusinov states](shiba/) |
 | Charge transfer between sublattices | [Ionic chain](ionic-chain/) |
 | Resolution dependence of DOS singularities | [Chain, square and Lieb DOS](lattice-dos/) |
+| Low-energy weight and Green's function | [Power-law singularities and pseudogaps](power-law/) |
 | Hybridization at a van Hove singularity | [Square-lattice bath](square-bath/) |
 | Flat-band contribution to the midpoint | [Lieb lattice in imaginary time](lieb-flat/) |
 | Integrated weight of a squared logarithm | [Body-centered cubic lattice](bcc-peak/) |

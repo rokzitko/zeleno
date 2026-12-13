@@ -1,6 +1,6 @@
 # Getting started
 
-Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles contribute with their exact residues. The continuous part may consist of several disjoint bands with algebraic thresholds or logarithmic van Hove singularities. Only the regular prefactor of each band is interpolated.
+Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles contribute with their exact residues. The continuous part may consist of several disjoint bands with power-law divergences, pseudogaps or logarithmic van Hove singularities. Only the regular prefactor of each band is interpolated.
 
 ![Local spectral density as the coupling, exchange or staggered potential increases.](figures/spectral-map.png)
 
@@ -97,6 +97,32 @@ for eta in (0.04, 0.01):
 ```
 
 Reducing $\eta$ by a factor of four increases the peak height $0.32/(\pi\eta)$ from $2.55$ to $10.19$. The two residues sum to $0.64$ in either case. Integrating the broadened spectrum over the gap would underestimate the discrete weight because the Lorentzian tails extend beyond the gap edges.
+
+## Power-law singularities and pseudogaps
+
+![The three densities of states have equal integrated weight. The solid curves are unbroadened; the dashed curves have a Lorentzian half-width of 0.08 times the half-bandwidth.](figures/power-dos.png)
+
+Finite energy resolution rounds a divergence and fills a pseudogap. Consider the normalized DOS $\rho_r(E)=(1+r)|E/D|^r/(2D)$ for $|E|<D$, with $r>-1$. The weight $W(h)$ within $h$ of zero is $(h/D)^{1+r}$ for $0<h\le D$. It vanishes as $h\to0$ even for the inverse-square-root peak.
+
+Split the band at zero. On $[0,D]$, `left_power=r` supplies the factor $E^r$, leaving a constant prefactor $(1+r)/(2D^{1+r})$. Reflection interchanges `left_power` and `right_power`. For a pure power law with $-1<r\le16$, `PowerBand` lets us specify the integrated weight of each half directly. Here $D=1$:
+
+```python
+import zeleno as z
+
+for r in (-0.5, 0, 0.5):
+    half = z.PowerBand(0, 1, r, weight=0.5)
+    right = z.Spectrum.from_bands([half.as_band()])
+    dos = right + right.reflected()
+    print(r, dos.broadened(0, 0.08).real, dos.weight(-0.01, 0.01).real)
+```
+
+| Exponent $r$ | $\rho_r(0)$ | $\rho_\eta(0)$ at $\eta=0.08$ | $W(0.01)$ |
+|---:|---:|---:|---:|
+| $-1/2$ | Divergent | 1.24153 | 0.1 |
+| $0$ | 0.5 | 0.47459 | 0.01 |
+| $1/2$ | 0 | 0.22370 | 0.001 |
+
+For $r=-1/2$, both `dos.continuum(0)` and `dos(0)` raise an exception, but `weight` integrates through the divergence. For $r=1/2$, `dos.continuum(0)` returns zero and `dos.continuum_gaps()` returns an empty list: the zero is isolated. The [power-law calculation](../examples/power-law/) gives the low-frequency Hilbert transform and the dependence on resolution.
 
 ## Band dispersion and density of states
 

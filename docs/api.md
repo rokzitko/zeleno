@@ -1162,7 +1162,7 @@ Spectrum.broadened(energy: float, width: float) -> complex
 Complex broadened(double energy, double width) const
 ```
 
-[Superconducting heterostructure](../examples/heterostructure/): `lines.broadened(0, 0.25)`.
+[Power-law singularities and pseudogaps](../examples/power-law/): `dos.broadened(0, x)`.
 
 ### Spectrum.continuum
 
@@ -1441,7 +1441,7 @@ Spectrum.weight(lower: float, upper: float) -> complex
 Complex weight(double a, double b) const
 ```
 
-[Body-centered cubic lattice](../examples/bcc-peak/): `peak.weight(-h, h)`.
+[Power-law singularities and pseudogaps](../examples/power-law/): `dos.weight(-x, x)`.
 
 ### Spectrum.weighted
 

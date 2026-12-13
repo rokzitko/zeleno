@@ -3,7 +3,7 @@ from io import StringIO
 import runpy
 import subprocess
 import sys
-from plot_common import plt, root, green, orange, ink, spectrum, save
+from plot_common import plt, root, green, orange, blue, ink, spectrum, save, panels, curve, points, reference
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 import numpy as np
 import zeleno as z
@@ -244,9 +244,62 @@ def lieb_flat():
     save(fig, "lieb-flat")
 
 
+def power_laws():
+    power_law = runpy.run_path(root/"examples/power-law/example.py")["power_law"]
+    models = [(-.5, orange, "o", r"Divergence  $r=-1/2$"),
+              (0., blue, "s", r"Metal  $r=0$"),
+              (.5, green, "^", r"Pseudogap  $r=1/2$")]
+    fig, axes = panels(*(title for _,_,_,title in models))
+    eta = .08
+    w = np.linspace(-1.25, 1.25, 501)
+    for ax, (r, color, _, _) in zip(axes, models):
+        dos = power_law(r)
+        # Draw the two branches separately, leaving the divergence open.
+        x = np.linspace(0, 1, 501)**2
+        if r < 0:
+            x = x[1:]
+        rho = [dos.continuum(e).real for e in x]
+        ax.fill_between(np.r_[-x[::-1],x], np.r_[rho[::-1],rho], color=color, alpha=.19, lw=0)
+        for sign in (-1, 1):
+            curve(ax, sign*np.r_[x,1], np.r_[rho,0], color, label=r"$\eta=0$" if sign == 1 else None)
+        curve(ax, w, -dos(w+1j*eta).imag/np.pi, ink, rf"$\eta/D={eta}$", "--")
+        ax.set(xlim=(-1.25,1.25), ylim=(0,1.35), yticks=[0,.4,.8,1.2], xticks=[-1,0,1],
+               xlabel=r"$\omega/D$")
+    axes[0].set_ylabel(r"$D\,\rho_\eta(\omega)$")
+    axes[1].legend(loc="upper center")
+    save(fig, "power-dos")
+
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 5.4))
+    fig.subplots_adjust(left=.105, right=.98, bottom=.1, top=.84, wspace=.34, hspace=.66)
+    labels = [("Integrated weight", r"$h/D$", r"$W(h)$"),
+              ("DOS at the Fermi level", r"$\eta/D$", r"$D\,\rho_\eta(0)$"),
+              ("Dispersive part", r"$\omega/D$", r"$D\,|\mathrm{Re}\,G^R(\omega)|$"),
+              ("Absorptive part", r"$\omega/D$", r"$-D\,\mathrm{Im}\,G^R(\omega)$")]
+    for ax, (title, xlabel, ylabel) in zip(axes.flat, labels):
+        ax.set_title(title, fontsize=11, pad=8)
+        ax.set(xscale="log", yscale="log", xlim=(6e-5,1), xlabel=xlabel, ylabel=ylabel)
+        ax.grid(axis="y", color="#dce8ee", lw=.65)
+        ax.set_axisbelow(True)
+    exponents, x, weight, center, re, im = reference("power-law")
+    u = np.geomspace(x.min(), x.max(), 160)
+    for r, color, marker, title in models:
+        dos = power_law(r)
+        g = dos(u)
+        values = ([dos.weight(-v, v).real for v in u], [dos.broadened(0, v).real for v in u],
+                  np.abs(g.real), -g.imag)
+        # At x=0.5 the markers would obscure the crossings of the curves.
+        select = (exponents == r) & (x < .5)
+        for ax, y, ref in zip(axes.flat, values, (weight, center, np.abs(re), -im)):
+            curve(ax, u, y, color)
+            points(ax, x[select], ref[select], color, title, marker)
+    fig.legend(*axes[0,0].get_legend_handles_labels(), loc="upper center", ncols=3, fontsize=10)
+    save(fig, "power-law")
+
+
 spectral_map()
 sharp_lines()
 lattice_dos()
 saddle()
 square_bath()
 lieb_flat()
+power_laws()

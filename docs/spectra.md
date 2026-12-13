@@ -123,9 +123,22 @@ Each logarithm vanishes linearly at the opposite edge. The effective algebraic e
 
 For nonzero exponents or logarithm orders, double-exponential quadrature retains the distances to the two endpoints separately. Near an interior real frequency, local subtraction of the edge factor separates a polynomial Cauchy integral, evaluated analytically, from a regular remainder, integrated numerically. Near a pure inverse-square-root threshold the analytic term includes the singular factor itself. This preserves the finite principal value even when the imaginary part is much larger. A nonzero net jump in density produces a logarithmic divergence. Mesh convergence is particularly important for roots close to a threshold, where the interpolation error in $f$ can dominate quadrature and roundoff errors.
 
+### Power-law singularities and pseudogaps
+
+For an interior power law at $E_v$, end one band at $E_v$ and start the next there. Use `right_power` below $E_v$ and `left_power` above it. With finite nonzero prefactors and no logarithms, an exponent $-1<r<0$ gives an integrable divergence and $r>0$ gives a vanishing DOS. A pseudogap at the chemical potential leaves the two intervals of support connected.
+
+The two exponents and amplitudes are independent. For instance, `Band([-1,0], [.25,.25], right_power=-.5)` and `Band([0,1], [.75,.75], left_power=.5)` each carry weight $1/2$, although the DOS diverges on approach to zero from below and vanishes from above. For an even DOS, `reflected()` constructs the other half from a single band. The [power-law example](../examples/power-law/) compares the two signs of $r$ at fixed total weight.
+
+Powers and logarithms can occur at the same edge. On $[0,D]$, `left_power=r, left_log=1` gives the factor $E^r\log(D/E)$, which still vanishes at zero for any $r>0$. For a constant prefactor, a check of the weight follows from $E=D e^{-u}$:
+
+$$
+\int_0^D E^r\left[\log(D/E)\right]^m\thinspace dE
+=\frac{D^{1+r}m!}{(1+r)^{m+1}},\qquad r>-1,\quad m=0,1,2.
+$$
+
 ### Van Hove singularities
 
-A stationary point of the dispersion can produce a divergent DOS without any discrete spectral weight. For an interior power law the two intervals on either side of the critical energy $E_v$ have independent edge exponents at $E_v$. A one-sided square-root cusp on a finite background is the sum of a regular band and a band with exponent $+1/2$ on the appropriate side. Linear interpolation across the cusp would remove the singular slope.
+A stationary point of the dispersion can produce a divergent DOS without any discrete spectral weight. A one-sided square-root cusp on a finite background is the sum of a regular band and a band with exponent $+1/2$ on the appropriate side. Linear interpolation across the cusp would remove the singular slope.
 
 A two-dimensional quadratic saddle point gives rise to a logarithmic divergence of the DOS. The two bands meeting at $E_v$ have `right_log=1` below $E_v$ and `left_log=1` above it. Their meshes and widths may differ. The physical logarithmic scale $\Lambda$ is independent of the width $W$ of either interval:
 

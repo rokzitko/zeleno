@@ -6,7 +6,7 @@
 [Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Algebraic threshold behavior and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
+Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Power-law divergences, pseudogaps and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
 
 The spectral density determines the retarded and Matsubara Green's functions, imaginary-time correlation functions and occupation numbers. Its moments can be compared with exact sum rules.
 
@@ -38,6 +38,30 @@ Particle-hole symmetry pins the bound state to the middle of the gap. Its residu
 ![Host DOS, solution of the pole equation in the gap and the complete impurity spectrum](docs/figures/hard-gap.png)
 
 The arrows mark poles of the impurity Green's function. The two outer poles, just beyond the sharp band edges, each carry about 4.6% of the local weight.
+
+## Power-law singularities and pseudogaps
+
+![An inverse-square-root divergence, a constant DOS and a square-root pseudogap. Lorentzian broadening rounds the peak and fills the pseudogap.](docs/figures/power-dos.png)
+
+The three bands have the same half-bandwidth $D$ and one state per spin. The dashed curves show how finite energy resolution rounds the peak and fills the pseudogap. The solid curves show the underlying DOS, which diverges at zero for $-1<r<0$, is constant for $r=0$ and vanishes at zero for $r>0$:
+
+$$
+\rho_r(E)=\frac{1+r}{2D}\left|\frac{E}{D}\right|^r,\qquad |E|<D.
+$$
+
+With $D=1$, the two entries of `density` give the constant prefactor of $E^r$ on the positive half-axis. Reflection places the same power at the upper edge of the negative-energy band.
+
+```python
+import zeleno as z
+
+for r in (-0.5, 0, 0.5):
+    c = (1 + r) / 2
+    right = z.Spectrum.from_bands([z.Band([0, 1], [c, c], left_power=r)])
+    dos = right + right.reflected()
+    print(r, dos.weight(-0.01, 0.01).real)
+```
+
+The interval contains 10%, 1% and 0.1% of the respective spectral weights. In all three cases the weight within $h$ of zero is $(h/D)^{1+r}$ for $0<h\le D$. The [worked example](examples/power-law/) shows how the exponent determines the low-frequency Green's function and the dependence of the central DOS on the Lorentzian half-width $\eta$.
 
 ## Van Hove singularities and flat bands
 
