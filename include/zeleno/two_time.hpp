@@ -72,7 +72,9 @@ public:
 
   Complex transform(size_t j, double omega) const {
     detail::require(j < times_.size()-1, "Need a nonzero interval after the reference time");
-    return detail::fourier_sum(std::span(times_).subspan(j),columns_[j],omega,times_[j]);
+    const auto t = std::span(times_).subspan(j);
+    detail::check_spacing(t,true);
+    return detail::fourier_sum(t,columns_[j],omega,times_[j]);
   }
 
   RelativeTime wigner_trace(double center) const {

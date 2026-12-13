@@ -18,7 +18,11 @@ inline Complex fourier_sum(std::span<const double> t, std::span<const Complex> v
     const double even = u == 0 ? 1 : std::sin(u)/u;
     const double odd = std::abs(u) < 0.02 ? u*(1./3 - u*u*(1./30 - u*u*(1./840 - u*u/45360)))
                                           : (even-std::cos(u))/u;
-    const double phase = omega*(std::midpoint(t[j-1],t[j])-origin);
+    // Cancel opposite endpoints first. For a displaced time window remove
+    // the common origin first, before rounding a half-step at large times.
+    const double mid = t[j-1] < 0 && t[j] > 0 ? std::midpoint(t[j-1],t[j])-origin
+                                               : std::midpoint(t[j-1]-origin,t[j]-origin);
+    const double phase = omega*mid;
     result += std::polar(h,phase)*(even*(values[j]+values[j-1])+Complex(0,odd)*(values[j]-values[j-1]));
   }
   return result.value();
@@ -67,6 +71,7 @@ inline std::vector<Complex> matsubara_values(std::span<const double> omega, std:
 
 inline Complex fourier(std::span<const double> t, std::span<const Complex> values, double omega, double origin = 0) {
   detail::check_table(t,values);
+  detail::check_spacing(t,true);
   return detail::fourier_sum(t,values,omega,origin);
 }
 
@@ -74,6 +79,7 @@ inline Complex tau_to_iw(std::span<const double> tau, std::span<const Complex> v
                          Statistics statistics = Statistics::fermion) {
   detail::check_table(tau,values);
   detail::require(tau.front() == 0, "Imaginary time must begin at zero");
+  detail::check_spacing(tau,true);
   return detail::fourier_sum(tau,values,matsubara(n,tau.back(),statistics),0);
 }
 
@@ -104,6 +110,7 @@ inline std::vector<Complex> tau_to_iw(std::span<const double> tau, std::span<con
                                       std::span<const int> indices, Statistics statistics = Statistics::fermion) {
   detail::check_table(tau,values);
   detail::require(tau.front() == 0, "Imaginary time must begin at zero");
+  detail::check_spacing(tau,true);
   return detail::sample(indices,[&](int n) {
     return detail::fourier_sum(tau,values,matsubara(n,tau.back(),statistics),0);
   });

@@ -178,3 +178,27 @@ def test_suppression_at_the_threshold():
     cutoff = np.nextafter(z.Spectrum(x,y).continuum(0.).real,np.inf)
     assert z.suppression(x,y,cutoff).right > 0.
     assert z.suppression([-x[1],-x[0]],y[::-1],cutoff).left < 0.
+
+
+def test_fourier_origin():
+    t = 2.**53
+    times = [t,t+2.]
+    with pytest.warns(z.ZelenoNumericalWarning,match="Time mesh"):
+        assert abs(z.fourier(times,[1.,1.],np.pi/2,t)-4j/np.pi) < 3e-16
+    with pytest.warns(z.ZelenoNumericalWarning,match="Time mesh"):
+        assert abs(z.TwoTime(times,[[1.,1.],[1.]]).transform(0,np.pi/2)-4j/np.pi) < 3e-16
+    # For opposite endpoints the large terms cancel before subtracting origin.
+    h = 2.**55
+    assert abs(z.fourier([-h,h],[1.,1.],1.,1.)-2*np.sin(h)*np.exp(-1j)) < 1e-15
+
+
+def test_ordinary_scales_are_quiet():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        s = z.Spectrum([-1.,-1e-20,0.,1e-20,1.],[0.,1.,1.,1.,0.])
+        s.occupation(.1)
+        s.continuum(0.)
+        z.suppression(s.grid,s.density,0.)
+        z.fourier([0.,1.],[1.,1.],2.)
+        z.dyson(1j,.25)
+        z.TransformPlan(s).evaluate([1e-24j,1e20],workers=2)

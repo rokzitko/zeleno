@@ -136,6 +136,8 @@ turns the sum over $j$ into a geometric series. The negative-frequency partner c
 
 `fourier(time, values, omega, origin=0)` integrates a piecewise-linear trace over the supplied time interval, with phase $e^{i\omega(t-\mathrm{origin})}$. It assumes no data outside this interval. A finite observation time produces oscillations on the scale $2\pi/\Delta t_{\mathrm{obs}}$.
 
+For a trace starting at a late time $t_0$, use `origin=t0` to measure the phase from the start of the trace. Zeleno evaluates each midpoint relative to this origin. If you get a [time-mesh warning](diagnostics.md), check the spacing in the original data. Storing $t-t_0$ directly can preserve time differences lost when writing large absolute times.
+
 For retarded data on a common mesh $t_0,\ldots,t_{N-1}$, `TwoTime(times, columns)` accepts $N$ columns. Column $j$ contains $G^R(t_i,t_j)$ for $i=j,\ldots,N-1$, starting with the right limit. `g(i,j)` is zero before the perturbation. `g.transform(j, omega)` fixes **the earlier time** and integrates over relative time $s=t_i-t_j$ up to the last observed point. The final column has no time interval and cannot be transformed. Different columns have different observation times. Use a common cutoff when comparing resolution.
 
 ## Quenches and complex residues
