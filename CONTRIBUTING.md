@@ -33,7 +33,7 @@ The test extra includes `h5py` for synthetic NRG Ljubljana spectra. To compare b
 ZELENO_NRG_BROADEN=/path/to/broaden python -m pytest -q tests/python/test_nrg.py
 ```
 
-Only the executable comparison needs this variable. It uses temporary input and output directories.
+Only the executable comparison needs this variable. It uses temporary input and output directories. The case with `-a` requires a `broaden` that leaves the gap free of lines beyond the accumulation point (see [NRG spectra](docs/nrg.md#fixed-logarithmic-width-and-thermal-crossover)). Older builds differ at the mesh points inside the gap.
 
 ## Solver compatibility
 

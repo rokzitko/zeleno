@@ -59,28 +59,27 @@ inline EstimatorComparison compare_self_energy(std::span<const double> omega, do
   return {scan_self_energy(omega,ratio,floor),scan_self_energy(omega,symmetric,floor),worst,frequency};
 }
 
-// Scalar reciprocal correlators only (F_l = F_r). Use the Schur
-// complement of the spectral matrix at low energy. Optionally blend
-// into the imaginary part of the full complex estimator over [lo,hi].
+// Scalar reciprocal correlators only (F_l = F_r). Use the Schur complement
+// of the spectral matrix below the crossover interval [lo,hi] and blend into
+// the imaginary part of the full complex estimator. For exact correlators the
+// Schur complement is -1/(1/|Im Sigma| + 1/Gamma), Gamma = Im(1/G) - |Im Sigma|:
+// it is accurate only where |Im Sigma| << Gamma, so the interval is required.
 inline SelfEnergyScan spectral_self_energy(std::span<const double> omega, double hartree,
     std::span<const Complex> g, std::span<const Complex> f, std::span<const Complex> composite,
-    std::optional<std::pair<double,double>> crossover = {}, double floor = 0.,
+    std::pair<double,double> crossover, double floor = 0.,
     Interpolation interpolation = Interpolation::linear, KKEndpoint endpoint = KKEndpoint::physical) {
   for (auto v : {g,f,composite}) detail::check_table(omega,v);
-  if (crossover) {
-    const auto [lo,hi] = *crossover;
-    detail::require(lo > 0 && hi > lo && std::isfinite(hi), "Invalid crossover interval");
-  }
+  const auto [lo,hi] = crossover;
+  detail::require(lo > 0 && hi > lo && std::isfinite(hi), "Invalid crossover interval");
   std::vector<Complex> values;
   for (size_t j = 0; j < omega.size(); ++j) {
     const double w = std::abs(omega[j]);
     double im = 0.;
-    if (!crossover || w < crossover->second) {
+    if (w < hi) {
       if (g[j].imag() == 0) throw std::domain_error("Zero imaginary Green function");
       im = composite[j].imag()-(f[j].imag()/g[j].imag())*f[j].imag();
     }
-    if (crossover && w > crossover->first) {
-      const auto [lo,hi] = *crossover;
+    if (w > lo) {
       const double full = improved_self_energy(hartree,g[j],f[j],f[j],composite[j]).imag();
       if (w >= hi) im = full;
       else {

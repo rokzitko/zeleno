@@ -75,7 +75,10 @@ def test_spectral_estimator_reconstructs_dispersion_after_clipping():
     f = np.full(len(w),1-.5j)
     c = np.full(len(w),-.125j)
     edge = z.KKEndpoint.subtracted
-    pure = z.spectral_self_energy(w,2.,g,f,c,endpoint=edge)
+    # The crossover is required; placed beyond the mesh it keeps S_sp throughout.
+    with pytest.raises(TypeError):
+        z.spectral_self_energy(w,2.,g,f,c,endpoint=edge)
+    pure = z.spectral_self_energy(w,2.,g,f,c,crossover=(8.,16.),endpoint=edge)
     np.testing.assert_allclose(np.imag(pure.raw),.125)
     np.testing.assert_array_equal(pure.corrected,[2.]*len(w))
     # The crossover weight is 1/2 at the geometric midpoint.
@@ -87,12 +90,34 @@ def test_spectral_estimator_reconstructs_dispersion_after_clipping():
     np.testing.assert_allclose(np.imag(r.corrected),expected,atol=1e-15)
     np.testing.assert_allclose(np.real(r.corrected),z.kramers_kronig(w,expected,w,2.,endpoint=edge))
     with pytest.raises(ValueError,match="edge"):
-        z.spectral_self_energy(w,2.,g,f,c)
+        z.spectral_self_energy(w,2.,g,f,c,crossover=(.25,4.))
+    for bad in ((0.,1.),(1.,1.),(1.,np.inf)):
+        with pytest.raises(ValueError,match="crossover"):
+            z.spectral_self_energy(w,2.,g,f,c,crossover=bad,endpoint=edge)
     g[0] = 1.
     with pytest.raises(ValueError,match="imaginary"):
-        z.spectral_self_energy(w,2.,g,f,c,endpoint=edge)
+        z.spectral_self_energy(w,2.,g,f,c,crossover=(8.,16.),endpoint=edge)
     # On a pure symmetric branch no division by Im G is needed.
     assert np.isfinite(z.spectral_self_energy(w,2.,g,f,c,crossover=(.1,.2),endpoint=edge).raw[0])
+
+
+def test_spectral_estimator_combines_damping_with_hybridization():
+    # Exact correlators of an impurity, G = 1/(w - eps - Delta - Sigma) with
+    # Gamma = -Im Delta = 0.1 and a self-energy pole at zero: F = Sigma G and
+    # C = Sigma - Sigma_H + Sigma G Sigma. Below the crossover the spectral
+    # estimate is -1/(1/|Im Sigma| + 1/Gamma); above it the symmetric
+    # estimator recovers Im Sigma exactly.
+    w = np.linspace(-2.,2.,81)
+    hartree, gamma = .3, .1
+    sigma = hartree+.25/(w+.05j)
+    g = 1/(w-.2+1j*gamma-sigma)
+    f, c = sigma*g, sigma-hartree+sigma*g*sigma
+    r = z.spectral_self_energy(w,hartree,g,f,c,crossover=(.5,1.),endpoint=z.KKEndpoint.subtracted)
+    low, high = abs(w) < .5, abs(w) >= 1.
+    np.testing.assert_allclose(np.imag(r.raw)[low],-1/(1/abs(sigma.imag[low])+1/gamma),rtol=1e-12)
+    np.testing.assert_allclose(np.imag(r.raw)[high],sigma.imag[high],rtol=1e-12)
+    # At the pole the true damping is 5 but the spectral estimate stays below Gamma.
+    assert sigma.imag[40] == pytest.approx(-5.) and -gamma < np.imag(r.raw)[40] < -.098
 
 
 def test_two_level_bath_and_cancellation():

@@ -22,7 +22,7 @@ int main() {
     std::cout << std::setprecision(16) << s->violations << ' ' << s->clipped << ' '
               << s->minimum_damping << ' ' << minimum << '\n';
   }
-  const auto sp = zeleno::spectral_self_energy(w,1.,g,f,c,{},0.,
+  const auto sp = zeleno::spectral_self_energy(w,1.,g,f,c,{.5,2.},0.,
     zeleno::Interpolation::linear,zeleno::KKEndpoint::subtracted);
   const auto sym = zeleno::improved_self_energy(1.,g[2],f[2],f[2],c[2]);
   std::cout << "# worst ratio frequency: " << zeleno::scan_self_energy(w,ratio).frequency << '\n';

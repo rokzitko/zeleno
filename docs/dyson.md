@@ -69,9 +69,21 @@ S_{\mathrm{sp}}=\mathrm{Im}\thinspace C-
 \frac{(\mathrm{Im}\thinspace F)^2}{\mathrm{Im}\thinspace G}.
 $$
 
-A positive semidefinite spectral matrix with $-\mathrm{Im}\thinspace G>0$ implies $S_{\mathrm{sp}}\le 0$. This estimate discards information in the real parts. In general it is **not** the imaginary part of the symmetric complex expression.
+A positive semidefinite spectral matrix with $-\mathrm{Im}\thinspace G>0$ implies $S_{\mathrm{sp}}\le 0$. This estimate discards information in the real parts. In general it is **not** the imaginary part of the symmetric complex expression. With $\Sigma_s=\Sigma_H+C-F^2/G$ and $\Sigma_r=F/G$ the identity
 
-`spectral_self_energy(omega, hartree, g, f, composite)` uses $S_{\mathrm{sp}}$ throughout by default. The optional `crossover=(lo,hi)` restricts its use to low energies, with $0<l<h$ the two crossover scales. For $l<|\omega|<h$ the interpolation is
+$$
+S_{\mathrm{sp}}=\mathrm{Im}\thinspace\Sigma_s+\frac{(\mathrm{Im}\thinspace\Sigma_r)^2}{\mathrm{Im}\thinspace G^{-1}}
+$$
+
+holds for any data. For exact correlators $\Sigma_r=\Sigma_s=\Sigma$. Define $\Gamma=\mathrm{Im}\thinspace G^{-1}-|\mathrm{Im}\thinspace\Sigma|$, which for an impurity with $G^{-1}=\omega-\epsilon-\Delta-\Sigma$ is the hybridization strength $-\mathrm{Im}\thinspace\Delta$. Then
+
+$$
+S_{\mathrm{sp}}=-\left(\frac{1}{|\mathrm{Im}\thinspace\Sigma|}+\frac{1}{\Gamma}\right)^{-1}.
+$$
+
+The two rates thus combine harmonically, and the result is symmetric in them. Its magnitude never exceeds $\Gamma$. The relative error is $|\mathrm{Im}\thinspace\Sigma|/\Gamma$ to leading order, which in a Fermi liquid vanishes as $\omega^2$. Where $|\mathrm{Im}\thinspace\Sigma|\gg\Gamma$, for example in Hubbard bands or at a self-energy pole in a Mott gap, the damping is suppressed by the factor $\Gamma/|\mathrm{Im}\thinspace\Sigma|$.
+
+`spectral_self_energy(omega, hartree, g, f, composite, crossover)` therefore uses $S_{\mathrm{sp}}$ only at low energies. The required `crossover=(lo,hi)` specifies the two scales, $0<l<h$. Choose $l$ where $|\mathrm{Im}\thinspace\Sigma|\ll\Gamma$. Below $l$ the result is $S_{\mathrm{sp}}$ and above $h$ the imaginary part of the symmetric estimator. For $l<|\omega|<h$ the interpolation is
 
 $$
 t=\frac{\log(|\omega|/l)}{\log(h/l)},\qquad

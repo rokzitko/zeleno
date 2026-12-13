@@ -432,13 +432,16 @@ NB_MODULE(_core, m) {
         "Compare ratio and symmetric estimators from aligned propagator and composite samples. Report "
         "the largest disagreement before damping correction.");
   m.def("spectral_self_energy",[](const Grid &w, Real h, const Data &g, const Data &f, const Data &c,
-                                   std::optional<std::pair<Real,Real>> crossover, Real floor,
+                                   std::pair<Real,Real> crossover, Real floor,
                                    Interpolation method, KKEndpoint edge) {
-    return spectral_self_energy(w,h,g,f,c,crossover,floor,method,edge);
-  },"omega"_a,"hartree"_a,"g"_a,"f"_a,"composite"_a,"crossover"_a=nb::none(),"floor"_a=0.,
+    return spectral_self_energy(w,h,g,f,c,{crossover.first,crossover.second},floor,method,edge);
+  },"omega"_a,"hartree"_a,"g"_a,"f"_a,"composite"_a,"crossover"_a,"floor"_a=0.,
     "interpolation"_a=Interpolation::linear,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>(),
-        "Reconstruct a scalar retarded self-energy using reciprocal correlators, the spectral Schur "
-        "complement and dispersion. Optional crossover bounds must be positive and ordered.");
+        "Reconstruct a scalar retarded self-energy from reciprocal correlators. Below crossover=(lo, hi) "
+        "use the spectral Schur complement, above it the symmetric complex estimator, and reconstruct "
+        "the real part by dispersion. For exact correlators the Schur complement is "
+        "-1/(1/|Im Sigma| + 1/Gamma) with Gamma = Im(1/G) - |Im Sigma|, so lo must lie where "
+        "|Im Sigma| << Gamma. The bounds must satisfy 0 < lo < hi.");
   m.def("hybridization",&hybridization,"zeta"_a,"g"_a,
         "Compute Delta = zeta - 1/g with its cancellation factor; zeta must already include the local "
         "self-energy subtraction.");

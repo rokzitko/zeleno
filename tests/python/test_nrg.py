@@ -60,16 +60,37 @@ def test_shift_and_crossover_boundary():
     p = z.Pole(-.15, 1.+2j)
     w = [-.21, -.1, 0., .21]
     y = z.nrg_broaden([p], w, .5, .08, z.Crossover.peak, accumulation=.1)
-    # Only the first pair is strictly beyond the negative accumulation point.
+    # Only the first frequency is strictly beyond the negative accumulation
+    # point. The shifted line contributes nothing at |omega| <= a.
     def line(x, e):
         return p.weight*np.exp(-(np.log(x/e)/.5-.125)**2)/(.5*x*np.sqrt(np.pi))
-    np.testing.assert_allclose(y, [line(.11,.05), line(.1,.15), 0., 0.], rtol=3e-15)
+    np.testing.assert_allclose(y, [line(.11,.05), 0., 0., 0.], rtol=3e-15)
     # Very close to the crossover 1-exp(-u^2) rounds to zero. At an
     # opposite-sign frequency the Gaussian is the only surviving term.
     x = np.nextafter(1., 0.)
     y = z.nrg_broaden([z.Pole(-1., 1.)], [x], .5, 1., z.Crossover.output)
     expected = -np.expm1(-(np.log(x)/.5)**2)*np.exp(-(x+1)**2)/np.sqrt(np.pi)
     np.testing.assert_allclose(y, [expected], rtol=2e-15, atol=0)
+
+
+@pytest.mark.parametrize("alpha", [.3, .5])
+def test_accumulation_shift_keeps_lines_outside_gap(alpha):
+    # In the shifted coordinate s=|omega|-a a line at |e|>a is an ordinary
+    # log-Gaussian of unit area. Integrate it on a uniform grid in log(s),
+    # where the trapezoidal rule converges spectrally. Inside the gap the
+    # density must vanish identically, also for a line just above a.
+    a = .1
+    for e in (a*(1+1e-4), 1.01*a, 1.1*a, -2*a):
+        d, sign = abs(e)-a, np.sign(e)
+        t = np.linspace(np.log(d)-14*alpha, np.log(d)+14*alpha, 4001)
+        y = np.real(z.nrg_broaden([z.Pole(e, 1.)], sign*(a+np.exp(t)), alpha, 1e-6, z.Crossover.peak, a))
+        assert abs(np.sum(y*np.exp(t))*(t[1]-t[0])-1) < 1e-12
+        gap = sign*np.linspace(0., a, 101)
+        np.testing.assert_array_equal(z.nrg_broaden([z.Pole(e, 1.)], gap, alpha, 1e-6, z.Crossover.peak, a), 0.)
+    # A line inside the gap keeps the unshifted kernel on its half-axis.
+    x = np.array([.03, .05, .2])
+    np.testing.assert_allclose(z.nrg_broaden([z.Pole(.05, 1.)], x, alpha, 1e-6, z.Crossover.peak, a),
+                               z.nrg_broaden([z.Pole(.05, 1.)], x, alpha, 1e-6, z.Crossover.peak), rtol=1e-15)
 
 
 @pytest.mark.parametrize("kernel", [z.Convolution.gaussian, z.Convolution.fermi_derivative])

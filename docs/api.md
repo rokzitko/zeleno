@@ -2651,15 +2651,15 @@ double spectral_distance(std::span<const double> x, std::span<const Complex> a, 
 
 ### spectral_self_energy
 
-Reconstruct a scalar retarded self-energy using reciprocal correlators, the spectral Schur complement and dispersion. Optional crossover bounds must be positive and ordered.
+Reconstruct a scalar retarded self-energy from reciprocal correlators. Below crossover=(lo, hi) use the spectral Schur complement, above it the symmetric complex estimator, and reconstruct the real part by dispersion. For exact correlators the Schur complement is -1/(1/|Im Sigma| + 1/Gamma) with Gamma = Im(1/G) - |Im Sigma|, so lo must lie where |Im Sigma| << Gamma. The bounds must satisfy 0 < lo < hi.
 
 ```text
-spectral_self_energy(omega: Seq[float], hartree: float, g: Seq[complex], f: Seq[complex], composite: Seq[complex], crossover: tuple[float, float] | None = None, floor: float = 0.0, interpolation: Interpolation = Interpolation.linear, endpoint: KKEndpoint = KKEndpoint.physical) -> SelfEnergyScan
+spectral_self_energy(omega: Seq[float], hartree: float, g: Seq[complex], f: Seq[complex], composite: Seq[complex], crossover: tuple[float, float], floor: float = 0.0, interpolation: Interpolation = Interpolation.linear, endpoint: KKEndpoint = KKEndpoint.physical) -> SelfEnergyScan
 <zeleno/estimators.hpp>
-SelfEnergyScan spectral_self_energy(std::span<const double> omega, double hartree, std::span<const Complex> g, std::span<const Complex> f, std::span<const Complex> composite, std::optional<std::pair<double,double>> crossover = {}, double floor = 0., Interpolation interpolation = Interpolation::linear, KKEndpoint endpoint = KKEndpoint::physical)
+SelfEnergyScan spectral_self_energy(std::span<const double> omega, double hartree, std::span<const Complex> g, std::span<const Complex> f, std::span<const Complex> composite, std::pair<double,double> crossover, double floor = 0., Interpolation interpolation = Interpolation::linear, KKEndpoint endpoint = KKEndpoint::physical)
 ```
 
-[Self-energy estimators](../examples/estimator-comparison/): `z.spectral_self_energy(w, 1.0, g, f, 2 * f, endpoint=z.KKEndpoint.subtracted)`.
+[Self-energy estimators](../examples/estimator-comparison/): `z.spectral_self_energy(w, 1.0, g, f, 2 * f, crossover=(0.5, 2.0), endpoint=z.KKEndpoint.subtracted)`.
 
 ### suppression
 

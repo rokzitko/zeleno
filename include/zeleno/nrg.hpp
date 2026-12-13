@@ -36,9 +36,13 @@ inline double log_ratio(double a, double b) {
   return std::log(a)-std::log(b);
 }
 
+// A line beyond the accumulation point has unit weight on |x| > a in the
+// shifted coordinates |x|-a, |e|-a. It contributes nothing to |x| <= a:
+// the unshifted kernel there would add spurious weight inside the gap.
 inline double nrg_log(double x, double e, double alpha, double accumulation = 0) {
   if (x == 0 || e == 0 || std::signbit(x) != std::signbit(e)) return 0;
   double a = std::abs(x), b = std::abs(e);
+  if (b > accumulation && a <= accumulation) return 0;
   if (a > accumulation && b > accumulation) {
     a -= accumulation;
     b -= accumulation;
