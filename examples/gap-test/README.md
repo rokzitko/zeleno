@@ -1,16 +1,16 @@
-# A hard gap or a pseudogap?
+# Distinction between a hard gap and a linear pseudogap
 
-A local spectrum that vanishes at the chemical potential can have either a finite excitation threshold or low-energy states arbitrarily close to zero. A threshold scan distinguishes these possibilities for an exactly known interpolant. No single nonzero cutoff suffices.
+A vanishing density at the chemical potential is consistent with both a finite excitation gap and a pseudogap. The distinction is apparent in the width of the interval on which the density is below a threshold $c$, extrapolated to $c=0$.
 
 ## Two bands with the same sum rules
 
-Compile `example.cpp` or run `python example.py`. The columns are energy and two densities on $[-1,1]$, zero outside. Linear interpolation represents both functions exactly:
+The columns specify the energy and two spectral densities supported on $[-1,1]$. Linear interpolation represents both functions exactly:
 
 $$
 A(E)=4\max(|E|-1/2,0),\qquad B(E)=|E|.
 $$
 
-Both have unit mass, zero first moment and half filling. Their difference changes sign at $|E|=2/3$, inside a panel. `spectral_distance` integrates the absolute difference, splitting at the crossing. It gives $2/3$, twice the mass that must be moved. Integrating the signed difference would give zero.
+Both densities have unit weight, vanishing first moment and half filling. Their difference changes sign at $|E|=2/3$, between mesh points. `spectral_distance` integrates the absolute difference by splitting the intervals at the crossings. The result is $2/3$, twice the spectral weight redistributed between the center and the edges. The signed difference integrates to zero.
 
 ## Expected results
 
@@ -22,7 +22,7 @@ Both have unit mass, zero first moment and half filling. Their difference change
 | 0.05 | -0.5125 | 0.5125 | -0.05 | 0.05 |
 | 0 | -0.5 | 0.5 | 0 | 0 |
 
-The hard gap extrapolates to full width one. The soft interval collapses to a point. An absent crossing on a finite mesh would indicate that the edge was not bracketed, not that it was zero.
+The width tends to unity for the hard gap and to zero for the pseudogap. If the mesh does not bracket a crossing, the corresponding edge is undetermined.
 
 ## Propagating fluctuations in gap filling
 
@@ -33,4 +33,4 @@ Y=-\mathrm{Im}\thinspace G(i/2)=Y_A+(Y_B-Y_A)/8=0.57797171,
 \qquad s_Y=\frac{Y_B-Y_A}{8\sqrt6}=0.01322417.
 $$
 
-`propagate_transform` preserves the anticorrelation between center and edge weights. The mean spectrum already has no hard gap. A smooth imaginary-axis observable with a small statistical error need not identify the threshold. For measured densities repeat the scan at different broadening widths and mesh spacings.
+`propagate_transform` retains the anticorrelation between spectral weights near the center and the band edges. The mean spectrum has no hard gap. A small statistical error in an imaginary-axis observable therefore need not imply a well-determined excitation threshold. For measured densities the threshold extrapolation also depends on the broadening and mesh spacing.

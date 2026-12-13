@@ -1,6 +1,6 @@
 # One Bethe-lattice DMFT update
 
-Use the semicircular density with half-bandwidth $D=1$, hopping scale $t=D/2$, and a trial local self-energy $\Sigma(z)=0.16/z$. The Hartree shift cancels the chemical potential at particle-hole symmetry. At $\beta=32$, set $q=i\omega_n-\Sigma(i\omega_n)$ and compute
+For a semicircular DOS of half-bandwidth $D=1$ the hopping scale is $t=D/2$. We consider a trial local self-energy $\Sigma(z)=0.16/z$ at particle-hole symmetry, where the Hartree shift cancels the chemical potential. At $\beta=32$, with $q=i\omega_n-\Sigma(i\omega_n)$, the DMFT self-consistency equations give
 
 $$
 G=\int\frac{\rho(E)}{q-E}\thinspace dE,\qquad
@@ -8,8 +8,8 @@ G=\int\frac{\rho(E)}{q-E}\thinspace dE,\qquad
 \mathcal G_0=(i\omega_n-\Delta)^{-1}.
 $$
 
-Read frequency and imaginary parts of the local propagator, bath, Weiss field and sampled-minus-analytic bath. The real parts vanish by symmetry. The analytic transform must satisfy the Bethe identity; applying Dyson to the updated Weiss field must recover $G$. This checks one update, not convergence of an impurity solver.
+The output gives the frequency and the imaginary parts of the local propagator, hybridization function, Weiss field and difference between the tabulated and analytic hybridizations. The real parts vanish by symmetry. The Bethe identity and the recovery of $G$ from the updated Weiss field by the Dyson equation test the consistency of a single update. Convergence of the DMFT iteration would additionally require a self-consistent impurity solution.
 
 ![Local propagator, hybridization and new Weiss field in bandwidth units](../../docs/figures/bethe-step.png)
 
-`generate.py` samples 257 equally spaced points. Linear interpolation near the square-root edges leaves mass 0.99974158. The default normalization check rejects it. For this known discretization we explicitly allow $3\times10^{-4}$; the centered bath calculation uses the represented mass $M_0$ in $q-M_0/G_{\rm tab}$. The reference integrates the linear table panel by panel. Refine the grid to test the discrepancy. Do not silently normalize an unknown solver spectrum or subtract the static shift twice.
+Linear interpolation of the 257 equidistant samples produced by `generate.py` underestimates the square-root edges, giving $M_0=0.99974158$. The default normalization test detects the deficit. For this known discretization the tolerance is set explicitly to $3\times10^{-4}$ and the centered expression for the hybridization is $q-M_0/G_{\rm tab}$. The reference integrates the linear interpolant interval by interval. Mesh refinement tests the quadrature input independently of the static shift, which has already been included in $q$. For solver data, renormalization could obscure a genuine loss of spectral weight.

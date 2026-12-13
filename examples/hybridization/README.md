@@ -1,10 +1,10 @@
 # Hybridization of an asymmetric dimer
 
-Extracting a bath by subtracting an inverse propagator from a bare inverse is algebraically simple. On the imaginary axis it can require recovering a quantity of order $1/\omega$ from two numbers of order $\omega$. This two-site problem has an independent answer at every frequency.
+At large imaginary frequency, direct extraction of the hybridization function from the Dyson equation involves a difference of two terms of order $\omega$ whose result is of order $1/\omega$. The asymmetric dimer permits a comparison with an exact expression over the entire frequency range.
 
 ## Two equivalent descriptions
 
-Run `python example.py` or compile `example.cpp`. Each row is an energy and the spectral weight of that eigenstate on the first site. The resolvent is
+Each row specifies an eigenenergy and the spectral weight of that eigenstate on the first site. The corresponding diagonal resolvent is
 
 $$
 G(z)=\frac{3/4}{z+1}+\frac{1/4}{z-1}
@@ -32,6 +32,6 @@ At $z=i\omega$ the scaled columns approach constants:
 
 The final comment identifies the worst **direct** subtraction, at $10^{12}$. At that frequency the imaginary correction is about $7.5\times10^{-13}$ while the two operands are about $10^{12}$.
 
-## Reading the tail
+## High-frequency coefficients
 
-The last limit is the squared hopping, also the local spectral variance. The other is minus that weight times the bath energy. Exchanging the spectral weights leaves the variance fixed but changes the sign of the real tail. A vanishing direct result on this scale would indicate loss of precision, not decoupling of the second site.
+The limit of $-\omega\mathrm{Im}\thinspace\Delta$ is the squared hopping, equal to the local spectral variance. The limit of $\omega^2\mathrm{Re}\thinspace\Delta$ is minus the product of this variance and the bath energy. Exchanging the spectral weights leaves the variance invariant and reverses the sign of the real tail. A vanishing result from direct subtraction at high frequency is a loss of precision rather than evidence for decoupling of the second site.

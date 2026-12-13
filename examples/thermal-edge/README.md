@@ -1,6 +1,6 @@
 # A divergent band edge and a static fluctuation
 
-Large spectral intensity close to zero and a strictly static fluctuation can both affect thermal data. They behave differently as $T\to0$. Compile `example.cpp` or run `python example.py` to compare two independent systems. Each row gives inverse temperature $\beta$, static weight $C$ and oscillator energy $\Omega$.
+An integrable divergence of the fermionic DOS at the chemical potential and a strictly static bosonic fluctuation give qualitatively different low-temperature contributions to thermal averages. We consider two independent systems. Each input row specifies the inverse temperature $\beta$, static weight $C$ and oscillator energy $\Omega$.
 
 ## A fermion band starting at the chemical potential
 
@@ -31,4 +31,4 @@ $$
 | 2 | 0.35244913 | -1.37599174 | -3.0 |
 | 8 | 0.18951216 | -0.33166009 | -4.5 |
 
-On cooling, the oscillator contribution to the midpoint dies away exponentially. The constant $-0.25$ remains, with an integral growing in magnitude like $\beta$. Set $C=0$ to isolate the oscillator: the last column then stays at $-2.5$. A zero-energy commutator pole would instead give a divergent Bose kernel.
+On cooling, the oscillator contribution to the midpoint decays exponentially. The constant $-0.25$ contributes $-0.25\beta$ to the zero-frequency component. For $C=0$ the last column would be independent of temperature and equal to $-2.5$. A zero-energy commutator pole would instead give a divergent Bose kernel.

@@ -1,10 +1,10 @@
 # Completing a spectrum with inverse-square tails
 
-Numerical data stop at a finite frequency. If the last sample is nonzero, setting the spectrum abruptly to zero creates a logarithmic edge in the dispersive part. Here the missing spectrum is specified exactly, so we can also calculate the error in an occupation inferred from the truncated data.
+An abrupt cutoff of a nonzero spectral density introduces a logarithmic singularity in the real part of the propagator. For a model with a known high-energy tail one can calculate both the cancellation of this singularity and the contribution of the omitted states to the occupation.
 
-## Extend the density, not the propagator
+## Continuation of the spectral density
 
-Compile `example.cpp` or run `python example.py`. The two rows of `input.dat` are the endpoints of a constant band. With energies in units of the matching frequency, assume
+The two rows of `input.dat` are the endpoints of a constant band. With energies in units of the matching frequency, the full spectral density is
 
 $$
 A(E)=\begin{cases}
@@ -13,7 +13,7 @@ A(E)=\begin{cases}
 \end{cases}
 $$
 
-The list `[0.,0.,.25]` gives coefficients of $1,1/E,1/E^2$ in **the density**. The interior mass is $1/2$ and each exterior contributes $1/4$. The resulting $G$ is normalized even though the absolute first moment diverges. Do not apply a compact high-frequency moment expansion to the completed measure.
+The list `[0.,0.,.25]` specifies the coefficients of $1,1/E,1/E^2$ in the density. The interior weight is $1/2$ and each exterior contributes $1/4$. The completed spectrum satisfies the normalization sum rule, but its absolute first moment diverges. A high-frequency moment expansion for a compact spectrum is therefore inapplicable.
 
 ## Expected results
 
@@ -32,4 +32,4 @@ At either join the two divergent real parts cancel because the density is contin
 
 ## Occupied weight
 
-Evenness and $f(E)+f(-E)=1$ imply that exactly half the available mass is occupied at every temperature. The comment lines at $\beta=4$ therefore give compact occupation $0.25$, completed occupation $0.5$ and completed $G(\beta^-)=-0.5$. Rescaling the compact band to unit weight would also give $n=0.5$, but it would double the density at the Fermi level.
+Evenness and $f(E)+f(-E)=1$ imply that exactly half the available spectral weight is occupied at every temperature. The comment lines at $\beta=4$ therefore give compact occupation $0.25$, completed occupation $0.5$ and completed $G(\beta^-)=-0.5$. Rescaling the compact band to unit weight would also give $n=0.5$, but it would double the density at the Fermi level.

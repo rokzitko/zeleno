@@ -1,10 +1,10 @@
 # Particle and hole partners of a singlet
 
-An anomalous spectral weight can be negative even when a superconducting spectrum is perfectly physical. How can we remove a negative **eigenvalue** without erasing the relative sign of the particle and hole partners?
+In a singlet superconductor the anomalous spectral weights of particle and hole excitations have opposite signs. Positivity constrains the eigenvalues of the full spectral matrix and is compatible with this sign change. The example illustrates the distinction in a constrained fit to the pole residues.
 
-## A singlet with a known answer
+## Singlet projectors
 
-With Eigen enabled, build `example_matrix-nambu` or run `python example.py`. Use the full spinor $(d_\uparrow,d_\downarrow,d_\uparrow^\dagger,d_\downarrow^\dagger)^T$. The input gives $\xi=0.6$, real gap $\Delta=0.8$ and spurious mass $\epsilon=0.08$. The Bogoliubov–de Gennes Hamiltonian is
+In the full spinor basis $(d_\uparrow,d_\downarrow,d_\uparrow^\dagger,d_\downarrow^\dagger)^T$ the input specifies $\xi=0.6$, a real gap $\Delta=0.8$ and a spurious weight $\epsilon=0.08$. The Bogoliubov–de Gennes Hamiltonian is
 
 $$
 H=\begin{pmatrix}
@@ -17,7 +17,7 @@ D^T & -\xi I_2
 \end{pmatrix}.
 $$
 
-Since $H^2=E^2I_4$ with $E=\sqrt{\xi^2+\Delta^2}=1$, the exact residues at $\pm E$ are $P_\pm=(I_4\pm H/E)/2$. Replace them by $B_-=P_- -\epsilon P_+$ and $B_+=1.04P_+$. The first now has two negative eigenvalues.
+Since $H^2=E^2I_4$ with $E=\sqrt{\xi^2+\Delta^2}=1$, the exact residues at $\pm E$ are $P_\pm=(I_4\pm H/E)/2$. The perturbed input matrices are $B_-=P_- -\epsilon P_+$ and $B_+=1.04P_+$. The former has two negative eigenvalues.
 
 ## Expected results
 
@@ -30,4 +30,4 @@ The fit requires $W_++W_-=I_4$, positive semidefinite weights and reflection wit
 
 ## Coherence and phase
 
-The diagonal weights are $(1\pm\xi/E)/2$. The anomalous weights $\pm\Delta/(2E)$ cancel in the total mass. Clipping individual entries would violate that sum rule. `nambu_rotate` multiplies the particle-hole block by $e^{-i\phi}$, so $\phi=\pi/2$ gives $-0.4i$ on the upper line without changing the excitation energies or the normal weights. Compare phases only after fixing the spinor convention.
+The diagonal weights are $(1\pm\xi/E)/2$. The anomalous weights $\pm\Delta/(2E)$ cancel in the zeroth moment. Clipping individual entries would violate that sum rule. `nambu_rotate` multiplies the particle-hole block by $e^{-i\phi}$, so $\phi=\pi/2$ gives $-0.4i$ on the upper line without changing the excitation energies or the normal weights. A comparison of phases requires a common spinor convention.

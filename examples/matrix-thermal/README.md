@@ -1,10 +1,10 @@
-# Is the apparent orbital coherence real?
+# Apparent orbital coherence from a finite spectral cutoff
 
-A finite measurement window may omit weight in just one orbital combination. In a rotated basis this can mimic an off-diagonal density matrix even when the exact occupations are identical. With Eigen enabled, build `example_matrix-thermal` or run `python example.py`. `input.dat` lists two inverse temperatures.
+A finite measurement interval can exclude weight in only one orbital channel. In a rotated basis this produces an apparent off-diagonal density matrix even when the exact occupations are identical. The input specifies two inverse temperatures.
 
 ## A bound state and an extended channel
 
-Take the orthogonal projectors $P=vv^\dagger$, $Q=I_2-P$ for $v=(1,i)^T/\sqrt2$. The fermionic spectrum is
+For $v=(1,i)^T/\sqrt2$ the orthogonal projectors are $P=vv^\dagger$ and $Q=I_2-P$. The fermionic spectrum is
 
 $$
 A(E)=Q\delta(E)+P a(E),\qquad
@@ -14,13 +14,13 @@ a(E)=\begin{cases}
 \end{cases}
 $$
 
-The compact `MatrixSpectrum` contains the pole and the constant part. Its regular value at zero is $P/4$, its mass $Q+P/2$ and its second moment $P/6$. The completed second moment diverges. At $z=i$ the compact and completed propagators are $-i(Q+\pi P/8)$ and $-i(Q+P/2)$. The code checks both matrices, including their phases.
+The compact `MatrixSpectrum` contains the pole and the constant part. Its regular value at zero is $P/4$, its integrated weight $Q+P/2$ and its second moment $P/6$. The completed second moment diverges. At $z=i$ the compact and completed propagators are $-i(Q+\pi P/8)$ and $-i(Q+P/2)$. The code checks both matrices, including their phases.
 
-Every channel is even in energy. Since $f(E)+f(-E)=1$, the occupation is half the available mass. Truncation gives $n=I_2/2-P/4$ and hence $n_{01}=i/8$. The coefficient list `[zero, zero, p/4]` restores the missing mass. The completed occupation and $-G(\beta^-)$ are both $I_2/2$.
+Every channel is even in energy. Since $f(E)+f(-E)=1$, the occupation is half the available spectral weight. Truncation gives $n=I_2/2-P/4$ and hence $n_{01}=i/8$. The coefficient list `[zero, zero, p/4]` restores the missing weight. The completed occupation and $-G(\beta^-)$ are both $I_2/2$.
 
 ## An odd tail in a bosonic observable
 
-As a second calculation take a fluctuating mode with commutator density $P b(E)$, where $b(E)=E$ for $|E|\le1$ and $b(E)=1/E^3$ outside. There is no static term. The trace of its midpoint function is
+A second example concerns a fluctuating mode with commutator density $P b(E)$, where $b(E)=E$ for $|E|\le1$ and $b(E)=1/E^3$ outside. There is no static term. The trace of its midpoint function is
 
 $$
 B=-\int_0^1\frac{E}{\sinh(\beta E/2)}\thinspace dE
@@ -36,4 +36,4 @@ The odd density cancels the odd denominator of the midpoint kernel. Replacing th
 | 2 | 0.125 | 0 | 0.5 | -0.948062 | -1.187274 |
 | 8 | 0.125 | 0 | 0.5 | -0.142764 | -0.148288 |
 
-The occupation error survives cooling because all deep negative energies are occupied. The bosonic midpoint instead filters out high energies exponentially. Agreement at the midpoint alone gives little evidence for a complete sum rule.
+The occupation error persists as $T\to0$ because the omitted states far below the Fermi level remain occupied. The bosonic midpoint kernel, by contrast, suppresses high energies exponentially. Agreement at the midpoint is therefore a weak test of spectral completeness.

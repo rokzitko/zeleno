@@ -1,10 +1,10 @@
 # Off-diagonal violation of causality
 
-Two orbitals each have positive diagonal spectral weight at a given frequency. Can their coherent superposition have negative weight? It must not for a canonical equilibrium fermion, but a noisy off-diagonal entry can violate this condition.
+Positivity of the diagonal spectral densities in a given basis is necessary but insufficient for a causal fermionic Green's function. A noisy off-diagonal matrix element can produce negative spectral weight in a coherent superposition of the two orbitals.
 
-## Test all orbital combinations
+## Positivity in orbital space
 
-With Eigen enabled, build `example_matrix` or run `python example.py`. Each row contains real and imaginary parts of two consecutive entries of $G^R$. The spectral matrix at this frequency is $A=\Gamma/\pi$, with
+Each input row contains the real and imaginary parts of two consecutive entries of $G^R$. The spectral matrix at the specified frequency is $A=\Gamma/\pi$, with
 
 $$
 G^R=\begin{pmatrix}
@@ -28,6 +28,6 @@ The two eigenvalues before correction are $1\pm2$. `project_damping` holds the H
 |---:|---:|---:|---:|
 | -1 | 1 | 0 | 3 |
 
-## What did the projection cost?
+## Change in the spectral trace
 
-The change removes the negative channel, leaving its orthogonal partner intact. The trace of the damping increases from two to three: the operation does not conserve even the local trace at this frequency. It is the nearest allowed matrix in Frobenius norm at one point. To impose normalization and dispersion across a spectrum, fit the spectral measure and recompute the propagator instead.
+The projection removes the negative eigenvalue and leaves the orthogonal channel invariant. The trace of the damping increases from two to three. Although this gives the nearest positive semidefinite matrix in Frobenius norm at the specified frequency, it imposes neither a global sum rule nor a dispersion relation. Both conditions can be incorporated by fitting the spectral measure and recomputing the propagator.

@@ -1,16 +1,18 @@
 # Nonequilibrium Dyson equations
 
-Use `Contour(real, branch=None)` for a scalar kernel on the forward and backward real-time branches, optionally followed by the vertical branch from $t_0$ to $t_0-i\beta$. The `real` member is a `Keldysh` table. Supply the free propagator $g$ and a **regular**, possibly nonstationary self-energy $\Sigma$ on matching contours. Incorporate instantaneous one-body and Hartree terms into $g$; a discrete sample on the diagonal does not represent a contour delta function. The routines solve the integral equation for a supplied self-energy. Any self-consistency iteration belongs to the calling calculation. In C++ include `<zeleno/contour.hpp>`.
+The contour Dyson equation determines the two-time Green's function for a specified bare propagator $g$ and regular, possibly nonstationary self-energy $\Sigma$. Instantaneous one-body and Hartree terms are included in $g$, since a single diagonal sample cannot represent a contour delta function. If $\Sigma$ depends on $G$, the self-consistency iteration is performed by the calling program.
 
-## Which data specify the initial state?
+`Contour(real, branch=None)` represents a scalar kernel on the forward and backward real-time branches, optionally followed by the vertical branch from $t_0$ to $t_0-i\beta$. The `real` member is a `Keldysh` table. The contours of $g$ and $\Sigma$ must coincide. The C++ implementation is in `<zeleno/contour.hpp>`.
 
-Consider a half-filled Hubbard atom in the centered convention $H=U(n_\uparrow-1/2)(n_\downarrow-1/2)$. At $t=0$ change $U_i$ to $U_f$. The opposite spin is conserved. Its probability to be occupied is $1/2$, but the conditional occupation of the measured spin in that sector is $f_i=1/(1+e^{\beta U_i/2})$. The initial double occupancy is $f_i/2$. Averaging the two sectors gives
+## Initial correlations after an interaction quench
+
+Consider the half-filled Hubbard atom in the centered convention $H=U(n_\uparrow-1/2)(n_\downarrow-1/2)$, with an abrupt change from $U_i$ to $U_f$ at $t=0$. The opposite spin is conserved. Its probability of occupation is $1/2$, but the conditional occupation of the measured spin in that sector is $f_i=1/(1+e^{\beta U_i/2})$. The initial double occupancy is $f_i/2$. Averaging over the two sectors gives
 
 $$
 G^<(t,0)=\frac{i}{2}\cos(U_ft/2)+(f_i-1/2)\sin(U_ft/2).
 $$
 
-Every preparation in this family has $G^<(0,0)=i/2$ and the same post-quench retarded function $-i\theta(t)\cos(U_ft/2)$. The real part of $G^<(t,0)$ nevertheless distinguishes attraction from repulsion in the **initial** state. A solver initialized solely from the occupation can reproduce both the retarded function and the density while missing this entire signal.
+All these preparations have $G^<(0,0)=i/2$ and the same post-quench retarded function $-i\theta(t)\cos(U_ft/2)$. The real part of $G^<(t,0)$ nevertheless distinguishes an initially attractive interaction from a repulsive one. Knowledge of the one-particle occupation and the retarded propagator is thus insufficient to determine the lesser component.
 
 In the [interaction quench](../examples/contour/) the two conditional propagators are represented by a two-level resolvent with energies $\pm U/2$. Rotating their equal-weight sum to the first orbital changes the diagonal energies into a hopping $U/2$. Elimination of the second orbital then gives
 
@@ -22,7 +24,7 @@ The arguments here denote contour times. Each vertex uses the coupling on its ow
 
 ## Langreth rules
 
-Write $\cdot$ for integration with $dt$ from $t_0$ to $t_f$ and $\star$ for integration with $-i\thinspace d\tau$ from $0$ to $\beta$. Use $r$ for a real first and imaginary second argument, $l$ for the reverse order, and $v$ for two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A\ast B$ are
+We denote integration with $dt$ from $t_0$ to $t_f$ by $\cdot$ and integration with $-i\thinspace d\tau$ from $0$ to $\beta$ by $\star$. The superscript $r$ indicates a real first and imaginary second argument, $l$ the reverse order, and $v$ two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A\ast B$ are
 
 $$
 \begin{aligned}
@@ -35,7 +37,7 @@ C^v &= A^v\star B^v .
 \end{aligned}
 $$
 
-With just two real branches omit every vertical integral. In the lesser and greater equations the first real integral ends at $t_1$, the second at $t_2$. The retarded integral runs from $t_2$ to $t_1$ for $t_1>t_2$ and vanishes otherwise. Composite trapezoids use the actual spacings and one-sided endpoint limits, including on nonuniform meshes. In particular a zero-length interval contributes zero; the convolution of two regular kernels has no equal-time jump.
+For a contour consisting of two real branches the vertical integrals are absent. In the lesser and greater equations the first real integral ends at $t_1$, the second at $t_2$. The retarded integral runs from $t_2$ to $t_1$ for $t_1>t_2$ and vanishes otherwise. The composite trapezoidal rule uses the local spacings and one-sided endpoint limits, including on nonuniform meshes. A zero-length interval contributes zero; the convolution of two regular kernels has no equal-time jump.
 
 ## Imaginary and mixed components
 
@@ -50,7 +52,7 @@ With just two real branches omit every vertical integral. In the lesser and grea
 
 In C++ `TimeTable` is `std::vector<std::vector<Complex>>` with the first index selecting a row. In particular, even if $n=m$, `right` and `left` have different argument order. The [C++ atom program](../examples/contour/) constructs both arrays and the two vertical limits explicitly.
 
-`vertical` equals **$i$ times** the usual imaginary-time Green function. For an equilibrium fermion fill the lower triangle, including the diagonal, with $iG_M(\tau_i-\tau_j)$, the strictly upper triangle with $-iG_M(\beta+\tau_i-\tau_j)$ and `minus` with $-iG_M(\beta^-)$. For bosons use the periodic continuation without the minus sign. Supply the mixed components independently. The routines do not infer them from the initial occupation. In a quench, distinguish the initial Hamiltonian on the vertical branch from the final Hamiltonian on the real branches.
+In contour units `vertical` equals $i$ times the usual imaginary-time Green's function. For an equilibrium fermion the lower triangle, including the diagonal, contains $iG_M(\tau_i-\tau_j)$, the strictly upper triangle contains $-iG_M(\beta+\tau_i-\tau_j)$ and `minus` contains $-iG_M(\beta^-)$. For bosons the periodic continuation has a positive sign. The mixed components are independent inputs; the initial occupation alone does not determine them. In a quench the initial Hamiltonian governs the vertical branch and the final Hamiltonian governs the real branches.
 
 As a sign check, a zero-energy level at half filling has $g^<=g^r=i/2$, $g^>=g^l=-i/2$ and $g^v=-i/2$ for $\tau_i\ge\tau_j$, $+i/2$ otherwise. Its minus limit is $+i/2$. Each vertical quadrature panel takes its own interior limits at a jump. Both arguments can cross a jump at the same integration point.
 
@@ -70,11 +72,11 @@ $$
 G^<=g^<+K^R\cdot G^<+K^<\cdot G^A+K^r\star G^l.
 $$
 
-`result.real.occupation(i)` gives the occupation, and `result.real.wigner_trace` uses the full two-time result. The solver propagates lesser and greater data separately. Discretization errors can violate exchange symmetry, so check the imaginary part of occupations and compare both time orderings. Refine both meshes; smooth panel data normally give second-order convergence. Storage scales as $(n+m)^2$ and work as $(n+m)^3$.
+`result.real.occupation(i)` gives the occupation, and `result.real.wigner_trace` uses the full two-time result. The lesser and greater components are propagated separately. Deviations from exchange symmetry and a nonzero imaginary part of the occupation measure discretization errors. For smooth data, simultaneous refinement of the two meshes normally gives second-order convergence. Storage scales as $(n+m)^2$ and the operation count as $(n+m)^3$.
 
 ## Dependence on memory length
 
-At time zero couple two uncorrelated half-occupied levels by a unit hopping. The bare levels have zero energy, so their isolated lesser and greater functions are constant. The self-energy from eliminating the second level is its bare propagator times the square of the hopping.
+Two uncorrelated half-occupied levels at zero energy are coupled by a unit hopping at time zero. Their isolated lesser and greater Green's functions are constant. Eliminating the second level gives a self-energy equal to its bare propagator times the squared hopping.
 
 ```python
 import numpy as np
@@ -95,9 +97,9 @@ The maximum retarded change is $0.41003$ at indices $(64,0)$. The changes in the
 
 `diagnose_memory` reports the maximum absolute changes of the retarded, lesser and greater functions and of the occupation, with the time indices of each maximum. A drift above tolerance is `inconclusive`. Agreement at two cutoffs does not bound the missing history. Changing the observation window in a Wigner transform is a different test: memory truncation changes the evolution itself.
 
-## Convergence experiments with different physical limits
+## Continuum limit at fixed memory cutoff
 
-For a [bath consisting of one coherent level](../examples/memory/), take unit hopping and both site energies zero. Write $G^R(s)=-ix(s)$ at positive lag. The full equation gives $x(s)=\cos s$. With memory restricted to $s\le1$ in the self-energy,
+For a [bath consisting of one coherent level](../examples/memory/) with unit hopping and both site energies zero, the retarded propagator at positive lag can be written as $G^R(s)=-ix(s)$. The full equation gives $x(s)=\cos s$. With memory restricted to $s\le1$ in the self-energy,
 
 $$
 x_c'(s)=-\int_{\max(0,s-1)}^s x_c(u)\thinspace du .
@@ -105,7 +107,7 @@ $$
 
 Up to time one the two solutions coincide. For $1<s<2$ the difference $y=x_c-x$ solves $y''+y=\cos(s-1)$ with $y(1)=y'(1)=0$, so $y(2)=\sin(1)/2$. The cutoff error is finite even on an exact time grid.
 
-| What is varied? | Quantity compared | Observed behavior |
+| Parameter or approximation | Quantity compared | Observed behavior |
 |---|---|---|
 | Real and imaginary spacings in the atom | Error in $G^<(1.7,0)$ | $4.33\times10^{-4}$ to $2.71\times10^{-5}$ from 16 to 64 intervals |
 | Presence of the initial branch in the atom | Same error without the branch | Approaches 0.27683 |

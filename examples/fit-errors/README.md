@@ -1,23 +1,19 @@
-# From Green function errors to a quasiparticle width
+# Correlated errors in the quasiparticle half-width
 
-An impurity calculation usually measures an entire Green function in each statistical bin. Inverting it correlates errors in the real and imaginary parts; fitting a slope then mixes frequencies. How do these correlations affect the inferred quasiparticle width?
+In an impurity calculation each statistical bin generally contains the Green's function at all measured frequencies. Dyson inversion couples the errors in its real and imaginary parts, and the fit to the self-energy combines different frequencies. The resulting covariance enters the uncertainty of the quasiparticle width.
 
-## Specify the estimator first
+## Order of averaging, inversion and fitting
 
-Run `python example.py` or compile `example.cpp`. Each row sets the amplitude of a synthetic
-low-energy self-energy in one independent bin. The measurements are the
-resulting propagators. The bare propagator has a constant bath width of
-$0.25$. Average the measured $G$ before computing $\Sigma=G_0^{-1}-G^{-1}$.
-Inverting each bin first would give a different estimate.
+Each row specifies the amplitude of a synthetic low-energy self-energy in one independent bin. The simulated measurements are the resulting propagators, with a constant bare hybridization width of $0.25$. The estimator $\Sigma=G_0^{-1}-G^{-1}$ is evaluated using the mean measured $G$. Inversion and averaging do not commute.
 
-For $j=-3,\ldots,3$ set $\omega_j=j/8$. The four simulated measurements and the estimator are
+The four simulated measurements and the estimator at frequencies $\omega_j=j/8$, $j=-3,\ldots,3$, are
 
 $$
 G_b(\omega)=\frac{1}{\omega+0.25i-a_b[-2\omega-i(0.01+\omega^2)]},
 \qquad \widehat\Sigma=\omega+0.25i-\frac{1}{\overline G}.
 $$
 
-The bar averages the four bins at each frequency. For each deletion recompute the mean, the inverse, and the same fit on $|\omega|\le0.375$. Fit $\mathrm{Re}\thinspace\widehat\Sigma=A+B\omega$ and $-\mathrm{Im}\thinspace\widehat\Sigma=c+d\omega^2$, and report $Z=1/(1-B)$. The mean of the input amplitudes is one, but the mean propagator is not the propagator at that amplitude.
+The bar denotes the average over the four bins at each frequency. For each deletion the mean, the inverse and the fit on $|\omega|\le0.375$ are recomputed. The fit functions are $\mathrm{Re}\thinspace\widehat\Sigma=A+B\omega$ and $-\mathrm{Im}\thinspace\widehat\Sigma=c+d\omega^2$, with $Z=1/(1-B)$. The mean amplitude is one, but the mean propagator differs from the propagator at that amplitude.
 
 ## Expected results
 
@@ -32,4 +28,4 @@ the same seven points. Inverting before averaging gives $Z=1/3$, $c=0.01$ instea
 
 In Python `propagate` computes $Zc$ on the central values and again for every matching replica. The C++ estimator returns the product as a third observable in the same `jackknife` call. The result is $0.004933\pm0.001109$. The negative covariance reduces the variance of the product relative to independent error propagation at first order. The returned error uses the products themselves.
 
-The bare bath also contributes: the linearized denominator is $\omega/Z+i(0.25+c)$, so the total half-width in this approximation is $Z(0.25+c)=0.09144\pm0.01037$. The four replicas give $0.08173$, $0.09108$, $0.09459$ and $0.09770$. The bath width is fixed, but its contribution to the quasiparticle width fluctuates through $Z$. These are statistical errors at a fixed window; vary the window separately to test the low-energy expansion.
+The bath also contributes to the width. The linearized denominator is $\omega/Z+i(0.25+c)$, so the total half-width in this approximation is $Z(0.25+c)=0.09144\pm0.01037$. The four replicas give $0.08173$, $0.09108$, $0.09459$ and $0.09770$. The bath width is fixed, but its contribution to the quasiparticle width fluctuates through $Z$. The statistical errors refer to a fixed fit interval. The dependence on the interval width provides a separate test of the low-energy expansion.

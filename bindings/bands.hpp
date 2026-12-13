@@ -30,9 +30,10 @@ void bind_spectrum_io(nb::module_ &m, const char *reader) {
 template<class B>
 auto band_type(nb::module_ &m, const char *name) {
   nb::class_<B> type(m,name,
-    "Independent continuum on an increasing mesh. Density stores finite prefactors multiplying "
-    "(E-a)**left_power (b-E)**right_power and powers left_log, right_log (0, 1 or 2) of "
-    "log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.");
+    "Continuum on an increasing energy mesh from a to b. The array density tabulates the finite "
+    "prefactor of (E-a)**left_power and (b-E)**right_power. The logarithms log((b-a)/(E-a)) "
+    "and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). "
+    "The window restricts the support without changing the threshold energies or logarithmic scales.");
   type.def_prop_ro("grid",[](const B &b) { return array_result(b.grid); },nb::rv_policy::move)
     .def_prop_ro("density",[](const B &b) { return b.density; })
     .def_prop_ro("left_power",[](const B &b) { return b.left_power; })
@@ -53,18 +54,19 @@ auto spectrum_type(nb::module_ &m, const char *name, const char *doc) {
     .def("gaps",&S::gaps,"Bounded open gaps between support components, split at discrete lines.")
     .def("continuum_gaps",&S::continuum_gaps,"Bounded gaps of the continua, ignoring discrete levels.")
     .def("poles_in",real_args(&S::poles_in),"lower"_a,"upper"_a,"Select lines in [lower, upper) in input order.")
-    .def("restrict",real_args(&S::restrict),"lower"_a,"upper"_a,"Keep the measure on [lower, upper), preserving interpolation.")
+    .def("restrict",real_args(&S::restrict),"lower"_a,"upper"_a,"Restrict the spectrum to [lower, upper) with the original interpolant.")
     .def("weight",real_args(&S::weight),"lower"_a,"upper"_a,"Integrate the full measure on [lower, upper).")
     .def("pole_weight",real_args(&S::pole_weight),"lower"_a,"upper"_a,"Sum residues on [lower, upper).")
     .def("continuum_weight",real_args(&S::continuum_weight),"lower"_a,"upper"_a,"Integrate only the continua on [lower, upper).")
     .def("without_poles",&S::without_poles,"Return the continuum part, retaining the individual meshes.")
     .def("only_poles",&S::only_poles,"Return the discrete part without broadening.")
     .def("broadened",real_args(&S::broadened),"energy"_a,"width"_a,
-         "Sample the Lorentzian convolution of this measure at energy with positive half width.")
+         "Evaluate the spectral density after convolution with a Lorentzian of positive half-width.")
     .def("shifted",real_args(&S::shifted),"offset"_a,"Translate all energies by offset.")
     .def("reflected",&S::reflected,"Reflect all energies through zero, leaving residues unchanged.")
     .def("merge_poles",real_args(&S::merge_poles),"tolerance"_a=0.,
-         "Group levels within an absolute tolerance of the lowest energy in each group and sum at that energy.")
+         "Sum the residues of levels within an absolute tolerance of the lowest energy in each group. "
+         "The combined pole lies at that energy.")
     .def("__add__",&S::operator+,nb::is_operator())
     .def("__mul__",&S::operator*,nb::is_operator())
     .def("__rmul__",&S::operator*,nb::is_operator());

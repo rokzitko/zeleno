@@ -1,6 +1,6 @@
-# A density on the fermionic Matsubara mesh
+# Matsubara Green's function of a rectangular band
 
-Take a flat density $1/3$ between $-1$ and $2$. At inverse temperature $\beta=16$ the first fermion frequency is $\pi/16$, not zero. Evaluate the spectral integral at the complex arguments returned by `matsubara_grid`. Integrating the flat band analytically gives
+Consider a constant spectral density $1/3$ on $[-1,2]$ at inverse temperature $\beta=16$. The lowest positive fermionic frequency is $\pi/16$. The spectral integral at the complex arguments $i\omega_n$ returned by `matsubara_grid` has the analytic form
 
 $$
 G(z)=\int_{-1}^{2}\frac{dE}{3(z-E)}
@@ -11,4 +11,4 @@ The columns are the **real** frequency $\omega_n$, the two components of $G(i\om
 
 ![Positive fermionic frequency samples](../../docs/figures/density-iw.png)
 
-The reference uses principal logarithms in the upper half-plane. Passing the first column directly to the spectrum would instead evaluate a retarded curve. This is a forward integral, so no analytic continuation is involved.
+The reference uses principal logarithms in the upper half-plane. The first column contains $\omega_n$, so its use as a real argument would yield the retarded boundary value. Evaluation at $i\omega_n$ is a direct spectral integral and requires no analytic continuation of numerical data.

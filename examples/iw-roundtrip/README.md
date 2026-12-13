@@ -1,8 +1,8 @@
-# A solver file with only positive frequencies
+# Fourier transformation of positive Matsubara frequencies
 
-`generate.py` writes 64 rows of frequency, real and imaginary parts for one level at $\epsilon=1/2$, $\beta=8$. Check the coordinates before reflecting. Here the spectral weights are real, so $G(-i\omega)=\overline{G(i\omega)}$. This is an assumption about the measured operators; it fails for general mixed correlators.
+For a single level at $\epsilon=1/2$ and $\beta=8$, `generate.py` tabulates 64 positive Matsubara frequencies and the real and imaginary parts of $G$. After verification of the frequency mesh, the negative-frequency values follow from $G(-i\omega)=\overline{G(i\omega)}$. This relation relies on the reality of the spectral weights and need not hold for mixed correlators.
 
-The raw Fourier sum averages over the jump. Instead subtract $1/z+\epsilon/z^2$ on the supplied mesh and add its infinite transform:
+At a discontinuity the Fourier series converges to the average of the two one-sided limits. The correct endpoint values can be recovered by subtracting $1/z+\epsilon/z^2$ on the finite mesh and adding its infinite Fourier transform analytically:
 
 $$
 G_N(\tau)=\frac{2}{\beta}\mathrm{Re}\sum_{n=0}^{N-1}
@@ -15,4 +15,4 @@ Columns: time, corrected sum, raw sum and corrected error against $-e^{-\epsilon
 
 ![Endpoint error before and after restoring two moments](../../docs/figures/iw-roundtrip.png)
 
-Double the number of time intervals to reduce the return error. Increase the input frequency cutoff separately to test the inverse transform. An endpoint check alone cannot detect an incorrect layout when the supplied zeroth moment imposes the jump.
+The error in the transformation back to frequency space decreases on refining the time mesh. The error in the inverse transform can be assessed independently by increasing the input frequency cutoff. Since the supplied zeroth moment fixes the jump, the endpoint sum rule alone is insufficient to verify the frequency ordering.

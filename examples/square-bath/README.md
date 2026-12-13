@@ -1,25 +1,25 @@
-# Why does the square-lattice bath vanish where the DOS diverges?
+# Suppression of the hybridization at a van Hove singularity
 
-In single-site DMFT the impurity is coupled to the rest of the lattice through a hybridization function $\Delta$. Even for **noninteracting** electrons this bath can look quite different from the density of states of the original lattice. Consider the half-filled nearest-neighbor square lattice with $D=4t=1$, zero site energy and one state per spin.
+In single-site DMFT the hybridization function $\Delta$ describes the coupling of the impurity to the rest of the lattice. On the half-filled square lattice its spectral density vanishes at the Fermi level, where the local DOS diverges. This effect is already present at $U=0$. We assume nearest-neighbor hopping, $D=4t=1$, zero site energy and one state per spin.
 
-![The DOS grows as the bath damping falls. The real part of the local propagator has a step at zero.](../../docs/figures/square-bath.png)
+![Square-lattice DOS, hybridization strength and real part of the local Green's function near half filling.](../../docs/figures/square-bath.png)
 
-The first two panels approach the saddle from left to right. The third uses signed frequency. Curves use the energy-domain measure; dots use the analytic lattice Green function. The points nearest zero on the right are at nonzero frequencies.
+In the first two panels $|\omega|$ decreases from left to right. The third panel shows the discontinuity at $\omega=0$ as a function of signed frequency. The curves are obtained by spectral integration and the points from the analytic lattice Green's function at nonzero frequencies.
 
-## Put the saddle in the measure
+## Singular and regular contributions to the DOS
 
-For $x=|E|/D$ write $D\rho(E)=F(x)\log(4/x)$. With the elliptic **parameter** convention,
+With $x=|E|/D$ the DOS can be written as $D\rho(E)=F(x)\log(4/x)$. In the parameter convention for the complete elliptic integral $K$,
 
 $$
 F(x)=\frac{2K(1-x^2)}{\pi^2\log(4/x)}
 =\frac{1}{\pi\thinspace\mathrm{AGM}(1,x)\log(4/x)},\qquad F(0)=\frac{2}{\pi^2}.
 $$
 
-Here AGM is the common limit of the arithmetic and geometric means, iterated in parallel. The two positive-energy bands represent $F(x)\log(1/x)$ and $F(x)\log 4$. Reflect both about zero. The second term is essential: the logarithmic factor in the first vanishes at the outer edge, where the DOS is actually $1/(\pi D)$.
+Here AGM denotes the arithmetic-geometric mean. The positive-energy branch is the sum of two contributions, $F(x)\log(1/x)$ and $F(x)\log 4$. The second term accounts for the entire DOS at the outer edge, $\rho(D)=1/(\pi D)$, since the first vanishes there. The negative-energy branch follows by reflection.
 
-Only the finite prefactor is interpolated, on 2048 cosine-spaced panels per half. Check convergence by halving this count. The moments in the comment line should be $M_0=1$ and $M_2=4t^2=1/4$, the latter from the four ways to hop out and back.
+Only $F(x)$ is interpolated, on 2048 cosine-spaced intervals per half-band. Halving the number of intervals provides a convergence test. The moments reported in the comment line can be compared with $M_0=1$ and $M_2=4t^2=1/4$. The second moment counts the four two-step hopping paths that return to the initial site.
 
-## Invert the local propagator
+## Hybridization function
 
 The input is $\omega/D$. Output columns are $\omega/D$, $D\rho(\omega)$, $D\thinspace\mathrm{Re}\thinspace G^R(\omega)$ and $-\mathrm{Im}\thinspace\Delta^R(\omega)/D$. On the real axis at $U=0$,
 
@@ -28,10 +28,10 @@ $$
 -\mathrm{Im}\thinspace\Delta^R(\omega)=\frac{\pi\rho(\omega)}{|G^R(\omega)|^2}.
 $$
 
-For the independent reference, continue the square-lattice resolvent $2K(D^2/z^2)/(\pi z)$ to the upper rim. With $x=|\omega|/D$ inside the band,
+An independent expression follows by continuing the square-lattice resolvent $2K(D^2/z^2)/(\pi z)$ to the real axis from the upper half-plane. For $0<x=|\omega|/D<1$,
 
 $$
 D G^R(\omega)=\frac{2}{\pi}\left[\mathrm{sgn}(\omega)K(x^2)-i K(1-x^2)\right].
 $$
 
-The one-sided limits of $D\thinspace\mathrm{Re}\thinspace G^R$ are $-1$ and $+1$. The imaginary part diverges, so the damping vanishes as $\pi D/[2\log(4/x)]$. At $x=10^{-8}$ the DOS is $4.01373/D$ and the damping is only $0.07881D$. A finite cap on the input peak would leave a spurious residual damping. The calculation uses no broadening and no interacting self-energy.
+The real part of $DG^R$ tends to $\pm1$ as $\omega\to0^\pm$. The logarithmic divergence of the imaginary part implies that the hybridization strength vanishes as $\pi D/[2\log(4/x)]$. At $x=10^{-8}$ the DOS is $4.01373/D$ and the hybridization strength is $0.07881D$. Cutting off the divergence of the DOS at a finite height would introduce a spurious residual hybridization at the Fermi level.

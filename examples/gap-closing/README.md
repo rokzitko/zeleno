@@ -1,7 +1,7 @@
-# When do two impurity bands close the gap?
+# Closure of the excitation gap by overlapping impurity bands
 
-The input gives the positive band center $e$ and half-width $w$. Each of the two reflected impurity bands carries mass 0.1; the host starts at $|E|=1$. The chemical potential is zero. This model varies bandwidth independently of weight.
+Two impurity bands centered at $\pm e$ have a common half-width $w$ and fixed weight $0.1$ each. The host continuum begins at $|E|=1$. The input specifies $e$ and $w$ relative to a chemical potential of zero.
 
-The full central gap is $2\max(e-w,0)$. Read the output as width parameter, number of connected components, full gap, density at zero and integrated subgap weight. The support changes from four components to three when $w=e$. At contact the equal one-sided densities give $A(0)=0.2$. For $w>e$ both bands contribute in a neighborhood of zero and the densities add. The integrated weight stays 0.2.
+The central gap has width $2\max(e-w,0)$. The output gives $w$, the number of connected components of the support, the gap width, the density at zero and the integrated subgap weight. At $w=e$ the two impurity bands touch, reducing the number of components from four to three. Their common one-sided density gives $A(0)=0.2$. For $w>e$ the two densities add throughout the overlap region. The integrated subgap weight remains $0.2$.
 
-Counting nonzero pixels in a broadened plot gives a width-dependent answer even for isolated poles. Use the specified spectral support for this question. A closure of the excitation gap alone does not establish that the superconducting order parameter has vanished.
+The gap is determined from the support of the unbroadened spectrum. Lorentzian broadening would produce a finite density at zero even for isolated subgap poles. Closure of the excitation gap does not by itself imply the disappearance of the superconducting order parameter.

@@ -72,16 +72,15 @@ NB_MODULE(_core, m) {
          "retarded boundary on the real axis.")
     .def("as_band",&PowerBand::as_band,"Return this normalized power law as an independent continuum component.")
     .def("continuum",real_args(&PowerBand::continuum),"energy"_a,
-         "Interpolate only the regular spectral density at one energy; no discrete mass is included.")
+         "Evaluate the power-law density at the specified energy.")
     .def("moment",&PowerBand::moment,"n"_a,
-         "Integrate E**n against the entire measure, including line weights. Order zero is total "
-         "spectral mass.")
+         "Return the nth moment of the power-law band. The zeroth moment is its integrated weight.")
     .def("occupation",real_args(&PowerBand::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
     .def("imaginary_time",real_args(&PowerBand::imaginary_time),"tau"_a,"beta"_a,"atol"_a=1e-11,
-         "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
-         "beta is inverse temperature and atol is absolute.");
+         "Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. "
+         "Endpoint values are one-sided; atol is the absolute integration tolerance.");
   m.def("hilbert",[](const Grid &x, const Data &y, Complex z, Interpolation method, unsigned order) {
     return hilbert(x,y,z,method,order);
   },"energy"_a,"density"_a,"z"_a,"interpolation"_a=Interpolation::linear,"order"_a=0,
@@ -94,17 +93,17 @@ NB_MODULE(_core, m) {
     return array_result(kramers_kronig(x,y,w,c,method,edge));
   },"energy"_a,"imaginary"_a,"omega"_a,"constant"_a=0.,"interpolation"_a=Interpolation::linear,
     "endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>(),
-        "Return Re F on omega from signed Im F on increasing energies plus the real constant at "
-        "infinity. Nonzero cutoff endpoints diverge unless explicitly subtracted.");
+        "Reconstruct Re F from the signed imaginary part on an increasing mesh and the real constant "
+        "at infinity. A nonzero imaginary part at a sharp cutoff gives a logarithmic divergence there.");
   nb::class_<Pole>(m,"Pole",
-    "Discrete line at a real energy. Weight is integrated mass, possibly complex, not density.")
+    "Discrete transition at a real energy. Its residue is the integrated spectral weight, which may be complex.")
     .def(nb::init<Real,Complex>(),"energy"_a,"weight"_a)
     .def_ro("energy",&Pole::energy).def_ro("weight",&Pole::weight);
   m.def("bin_poles",[](const std::vector<Pole> &p, const Grid &grid) {
     return bin_poles(p,grid);
   },"poles"_a,"grid"_a,
-        "Assign integrated masses to grid bins; the result contains discrete poles, not samples per "
-        "energy.");
+        "Distribute each pole between adjacent mesh points while preserving its weight and first moment. "
+        "The result is a discrete spectrum.");
   nb::class_<TailEstimate>(m,"TailEstimate",
     "Moment expansion value and absolute truncation bound, excluding roundoff and data errors.")
     .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
@@ -113,13 +112,14 @@ NB_MODULE(_core, m) {
          "left_power"_a=0.,"right_power"_a=0.,"interpolation"_a=Interpolation::linear,"window"_a=nb::none(),
          "left_log"_a=0,"right_log"_a=0);
   spectrum_type<Spectrum>(m,"Spectrum",
-    "Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for "
-    "multiple grids, algebraic thresholds or logarithmic singularities. Calling it integrates dA(E)/(z-E); "
-    "real arguments select the retarded boundary.")
+    "Spectral representation of a scalar Green's function. The constructor from_bands admits "
+    "independent meshes, algebraic thresholds and logarithmic singularities. Discrete poles enter "
+    "the spectral integral with their residues, without broadening. A real argument selects the "
+    "retarded boundary value.")
     .def(nb::init<Grid,Data,std::vector<Pole>,Interpolation>(),"energy"_a=Grid{},"density"_a=Data{},
          "poles"_a=std::vector<Pole>{},"interpolation"_a=Interpolation::linear)
     .def_static("from_bands",&Spectrum::from_bands,"bands"_a,"poles"_a=std::vector<Pole>{},
-         "Sum independent continuum bands and exact discrete masses. Overlapping densities add.")
+         "Combine independent continuum bands and discrete poles. Overlapping densities add.")
     .def_static("from_poles",&Spectrum::from_poles,"poles"_a,
          "Build a pure line spectrum from integrated weights without adding a numerical width.")
     .def_static("from_density",[](const Grid &x, const Data &y, Interpolation method) {
@@ -138,13 +138,14 @@ NB_MODULE(_core, m) {
     .def_prop_ro("interpolation",&Spectrum::interpolation)
     .def("__call__",[](const Spectrum &s, const Data &z) { return array_result(s(z)); },
          "z"_a,nb::call_guard<nb::gil_scoped_release>(),
-         "Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are "
-         "retarded; a pole or uncancelled logarithmic singularity is an error.")
+         "Evaluate the spectral integral of dA(E)/(z-E) at one or more frequencies. Real arguments "
+         "select the retarded limit. Evaluation at a pole or divergent threshold raises an exception.")
     .def("__call__",[](const Spectrum &s, Complex z) { return s(z); },"z"_a,
-         "Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are "
-         "retarded; a pole or uncancelled logarithmic singularity is an error.")
+         "Evaluate the spectral integral of dA(E)/(z-E) at one or more frequencies. Real arguments "
+         "select the retarded limit. Evaluation at a pole or divergent threshold raises an exception.")
     .def("continuum",real_args(&Spectrum::continuum),"energy"_a,
-         "Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.")
+         "Evaluate the continuous part of the spectral density, including all threshold factors. "
+         "Evaluation at a divergent edge raises an exception.")
     .def("weighted",&Spectrum::weighted,"z"_a,"order"_a,
          "Integrate E**order dA(E)/(z-E), including explicit pole contributions.")
     .def("weighted_about",real_args(&Spectrum::weighted_about),"z"_a,"order"_a,"origin"_a,
@@ -153,8 +154,7 @@ NB_MODULE(_core, m) {
          "Evaluate the compact-support moment expansion outside the support radius with an absolute "
          "omitted-tail bound.")
     .def("moment",&Spectrum::moment,"n"_a,
-         "Integrate E**n against the entire measure, including line weights. Order zero is total "
-         "spectral mass.")
+         "Integrate E**n over the continuum and discrete poles. The zeroth moment is the total spectral weight.")
     .def("moment_about",real_args(&Spectrum::moment_about),"n"_a,"origin"_a,
          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
     .def("occupation",real_args(&Spectrum::occupation),"temperature"_a,"atol"_a=1e-11,
@@ -163,21 +163,21 @@ NB_MODULE(_core, m) {
     .def("imaginary_time",[](const Spectrum &s, const Grid &t, Real b, Real tol) {
       return array_result(s.imaginary_time(t,b,tol));
     },"tau"_a,"beta"_a,"atol"_a=1e-11,nb::call_guard<nb::gil_scoped_release>(),
-         "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
-         "beta is inverse temperature and atol is absolute.")
+         "Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. "
+         "Endpoint values are one-sided; atol is the absolute integration tolerance.")
     .def("imaginary_time",real_args(nb::overload_cast<double,double,double>(&Spectrum::imaginary_time,nb::const_)),
          "tau"_a,"beta"_a,"atol"_a=1e-11,
-         "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
-         "beta is inverse temperature and atol is absolute.")
+         "Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. "
+         "Endpoint values are one-sided; atol is the absolute integration tolerance.")
     .def("boson_time",[](const Spectrum &s, const Grid &t, Real b, Complex w, Real tol) {
       return array_result(s.boson_time(t,b,w,tol));
     },"tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11,nb::call_guard<nb::gil_scoped_release>(),
-         "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
-         " A continuum across zero needs a zero-valued knot there.")
+         "Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. "
+         "A band crossing zero requires a knot of vanishing density there.")
     .def("boson_time",real_args(nb::overload_cast<double,double,Complex,double>(&Spectrum::boson_time,nb::const_)),
          "tau"_a,"beta"_a,"static_weight"_a=0.,"atol"_a=1e-11,
-         "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
-         " A continuum across zero needs a zero-valued knot there.");
+         "Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. "
+         "A band crossing zero requires a knot of vanishing density there.");
   bind_spectrum_io<Spectrum>(m,"_read_spectrum");
   m.def("bound_states",real_args(&bound_states),"level"_a,"hybridization"_a,"lower"_a,"upper"_a,
         "self_energy"_a=Spectrum(),nb::call_guard<nb::gil_scoped_release>(),
@@ -245,11 +245,11 @@ NB_MODULE(_core, m) {
   m.def("reconstruct_spectrum",[](const Spectrum &s, const Grid &mom, const Grid &errors, Real tol, size_t limit) {
     return reconstruct_spectrum(s,mom,errors,tol,limit);
   },"spectrum"_a,"moments"_a,"errors"_a=Grid{},"atol"_a=1e-11,"limit"_a=10000,nb::call_guard<nb::gil_scoped_release>(),
-        "Fit nonnegative densities and masses to moment constraints at fixed energies with optional "
-        "diagonal standard errors. Infeasible or unconverged fits raise.");
+        "Fit nonnegative band prefactors and pole residues at fixed energies subject to moment constraints. "
+        "Optional standard errors specify diagonal weights. Infeasibility or nonconvergence raises an exception.");
   nb::class_<CompletedTransform<Complex>>(m,"CompletedTransform",
-    "Full complex transform and exterior contribution, absent separately at a cancelling edge "
-    "singularity.")
+    "Full complex transform and the contribution from outside the tabulated range. At a matching "
+    "point where two singularities cancel, only the full transform is finite.")
     .def_ro("value",&CompletedTransform<Complex>::value).def_ro("exterior",&CompletedTransform<Complex>::exterior);
   m.def("completed_transform",[](const Spectrum &s, Complex z, const Data &c, Complex constant) {
     return completed_transform(s,z,c,constant);
@@ -259,8 +259,9 @@ NB_MODULE(_core, m) {
   m.def("broaden",[](const std::vector<Pole> &p, const Grid &w, Real width, Kernel k) {
     return array_result(broaden(p,w,width,k));
   },"poles"_a,"omega"_a,"width"_a,"kernel"_a=Kernel::gaussian,nb::call_guard<nb::gil_scoped_release>(),
-        "Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; "
-        "Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.");
+        "Sum normalized line shapes at the specified frequencies. The Gaussian width is sqrt(2) times "
+        "the standard deviation; the Lorentzian width is the half-width at half maximum. Logarithmic "
+        "broadening has a dimensionless width and requires nonzero transition energies.");
   bind_nrg(m);
   bind_samples(m);
   m.def("fourier",[](const Grid &t, const Data &v, Real w, Real origin) { return fourier(t,v,w,origin); },
@@ -391,10 +392,10 @@ NB_MODULE(_core, m) {
   m.def("dyson",[](const Data &a, const Data &b) { return dyson(a,b); },
         "g0"_a,"sigma"_a,nb::call_guard<nb::gil_scoped_release>(),
         "Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or "
-        "matching nonempty vectors. Singular inversions raise.");
+        "matching nonempty vectors. A singular inversion raises an exception.");
   m.def("dyson",nb::overload_cast<Complex,Complex>(&dyson),"g0"_a,"sigma"_a,
         "Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or "
-        "matching nonempty vectors. Singular inversions raise.");
+        "matching nonempty vectors. A singular inversion raises an exception.");
   m.def("self_energy",[](const Data &a, const Data &b) { return self_energy(a,b); },
         "g0"_a,"g"_a,nb::call_guard<nb::gil_scoped_release>(),
         "Compute Sigma = 1/g0 - 1/g and cancellation factors pointwise. Subtract nearby inputs before "
@@ -543,8 +544,8 @@ NB_MODULE(_core, m) {
   m.def("scan_low_energy",[](const Grid &w, const Data &s, const Grid &widths, Real tol, SlopeFit fit) {
     return scan_low_energy(w,s,widths,tol,fit);
   },"omega"_a,"sigma"_a,"half_widths"_a,"z_tolerance"_a,"fit"_a=SlopeFit::linear,
-        "Fit increasing windows with distinct point sets. Select the widest ending a triple whose Z "
-        "range is within z_tolerance.");
+        "Fit successively wider frequency intervals with distinct sample sets. Select the widest "
+        "interval for which the last three estimates of Z agree within z_tolerance.");
   m.def("diagnose_low_energy",[](const Grid &w, const Data &s, Real a, Real b, Real tol, Real res, SlopeFit fit) {
     return diagnose_low_energy(w,s,a,b,tol,res,fit);
   },"omega"_a,"sigma"_a,"inner"_a,"outer"_a,"z_tolerance"_a,"resolution"_a,"fit"_a=SlopeFit::linear,

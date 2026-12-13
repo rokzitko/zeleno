@@ -1,13 +1,10 @@
-# Sensitivity to four spectral processing choices
+# Numerical resolution of a two-pole spectrum
 
-Suppose the measured spectrum is a pair of sharp symmetric lines. A local Green function inferred from a smoothed table can depend on several numerical choices, even if the input lines are exact. Which choices matter at an imaginary frequency comparable to the splitting?
+For two symmetric poles with known energies and weights, the imaginary-axis propagator can be evaluated exactly. Its value inferred from a broadened spectrum also depends on the binning, interpolation, linewidth and treatment of the tails. These dependences are compared at an imaginary frequency comparable to the pole energy.
 
-## Use one observable for all comparisons
+## Choice of reference spectrum
 
-Compile `example.cpp` or run `python example.py`. The input gives line positions and weights.
-The reference observable is $-\mathrm{Im}\thinspace G(0.5i)$ from a Gaussian
-of width $0.5$ on each line, tabulated every $0.25$ on $[-1.5,1.5]$,
-with linear interpolation and zero exterior density.
+The input specifies the pole energies and residues. For the reference calculation each pole is broadened with a Gaussian of width $0.5$. The density is tabulated at intervals of $0.25$ on $[-1.5,1.5]$, interpolated linearly and set to zero outside this interval. The observable is $-\mathrm{Im}\thinspace G(0.5i)$.
 
 For $\eta=0.5$ the kernel is positive and largest near zero:
 
@@ -17,7 +14,7 @@ Y=-\mathrm{Im}\thinspace G(i\eta)
 A_b(E)=\sum_{j=\pm}\frac{\exp[-(E-j\thinspace0.625)^2/b^2]}{2b\sqrt\pi}.
 $$
 
-The unsmoothed lines give $Y=0.5/(0.25+0.625^2)=0.7804878\ldots$. The numerical **reference** is instead the tabulated Gaussian calculation at $b=0.5$. Each alternative starts again from that reference.
+The unbroadened poles give $Y=0.5/(0.25+0.625^2)=0.7804878\ldots$. To isolate individual numerical effects, each variation is compared with the same tabulated Gaussian spectrum at $b=0.5$.
 
 ## Expected results
 
@@ -25,11 +22,11 @@ The first column is $Y_{\rm ref}=0.9121602321$. The next four are signed changes
 
 | Change | Shift |
 |---|---:|
-| Split each line between its two adjacent knots | +0.00394875 |
-| Use Steffen interpolation at fixed knots | -0.00112138 |
-| Increase $b$ to 0.65 | +0.00558034 |
-| Continue both ends with $A(1.5)(1.5/E)^2$ | +0.00550153 |
+| Redistribution of each line between adjacent knots | +0.00394875 |
+| Steffen interpolation at fixed knots | -0.00112138 |
+| Increase of $b$ to 0.65 | +0.00558034 |
+| Continuation at both ends with $A(1.5)(1.5/E)^2$ | +0.00550153 |
 
-## Why these are not error bars
+## Systematic dependence on the spectral representation
 
-Splitting a line midway between knots preserves its mass and mean energy but increases its second central moment by $0.125^2$. A wider Gaussian moves some weight closer to the maximum of the probe kernel. The exterior model adds positive weight without renormalizing. Several of these changes affect the same part of the spectrum. Their shifts should not be added in quadrature. Here even the largest shift is much smaller than the difference from the unbroadened result.
+Splitting a line midway between knots preserves its weight and mean energy but increases its variance by $0.125^2$. A wider Gaussian moves some weight closer to the maximum of the probe kernel. The exterior model adds positive weight without renormalization. Several of these changes affect the same part of the spectrum, so there is no justification for adding the shifts in quadrature. Even the largest shift is much smaller than the difference from the unbroadened result.

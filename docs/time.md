@@ -2,9 +2,9 @@
 
 ## Imaginary time
 
-At inverse temperature $\beta>0$, `matsubara(n, beta, statistics)` gives the real number $\omega_n$, not $i\omega_n$. The default `Statistics.fermion` means $\omega_n=(2n+1)\pi/\beta$. Choose `Statistics.boson` for $\omega_n=2n\pi/\beta$. Indices can be negative.
+At inverse temperature $\beta>0$ the Matsubara frequencies are $\omega_n=(2n+1)\pi/\beta$ for fermions and $\omega_n=2n\pi/\beta$ for bosons, with integer $n$ of either sign. `matsubara(n, beta, statistics)` returns the real frequency $\omega_n$. The default is `Statistics.fermion`; `Statistics.boson` selects the bosonic mesh.
 
-For a fermionic spectral measure use `s.imaginary_time(tau, beta, atol=1e-11)`:
+For a fermionic spectral measure, `s.imaginary_time(tau, beta, atol=1e-11)` evaluates
 
 $$
 G(\tau)=-\int A(E)\frac{e^{-E\tau}}{1+e^{-\beta E}}\thinspace dE,\qquad
@@ -13,18 +13,18 @@ $$
 
 The endpoints denote $0^+$ and $\beta^-$. For negative energies the kernel is evaluated with $e^{(\beta-\tau)E}/(1+e^{\beta E})$ to avoid overflow. Discrete and continuous contributions are added. The same quadrature convention applies as for occupation, with extra breakpoints for the decay lengths $1/\tau$ and $1/(\beta-\tau)$ in energy.
 
-For one canonical fermion, $G(0^+)=n-1$, $G(\beta^-)=-n$. In particular the **sum** of the endpoints is $-1$. Do not replace the first point by the last to make a periodic table.
+For a canonical fermion, $G(0^+)=n-1$ and $G(\beta^-)=-n$. The sum of the two endpoint values is $-1$, a consequence of the equal-time anticommutator. Identifying the endpoints would remove the information on this discontinuity.
 
-### What can the midpoint tell us about a gap?
+### Low-temperature behavior of the midpoint
 
-At $\tau=\beta/2$ the kernel is even in energy. Rescale the measured value to a density,
+At $\tau=\beta/2$ the kernel is even in energy. A convenient quantity with the dimensions of a density of states is
 
 $$
 \mathcal A_\beta=-\frac{\beta}{\pi}G(\beta/2)
 =\int A(E)\frac{\beta}{2\pi\cosh(\beta E/2)}\thinspace dE .
 $$
 
-The kernel has unit area on the whole line and width of order $T$. For a fixed continuous density smooth on that scale, $\mathcal A_\beta$ approaches $A(0)$ on cooling. It is not a point measurement. For instance, a pole of weight $W$ at zero adds $\beta W/(2\pi)$, while poles at opposite energies of the same magnitude enter only through the sum of their weights.
+The kernel has unit integral on the real axis and width of order $T$. For a temperature-independent density continuous at zero, $\mathcal A_\beta$ tends to $A(0)$ as $T\to0$. At finite temperature it is a thermal average. A pole of weight $W$ at zero adds $\beta W/(2\pi)$, whereas two poles at opposite energies of equal magnitude enter only through the sum of their weights. A logarithmic divergence of the DOS produces logarithmic growth of $\mathcal A_\beta$, distinct from the $1/T$ contribution of a flat band.
 
 Consider the two spectra in the [threshold scan](../examples/gap-test/). With $D=1$ the first is $4\max(|E|-1/2,0)$ and the second is $|E|$ on $[-1,1]$. Both vanish at zero and both have $n=1/2$. For the linear pseudogap, scaling $E$ by temperature gives
 
@@ -52,23 +52,25 @@ for beta in (8., 32.):
 
 ### Commutator spectrum and the zero mode
 
-For a boson use `s.boson_time(tau, beta, static_weight=0, atol=1e-11)` with the commutator density $A$:
+For a bosonic commutator density $A$, `s.boson_time(tau, beta, static_weight=0, atol=1e-11)` evaluates
 
 $$
 G(\tau)=-C-\int A(E)\frac{e^{-E\tau}}{1-e^{-\beta E}}\thinspace dE .
 $$
 
-The same method on `MatrixSpectrum` takes an optional matrix $C$. Each band touching or crossing zero must have a knot at zero with exactly zero density. At a band edge a positive onset power suffices even for a nonzero prefactor. The denominator is evaluated with `expm1` near zero. A finite commutator mass at zero is singular and is rejected. Degenerate transitions can have zero commutator weight yet contribute a constant correlation $C$. Supply that correlation **before** the overall minus sign. It adds $-\beta C$ only to the zero Matsubara frequency. It is not inferred from the retarded function.
+A degenerate transition can have vanishing commutator weight yet contribute a constant correlation $C$. Its contribution is $-C$ in imaginary time and $-\beta C$ at zero Matsubara frequency only. The retarded function does not determine $C$. The argument `static_weight` specifies $C$ before the overall minus sign and is a matrix for `MatrixSpectrum`.
 
-For arbitrary operator pairs `diagnose_jump(zero_plus, beta_minus, expected, statistics, atol=1e-8)` compares the absolute complex residual of $-G(0^+)-G(\beta^-)$ for fermions or $-G(0^+)+G(\beta^-)$ for bosons to zero after subtracting `expected`. Supply the appropriate anticommutator or commutator, including for off-diagonal elements. A static bosonic contribution cancels. The default statistics are fermionic.
+A band touching or crossing zero requires a knot there with exactly vanishing density. At an edge a positive effective onset exponent suffices even for a nonzero prefactor. The denominator is evaluated with `expm1` near zero. A nonzero commutator weight at zero energy would make the integral singular and is rejected.
 
-For the coordinate $X=b+b^\dagger$ of an oscillator with $[b,b^\dagger]=1$, the commutator $[X,X]$ vanishes. The lines at $\pm\Omega$ have opposite weights, so use `expected=0` rather than the annihilator's unit jump. The [oscillator calculation](../examples/thermal-edge/) adds a frozen fluctuation $C=0.25$. At $\Omega=0.8$ the zero-frequency retarded value stays at $-2.5$ while the zero Matsubara value changes from $-3$ at $\beta=2$ to $-4.5$ at $\beta=8$. A jump test cannot detect an omitted $C$; check the zero Matsubara value or the nondecaying part of the imaginary-time correlator.
+For arbitrary operator pairs `diagnose_jump(zero_plus, beta_minus, expected, statistics, atol=1e-8)` tests the difference between the calculated jump and `expected` in absolute value. The combination $-G(0^+)-G(\beta^-)$ for fermions gives the anticommutator expectation value; $-G(0^+)+G(\beta^-)$ for bosons gives the commutator expectation value. The appropriate matrix element is required also for off-diagonal correlators. A static bosonic term cancels. The default statistics are fermionic.
+
+For the oscillator coordinate $X=b+b^\dagger$ with $[b,b^\dagger]=1$, the commutator $[X,X]$ vanishes. The opposite weights at $\pm\Omega$ imply `expected=0`, in contrast to the unit jump for the annihilation operator. In the [oscillator calculation](../examples/thermal-edge/) a static fluctuation $C=0.25$ is added. At $\Omega=0.8$ the zero-frequency retarded value remains $-2.5$ while the zero Matsubara value changes from $-3$ at $\beta=2$ to $-4.5$ at $\beta=8$. An omitted $C$ is detectable in the zero Matsubara component or the nondecaying part of the imaginary-time correlator, but not in the jump.
 
 ## Sampled functions
 
-Use `RealFrequencyGF(omega, values, statistics=Statistics.fermion, eta=0)` for scalar retarded samples at $\omega+i\eta$. The real, increasing frequency column is relative to the chemical potential. `spectral_density()` makes a linear `Spectrum` from $-\mathrm{Im}\thinspace G/\pi$ for a real spectral measure; any existing broadening stays in the density. A finite table cannot recover unresolved line weights or the missing tails.
+`RealFrequencyGF(omega, values, statistics=Statistics.fermion, eta=0)` represents scalar retarded samples at $\omega+i\eta$. The real frequencies increase monotonically and are measured from the chemical potential. For a real spectral measure, `spectral_density()` constructs a `Spectrum` by linear interpolation of $-\mathrm{Im}\thinspace G/\pi$. Any broadening already present in the samples remains in this density. A finite table cannot recover unresolved line weights or missing tails.
 
-`MatsubaraGF(omega, values, beta, statistics, layout, rtol)` checks **real** coordinates with `matsubara_values` and stores a full ordered mesh at the exact theoretical frequencies. The default is fermionic, full mesh, `rtol=1e-10`. `ImaginaryTimeGF(tau, values, beta, statistics)` requires both one-sided endpoints. Both types expose `beta`, `statistics`, `values` and either `omega` or `tau`. Access the same quantities with `()` in C++. `to_tau(tau, moments=[], atol=1e-12)` restores the specified moments, and `to_iw(count)` integrates back at both signs of `count` strictly positive frequencies, including zero once for bosons.
+`MatsubaraGF(omega, values, beta, statistics, layout, rtol)` checks **real** coordinates with `matsubara_values` and stores a full ordered mesh at the exact theoretical frequencies. The defaults are fermionic statistics, the full mesh and `rtol=1e-10`. `ImaginaryTimeGF(tau, values, beta, statistics)` requires both one-sided endpoints. Both types have properties `beta`, `statistics`, `values` and either `omega` or `tau`, with corresponding accessor functions in C++. The transform `to_tau(tau, moments=[], atol=1e-12)` restores the specified moments. The reverse transform `to_iw(count)` gives `count` pairs of opposite frequencies and, for bosons, one zero mode.
 
 ```python
 import numpy as np
@@ -80,17 +82,17 @@ gt = g.to_tau(np.linspace(0,8,513), moments=[1,.5,.25,.125])
 print(-gt.values[-1].real, gt.to_iw(64).values[64])
 ```
 
-In either frequency domain use `bare.dyson(sigma)` or `bare.self_energy(dressed)`. The coordinates and statistics must agree, as must the retarded offsets or inverse temperatures. The new object's `cancellation` vector records one factor per sample; it is empty for ordinary input. The [two-pole calculation](../examples/sampled/) illustrates both domains. The sampled objects are scalar; matrix correlators use the matrix operations, including adjoint rather than elementwise conjugation when applicable.
+In either frequency domain, `bare.dyson(sigma)` determines the interacting propagator and `bare.self_energy(dressed)` extracts the self-energy. The coordinates and statistics must agree, as must the retarded offsets or inverse temperatures. The result contains one `cancellation` factor per sample; the corresponding vector is empty for the input data. The [two-pole calculation](../examples/sampled/) illustrates both domains. These sampled functions are scalar. For matrix correlators the conjugation relation involves the adjoint, rather than elementwise complex conjugation.
 
-## Fourier pair
+## Fourier transformation between imaginary time and Matsubara frequency
 
-For a complete curve pass a one-dimensional sequence of frequencies to `Spectrum` evaluation or of times to `imaginary_time`, `boson_time`, `iw_to_tau` and `iw_to_tau_moments`. `tau_to_iw` accepts a sequence of integer indices. Each result follows the input order, as a complex NumPy array or C++ vector. Scalar arguments still give a single complex value.
+`Spectrum` accepts a one-dimensional sequence of frequencies. Similarly, `imaginary_time`, `boson_time`, `iw_to_tau` and `iw_to_tau_moments` accept a sequence of times, and `tau_to_iw` a sequence of integer indices. The result is a complex NumPy array or C++ vector in the input order. A scalar argument gives a single complex value.
 
-`matsubara_grid(count, beta, statistics=Statistics.fermion, full=False)` returns **complex** arguments $i\omega_n$ for `count` strictly positive frequencies, also including zero for bosons. Set `full=True` to include the negative frequencies in increasing order.
+`matsubara_grid(count, beta, statistics=Statistics.fermion, full=False)` returns **complex** arguments $i\omega_n$ for `count` strictly positive frequencies, also including zero for bosons. The option `full=True` prepends the negative frequencies in increasing order.
 
-For file input pass the **real** frequency column and complex samples to `matsubara_values(omega, values, beta, statistics=Statistics.fermion, layout=MatsubaraLayout.full, rtol=1e-10)`. It validates each coordinate against the full mesh and returns values in the order required below. The relative tolerance is capped at one quarter of a spacing; the Bose zero must be exact. For nonnegative frequencies only, explicitly choose `MatsubaraLayout.positive_conjugate` **only** if $G(-i\omega)=G(i\omega)^*$ holds for this scalar. The routine reflects the positive samples and includes a real Bose zero mode once. In C++ use `MatsubaraLayout::positive_conjugate`.
+For tabulated data `matsubara_values(omega, values, beta, statistics=Statistics.fermion, layout=MatsubaraLayout.full, rtol=1e-10)` checks the real frequency column against the theoretical mesh and returns the complex values in the required order. The relative tolerance is capped at one quarter of a spacing; the bosonic zero must be exact. For nonnegative frequencies the layout `MatsubaraLayout.positive_conjugate` assumes the scalar symmetry $G(-i\omega)=G(i\omega)^*$. The negative frequencies are then obtained by reflection and the real bosonic zero mode is included once. The C++ name is `MatsubaraLayout::positive_conjugate`.
 
-The low-level inverse accepts values without coordinates. An even number of positive fermion samples alone looks like a full mesh. Even the endpoint jump will pass when the supplied $M_0$ imposes it. Verify the mesh before discarding its coordinates.
+The inverse transform itself receives no coordinates. An even number of positive fermionic frequencies is indistinguishable by length from a complete mesh. The endpoint jump is also insensitive to such an error if it is imposed by the supplied $M_0$. This ambiguity motivates the coordinate check before transformation.
 
 `tau_to_iw(tau, values, n, statistics)` takes a strictly increasing mesh including zero and $\beta$ and computes
 
@@ -100,9 +102,9 @@ $$
 
 Each panel of the linear interpolant is transformed analytically. For a constant panel the transform is proportional to $\sin u/u$ with $u=\omega_n\Delta\tau/2$; the slope contributes its derivative. Near zero a series avoids loss of precision. The integration of the interpolant is exact up to roundoff, but curved data still require mesh refinement. For smooth data halving the mesh spacing usually reduces the leading interpolation error by a factor of four.
 
-`iw_to_tau(values, beta, tau, m0=0, m1=0, statistics=...)` requires a full, ordered sequence of complex values. Use $n=-N,\ldots,N-1$ for fermions and $n=-N,\ldots,N$ for bosons. Positive frequencies alone do not specify a mixed correlator. For a fermionic matrix satisfying the spectral conjugation relation, the missing partner is $G(i\omega_{-n-1})=G(i\omega_n)^\dagger$.
+`iw_to_tau(values, beta, tau, m0=0, m1=0, statistics=...)` requires a full, ordered sequence of complex values. The index ranges are $n=-N,\ldots,N-1$ for fermions and $n=-N,\ldots,N$ for bosons. Positive frequencies alone do not specify a mixed correlator. For a fermionic matrix satisfying the spectral conjugation relation, the missing partner is $G(i\omega_{-n-1})=G(i\omega_n)^\dagger$.
 
-For nonzero frequencies subtract the supplied asymptote $P(z)=M_0/z+M_1/z^2$. The fermionic result is
+After subtraction of the specified asymptote $P(z)=M_0/z+M_1/z^2$ at nonzero frequencies, the fermionic result is
 
 $$
 G(\tau)\simeq\frac{1}{\beta}\sum_{n=-N}^{N-1}
@@ -110,13 +112,13 @@ e^{-i\omega_n\tau}[G(i\omega_n)-P(i\omega_n)]
 -\frac{M_0}{2}+\frac{M_1}{2}(\tau-\beta/2).
 $$
 
-Here and in the bosonic case the approximation is truncation of the residual sum. The two analytic terms include the entire tail. For bosons the corresponding terms are $M_0(s-1/2)-\beta M_1(s^2-s+1/6)/2$ with $s=\tau/\beta$. Include $G(i\omega_0)/\beta$ directly. A static contribution from degenerate states can survive at the bosonic zero frequency even when its commutator spectral weight vanishes.
+Here and in the bosonic case the approximation is truncation of the residual sum. The two analytic terms include the entire tail. For bosons the corresponding terms are $M_0(s-1/2)-\beta M_1(s^2-s+1/6)/2$ with $s=\tau/\beta$. The zero mode contributes $G(i\omega_0)/\beta$ without subtraction. A static contribution from degenerate states can survive at the bosonic zero frequency even when its commutator spectral weight vanishes.
 
-Increase $N$ to test convergence at fixed moments. A constant high-frequency term, for instance a Hartree shift, has a distributional transform; subtract it separately before applying this routine.
+Convergence of the residual sum can be tested by increasing $N$ at fixed moments. A constant high-frequency term, e.g., a Hartree shift, has a distributional transform and must be subtracted separately.
 
-### A check that can fail despite a correct jump
+### Endpoint errors at fixed discontinuity
 
-The [half-filled atom](../examples/hubbard-atom/) has $G(-i\omega)=-G(i\omega)$, so after restoring $M_0=1$ its $G(0^+)=-1/2$ is exact for any symmetric cutoff. This is a poor test of the **remaining** tail. Move to a single level at $e=0.75$ with $\beta=8$. For $N=4$ the two-moment endpoint error is $0.001357$ compared with an occupation of $0.002473$. It enters the opposite endpoint with opposite sign, leaving the sum unchanged.
+For the [half-filled atom](../examples/hubbard-atom/) the symmetry $G(-i\omega)=-G(i\omega)$ implies that restoration of $M_0=1$ yields $G(0^+)=-1/2$ exactly for any symmetric cutoff. This cancellation is absent for a single level at $e=0.75$ with $\beta=8$. At $N=4$ the two-moment endpoint error is $0.001357$, compared with an occupation of $0.002473$. The two endpoint errors have opposite signs and leave the sum unchanged.
 
 The [convergence calculation](../examples/moment-convergence/) uses exact frequency samples when testing the inverse and exact time samples when testing the forward transform. With a fixed time mesh, adding output frequencies cannot remove the interpolation error; with fixed Matsubara data, a denser output time mesh cannot supply omitted high frequencies. Vary these two cutoffs separately.
 
@@ -136,9 +138,9 @@ turns the sum over $j$ into a geometric series. The negative-frequency partner c
 
 `fourier(time, values, omega, origin=0)` integrates a piecewise-linear trace over the supplied time interval, with phase $e^{i\omega(t-\mathrm{origin})}$. It assumes no data outside this interval. A finite observation time produces oscillations on the scale $2\pi/\Delta t_{\mathrm{obs}}$.
 
-For a trace starting at a late time $t_0$, use `origin=t0` to measure the phase from the start of the trace. Zeleno evaluates each midpoint relative to this origin. If you get a [time-mesh warning](diagnostics.md), check the spacing in the original data. Storing $t-t_0$ directly can preserve time differences lost when writing large absolute times.
+For a trace starting at a late time $t_0$, `origin=t0` defines the phase relative to the beginning of the trace. Each midpoint is evaluated relative to this origin. A [time-mesh warning](diagnostics.md) indicates that the spacing of the original time coordinates may be poorly resolved. Storing $t-t_0$ directly can preserve differences lost in the representation of large absolute times.
 
-For retarded data on a common mesh $t_0,\ldots,t_{N-1}$, `TwoTime(times, columns)` accepts $N$ columns. Column $j$ contains $G^R(t_i,t_j)$ for $i=j,\ldots,N-1$, starting with the right limit. `g(i,j)` is zero before the perturbation. `g.transform(j, omega)` fixes **the earlier time** and integrates over relative time $s=t_i-t_j$ up to the last observed point. The final column has no time interval and cannot be transformed. Different columns have different observation times. Use a common cutoff when comparing resolution.
+For retarded data on a common mesh $t_0,\ldots,t_{N-1}$, `TwoTime(times, columns)` accepts $N$ columns. Column $j$ contains $G^R(t_i,t_j)$ for $i=j,\ldots,N-1$, starting with the right limit. `g(i,j)` is zero before the perturbation. `g.transform(j, omega)` fixes **the earlier time** and integrates over relative time $s=t_i-t_j$ up to the last observed point. The final column has no time interval and cannot be transformed. Since the observation time depends on the column, comparisons at fixed resolution require a common relative-time cutoff.
 
 ## Quenches and complex residues
 
@@ -151,7 +153,7 @@ $$
 
 `q.retarded(t1,t2)` evaluates the first expression, returning zero for $t_1<t_2$. `q.at(t2)(z)` evaluates the second. This convention differs from a Wigner transform at fixed center time. `q.time_average()` retains precisely the terms with $\Omega=0$, including degenerate coherences. This is a time average, not necessarily a thermal state.
 
-The distinction changes frequencies, not just amplitudes. For one term, at fixed center $T$ the earlier time is $t_2=T-s/2$, so
+The two time conventions generally give different frequencies as well as different amplitudes. At fixed center time $T$ the earlier time is $t_2=T-s/2$, so a single term satisfies
 
 $$
 e^{-i\Omega t_2}e^{-ixs}=e^{-i\Omega T}e^{-i(x-\Omega/2)s}.
@@ -166,47 +168,47 @@ $$
 -\frac{\mathrm{Im}\thinspace R}{\pi}\mathrm{PV}\frac{1}{\omega-x}.
 $$
 
-A plot of the broadened real weights alone misses the second term. For a Lorentzian plot evaluate `-q.at(t)(w+1j*eta).imag/np.pi` directly. Do not apply a thermal occupation formula to this fixed-time function.
+Broadening only the real parts of the residues omits the second term. The expression `-q.at(t)(w+1j*eta).imag/np.pi` includes both contributions at Lorentzian resolution $\eta$. The equilibrium relation between the spectrum and occupation is inapplicable at fixed time after a quench.
 
 ![Spectral function after a quench in a two-site system.](quench.png)
 
-Two spinless sites, hopping $J$, interaction $4J$, initially one particle on site 1. Both curves have total weight one. The orange region at $t=\pi/(4J)$ has negative spectral weight despite exact retarded evolution. The figure uses $\eta=0.1J$. The worked example gives the unbroadened result at zero frequency.
+The dimer consists of two spinless sites with hopping $J$ and interaction $4J$, initially occupied by one particle on site 1. Both spectra integrate to unity. The negative spectral weight at $t=\pi/(4J)$ (orange) is a consequence of coherent evolution. The figure uses $\eta=0.1J$; the worked example gives the unbroadened result at zero frequency.
 
 For the earlier-time convention in time-dependent NRG see H. T. M. Nghiem and T. A. Costi, [Phys. Rev. B **101**, 075118 (2020)](https://doi.org/10.1103/PhysRevB.101.075118).
 
 ## Lesser, greater and Keldysh components
 
-Set $\eta=+1$ for fermions and $\eta=-1$ for bosons. For an annihilation operator $d$ the conventions are
+We denote the statistics by $\eta=+1$ for fermions and $\eta=-1$ for bosons. For an annihilation operator $d$ the conventions are
 
 $$
 G^<(t_1,t_2)=i\eta\langle d^\dagger(t_2)d(t_1)\rangle,\qquad
 G^>(t_1,t_2)=-i\langle d(t_1)d^\dagger(t_2)\rangle .
 $$
 
-`Keldysh(times, lesser, greater, statistics=Statistics.fermion)` accepts two full square arrays on one strictly increasing mesh, with **row** $i$ for $t_1=t_i$ and **column** $j$ for $t_2=t_j$. Each entry is complex. Store both triangles, also for mixed correlators; no conjugation symmetry is imposed. In C++ include `<zeleno/wigner.hpp>`.
+`Keldysh(times, lesser, greater, statistics=Statistics.fermion)` accepts two full square arrays on one strictly increasing mesh, with **row** $i$ for $t_1=t_i$ and **column** $j$ for $t_2=t_j$. Each entry is complex. Both triangles are required since no conjugation symmetry is imposed on mixed correlators. In C++ include `<zeleno/wigner.hpp>`.
 
-Use `data(component, i, j)` with `Component.lesser`, `greater`, `keldysh`, `retarded` or `advanced`. With $s=t_1-t_2$ and $D=G^>-G^<$,
+`data(component, i, j)` returns the specified component (`Component.lesser`, `greater`, `keldysh`, `retarded` or `advanced`). With $s=t_1-t_2$ and $D=G^>-G^<$,
 
 $$
 G^K=G^>+G^<,\qquad G^R=\theta(s)D,\qquad G^A=-\theta(-s)D .
 $$
 
-The stored diagonal of $G^R$ is its right limit and that of $G^A$ its left limit. Thus $G^R-G^A=D$ off the diagonal; do not subtract the two one-sided limits at the same sample to get the equal-time jump. For one canonical orbital, $iD(t,t)=1$ and `data.occupation(i)` gives $n(t_i)=-i\eta G^<(t_i,t_i)$. A retarded function alone does not determine the occupation after a quench.
+The stored diagonal of $G^R$ is its right limit and that of $G^A$ its left limit. Thus $G^R-G^A=D$ off the diagonal, whereas subtraction of the stored diagonal values would give twice the jump. For one canonical orbital, $iD(t,t)=1$ and `data.occupation(i)` gives $n(t_i)=-i\eta G^<(t_i,t_i)$. A retarded function alone does not determine the occupation after a quench.
 
-`diagnose_equal_time(data, i, atol=1e-8, measured_occupation=None)` checks the canonical anticommutator or commutator, the reality of the occupation, its lower bound zero and, for fermions, its upper bound one. Supply an independent measurement to check the occupation itself. These diagonal checks do not apply to a general operator pair.
+`diagnose_equal_time(data, i, atol=1e-8, measured_occupation=None)` checks the canonical anticommutator or commutator, the reality of the occupation, its lower bound zero and, for fermions, its upper bound one. An independent measurement provides a further check on the occupation. These diagonal checks do not apply to a general operator pair.
 
 ## Wigner transforms at fixed center time
 
-For times observed on $[t_0,t_f]$, choose a center $t_0<T<t_f$. The available relative times satisfy $|s|\le L=2\min(T-t_0,t_f-T)$. For any component $X$ the finite-window Wigner transform is
+For an observation interval $[t_0,t_f]$ and a fixed center time $t_0<T<t_f$, the available relative times satisfy $|s|\le L=2\min(T-t_0,t_f-T)$. For any component $X$ the finite-window Wigner transform is
 
 $$
 G^X(T,\omega)=\int_{-L}^L e^{i\omega s}W(s)
 G^X(T+s/2,T-s/2)\thinspace ds .
 $$
 
-Only $s\ge0$ contributes for the retarded function, only $s\le0$ for the advanced function. For a `Keldysh` table use `data.wigner_trace(component, center)`. For a retarded `TwoTime` triangle use `data.wigner_trace(center)`. Both return `RelativeTime` with `lag`, `values` and `max_lag`. The original `TwoTime.transform` fixes $t_2$, so the two transforms generally differ even at equal observation length.
+Only $s\ge0$ contributes for the retarded function and only $s\le0$ for the advanced function. The relative-time trace is `data.wigner_trace(component, center)` for a `Keldysh` table and `data.wigner_trace(center)` for a retarded `TwoTime` triangle. Both return `RelativeTime` with `lag`, `values` and `max_lag`. In contrast, `TwoTime.transform` fixes $t_2$. The transforms generally differ even for equal observation intervals.
 
-For the [interacting dimer](../examples/wigner/) above, compare two windows of **equal length**. The first array index labels $t_1$, the second $t_2$. The greater component acquires the phase of the doubly occupied state, whereas the lesser one propagates the vacuum.
+The following calculation for the [interacting dimer](../examples/wigner/) compares two window functions over the same relative-time interval. The first array index labels $t_1$, the second $t_2$. The greater component acquires the phase of the doubly occupied state, whereas the lesser one describes propagation of the vacuum.
 
 ```python
 import numpy as np
@@ -224,13 +226,13 @@ g_hann = shorter.transform(.37, z.TimeWindow.hann)
 print(g_box, g_hann)
 ```
 
-The rectangular result is $-0.14163-0.44447i$; the Hann result is $-0.11216-0.34362i$. This change occurs on the same trajectory, at the same center, with the same lag cutoff. It measures sensitivity to the weight assigned to late lags.
+The rectangular and Hann windows give $-0.14163-0.44447i$ and $-0.11216-0.34362i$, respectively. Since the trajectory, center time and relative-time cutoff are identical, the difference is entirely due to the weighting of large relative times.
 
-The center need not be a knot. Each mesh rectangle is split along its increasing diagonal. Zeleno linearly interpolates on each triangle and intersects the resulting surface with $t_1+t_2=2T$. This keeps the causal boundary on a mesh edge. For stationary data on a uniform grid it gives linear interpolation in $s$. For nonstationary data it also interpolates in center time; refine the original time mesh to check this error.
+The center need not be a knot. Each mesh rectangle is split along its increasing diagonal. Zeleno linearly interpolates on each triangle and intersects the resulting surface with $t_1+t_2=2T$. This keeps the causal boundary on a mesh edge. For stationary data on a uniform grid it gives linear interpolation in $s$. For nonstationary data the additional error from interpolation in center time can be estimated by refining the original time mesh.
 
 `RelativeTime(lag, values)` can also be supplied directly, with an explicit knot at zero and a one-sided or symmetric interval. `truncated(cutoff)` inserts interpolated endpoints as needed. The default `TimeWindow.rectangular` uses $W=1$. `TimeWindow.hann` uses $W=(1+\cos(\pi s/L))/2$ with the current maximum lag $L$. It evaluates three rectangular transforms at $\omega,\omega\pm\pi/L$ with weights $1/2,1/4,1/4$. Thus the taper acts on the entire interpolant, without rescaling its amplitude.
 
-`diagnose_window(trace, omega, shorter, atol, window=TimeWindow.rectangular, target_spacing=None)` compares the supplied trace and a shorter one using the same window type. It reports the largest absolute complex change and its frequency, with `inconclusive` for a drift exceeding `atol`. The second finding gives `box_spacing`, $2\pi$ divided by the full lag span ($L$ for a causal trace, $2L$ for a symmetric trace). It is inconclusive unless a supplied upper limit is met. This nominal rectangular scale is not a bound on resolvable peak separations. A taper reduces sidelobes at the cost of a wider main peak. Compare different centers at a common cutoff.
+`diagnose_window(trace, omega, shorter, atol, window=TimeWindow.rectangular, target_spacing=None)` compares the supplied trace and a shorter one using the same window type. It reports the largest absolute complex change and its frequency, with `inconclusive` for a drift exceeding `atol`. The second finding gives `box_spacing`, $2\pi$ divided by the full lag span ($L$ for a causal trace, $2L$ for a symmetric trace). It is inconclusive unless a supplied upper limit is met. This nominal rectangular scale is not a bound on resolvable peak separations. A taper reduces sidelobes at the cost of a wider main peak. A comparison at different center times requires a common cutoff.
 
 ## Equilibrium fluctuation–dissipation check
 
@@ -240,13 +242,13 @@ $$
 G^K=uD_R\quad\text{(fermions)},\qquad D_R=uG^K\quad\text{(bosons)} .
 $$
 
-The inverse bosonic relation avoids dividing by zero. At zero frequency it tests only $D_R=0$ and cannot determine a static fluctuation. Each finding reports the largest absolute residual and its frequency. Use a common normalization, including any $2\pi$ factors. Time truncation convolves the spectra in frequency and does not commute with the thermal factor. Even equilibrium data can therefore fail this test after windowing. It is not a causality test for a transient state.
+The inverse bosonic relation avoids dividing by zero. At zero frequency it tests only $D_R=0$ and cannot determine a static fluctuation. Each finding reports the largest absolute residual and its frequency. All components must have a common normalization, including any $2\pi$ factors. Time truncation convolves the spectra in frequency and does not commute with the thermal factor. Even equilibrium data can therefore fail this test after windowing. It is not a causality test for a transient state.
 
-The [shifted resonance](../examples/fluctuation/) gives a diagnostic sequence: first check $G^>-G^<$ against $D_R$, then test the thermal factor. Shifting the occupation function by $0.25$ at temperature $0.25$ leaves the first check intact but produces a maximum thermal residual of $0.9242$ for the unit-width level. Shifting the energy reference used in the test restores agreement. A relative normalization error between the retarded and lesser/greater data can already break the first check.
+In the [shifted resonance](../examples/fluctuation/) a displacement of the distribution function by $0.25$ at temperature $0.25$ preserves $G^>-G^<=D_R$ but gives a maximum thermal residual of $0.9242$ for the unit-width level. Shifting the reference chemical potential restores agreement. A relative normalization error between the retarded and lesser or greater components can already violate the first identity.
 
 ### A bosonic test at zero frequency
 
-For a critically damped oscillator in units of its natural frequency take $G^R=1/(\omega+i)^2$. Its spectral density is odd and positive for $\omega>0$. Then
+In units of its natural frequency a critically damped oscillator has $G^R=1/(\omega+i)^2$. Its spectral density is odd and positive for $\omega>0$. It follows that
 
 $$
 D_R=\frac{-4i\omega}{(1+\omega^2)^2},\qquad
@@ -254,7 +256,7 @@ G^K(\omega)=\frac{D_R}{\tanh(\omega/2T)},\qquad
 \lim_{\omega\to0}G^K(\omega)=-8iT .
 $$
 
-Use the limit for the regular sample at zero. Construct the two components by solving for their sum and difference:
+The continuous limit fixes the regular value at zero frequency. The two components follow from their sum and difference:
 
 ```python
 import numpy as np

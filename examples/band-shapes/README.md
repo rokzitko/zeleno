@@ -1,10 +1,10 @@
-# What the imaginary axis reveals about a band
+# Dependence of the imaginary-axis propagator on the band shape
 
-Three particle-hole symmetric bands have the same support, total mass and filling. Can the local Green function still distinguish them? Compare a semicircle, a one-dimensional nearest-neighbor chain and a flat band. Set the half-bandwidth to one and measure energies from the center.
+A semicircular DOS, the DOS of a nearest-neighbor chain and a rectangular DOS can have identical support, normalization and filling. Their local Green's functions nevertheless differ on the imaginary axis. We set the half-bandwidth to unity and measure energies from the center of the band.
 
-## One integral, three densities
+## Spectral integral
 
-Run `python example.py` or compile `example.cpp`. The input lists positive $\omega$, **not** Matsubara indices. For even $\rho$ the real part vanishes and the measured quantity is
+The input specifies positive frequencies $\omega$ rather than Matsubara indices. For an even density $\rho$ the real part vanishes and the imaginary part is determined by
 
 $$
 Y(\omega)=-\mathrm{Im}\thinspace G(i\omega)
@@ -19,7 +19,7 @@ Y_{\rm chain}=\frac1{\sqrt{1+\omega^2}},\qquad
 Y_{\rm box}=\arctan(1/\omega).
 $$
 
-Use the analytic chain function rather than sampling its divergent endpoint. The box is represented exactly by two knots in `hilbert`. The C++ check also tests the sign of `band_root` below the lower edge: the square root must approach $z$, including on the negative axis.
+The analytic chain Green's function avoids sampling the divergent DOS at either edge. Two knots suffice to represent the rectangular DOS exactly in `hilbert`. The C++ program also checks the branch of `band_root` below the lower edge, where the square root must be negative to satisfy the asymptote $z$.
 
 ## Expected results
 
@@ -31,4 +31,4 @@ Use the analytic chain function rather than sampling its divergent endpoint. The
 
 ## Low and high frequencies
 
-As $\omega\to0^+$ the kernel samples $\pi\rho(0)$, giving $2,1,\pi/2$. The chain places more weight near the edges and less near zero. At large $\omega$ all three approach $1/\omega$ from below. The first difference is $-M_2/\omega^3$, with $M_2=1/4,1/2,1/3$ respectively. Try $\omega=20$ and compare $\omega^2(1-\omega Y)$ with these moments.
+As $\omega\to0^+$ the three values of $Y$ tend to $\pi\rho(0)$, i.e., $2,1,\pi/2$, respectively. The chain has the largest spectral weight near the band edges and the smallest DOS at zero. At large $\omega$ all three functions approach $1/\omega$ from below. The leading correction $-M_2/\omega^3$ depends on the second moment, $M_2=1/4,1/2,1/3$, respectively. Thus $\omega^2(1-\omega Y)$ provides an independent estimate of $M_2$ at high frequency.

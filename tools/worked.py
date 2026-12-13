@@ -56,7 +56,7 @@ def on_files(files, config):
         pages = []
         for title, name in group:
             text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "../figures/")
-            text += f"\n## Reproduce the calculation\n\nDirectory: `examples/{name}`.\n"
+            text += f"\n## Input data, programs and reference results\n\nDirectory: `examples/{name}`.\n"
             for file, listing in listings(name):
                 text += f"\n**{file}**\n\n{listing}\n"
             pages.append(page(title, name, text))

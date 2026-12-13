@@ -1,10 +1,10 @@
 # Dyson equations and hybridization
 
-Use one orthonormal basis for all propagators and correlators. At each frequency the scalar routines take complex numbers; the Eigen routines take square matrices of the same size. Pointwise estimators return the original result. Mesh diagnostics can also provide a separate copy with a damping floor.
+All Green's functions and auxiliary correlators refer to the same orthonormal one-particle basis. At a given frequency they are complex scalars or, with Eigen, square matrices of the same dimension. Pointwise estimators return the unmodified result. For tabulated data the diagnostics can additionally provide a separate estimate with a lower bound on the damping.
 
-## Extracting the self-energy
+## Dyson equation and self-energy
 
-`dyson` and `self_energy` also accept two nonempty, equal-length sequences ordered on the same mesh. They return a `DysonSeries` with a complex `value` and real `cancellation` **array**, one entry per frequency. Pass the series directly to `diagnose_cancellation`. A singular input fails the whole operation.
+The scalar functions `dyson` and `self_energy` also act on two nonempty, equal-length sequences on a common frequency mesh. The resulting `DysonSeries` contains a complex array `value` and a real array `cancellation`, with one entry per frequency, and can be passed directly to `diagnose_cancellation`. A singular input at any frequency invalidates the entire operation.
 
 For the same one-particle Hamiltonian and bath, let $G_0$ denote the propagator without the local interaction and $G$ the interacting propagator. Dyson's equation gives
 
@@ -12,28 +12,28 @@ $$
 G=(G_0^{-1}-\Sigma)^{-1},\qquad \Sigma=G_0^{-1}-G^{-1}.
 $$
 
-`dyson(g0, sigma)` and `self_energy(g0, g)` return a `DysonResult` with `value` and `cancellation`. Near a pole the forward calculation forms $G_0/(1-G_0\Sigma)$, recovering product roundoff by fused multiply-add before the subtraction. With Eigen, `matrix_dyson(g0, sigma)` uses compensated dot products to form $(I-G_0\Sigma)G=G_0$. Inspect [cancellation and conditioning](diagnostics.md) separately: even a multiple of the identity can lose most of its digits in the subtraction.
+`dyson(g0, sigma)` and `self_energy(g0, g)` return a `DysonResult` with `value` and `cancellation`. Near a pole the forward calculation evaluates $G_0/(1-G_0\Sigma)$, recovering product roundoff by a fused multiply-add before subtraction. With Eigen, `matrix_dyson(g0, sigma)` uses compensated dot products to form $(I-G_0\Sigma)G=G_0$. The distinction between [cancellation and conditioning](diagnostics.md) is important: even a scalar multiple of the identity can be poorly determined by subtraction.
 
-The inverse calculation `matrix_self_energy(g0, g)` avoids subtracting two separately computed inverses. Multiply the second equation on the left by $G_0$ and on the right by $G$:
+The inverse calculation `matrix_self_energy(g0, g)` avoids subtracting two separately computed inverses. Multiplication of the second equation on the left by $G_0$ and on the right by $G$ yields
 
 $$
 G_0\Sigma G=G-G_0 .
 $$
 
-First solve $G_0 X=G-G_0$, then solve $G^{\mathsf{T}}\Sigma^{\mathsf{T}}=X^{\mathsf{T}}$. Reversing the matrix order gives a different result. For scalars with $|G-G_0|\le |G_0|/2$ we likewise subtract the propagators before dividing successively by $G_0$ and $G$. This avoids rounding away the difference in the two reciprocals. The cancellation diagnostic still measures sensitivity to the original input errors.
+The two successive systems are $G_0 X=G-G_0$ and $G^{\mathsf{T}}\Sigma^{\mathsf{T}}=X^{\mathsf{T}}$. Their order follows from the matrix identity above. In the scalar case with $|G-G_0|\le |G_0|/2$, the difference of the propagators is likewise formed before division by $G_0$ and $G$. This avoids rounding away the difference in the two reciprocals. The cancellation diagnostic still measures sensitivity to the original input errors.
 
-### A solvable inversion and its error
+### Error propagation for the Hubbard atom
 
-Take the half-filled atom with interaction $U$ measured relative to its Hartree shift. Then $G_0=1/z$ and $G=z/(z^2-U^2/4)$. Dyson inversion gives $\Sigma=U^2/(4z)$. In the unshifted convention the bare level is $-U/2$ and the inferred self-energy instead has a static term $U/2$. The dressed $G$ is identical. Agreement on the measured spectrum does not establish agreement on the choice of bare Hamiltonian.
+For the half-filled Hubbard atom with the Hartree shift absorbed into the bare level, $G_0=1/z$ and $G=z/(z^2-U^2/4)$. Dyson inversion gives $\Sigma=U^2/(4z)$. In the unshifted convention the bare level is $-U/2$ and the inferred self-energy contains an additional static term $U/2$. Both conventions give the same dressed $G$. The measured spectrum alone thus leaves the partition into bare and interaction terms undetermined.
 
-For $U=2$ and $z=i/10$, $G_0=-10i$, $G=-0.0990099i$ and the centered self-energy is $-10i$. How does a small error enter? To first order in the measured deviations,
+For $U=2$ and $z=i/10$, $G_0=-10i$, $G=-0.0990099i$ and the centered self-energy is $-10i$. To first order in the deviations of the two propagators,
 
 $$
 \delta\Sigma=G^{-1}(\delta G)G^{-1}
 -G_0^{-1}(\delta G_0)G_0^{-1}+O(\delta G^2,\delta G_0^2).
 $$
 
-For scalars and fixed $G_0$ the amplification of an **absolute** error in $G$ is $1/|G|^2$, about 102 here. This large factor near a zero of $G$ is distinct from the loss of relative precision at large $|z|$, where $G_0^{-1}$ and $G^{-1}$ nearly coincide. At $z=100i$ their magnitudes are 100 and 100.01, so the cancellation factor for their difference is 20001. If the measured quantities fluctuate together, propagate the paired bins through the inversion rather than adding the two errors independently.
+For scalar propagators and fixed $G_0$ the amplification of an absolute error in $G$ is $1/|G|^2$, approximately 102 here. This sensitivity near a zero of $G$ differs from the loss of relative precision at large $|z|$, where $G_0^{-1}$ and $G^{-1}$ nearly coincide. At $z=100i$ their magnitudes are 100 and 100.01, giving a cancellation factor of 20001. If both propagators are measured in the same statistical bins, inversion of the paired estimates retains their covariance.
 
 ## Symmetric equation-of-motion estimator
 
@@ -50,17 +50,17 @@ $$
 \Sigma=\Sigma_H+C-F_lG^{-1}F_r .
 $$
 
-For the NRG estimator see F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](https://doi.org/10.1103/PhysRevB.105.245132). Include the interaction coefficients in $q_i$ exactly once. For example, for $U n_\uparrow n_\downarrow$ one has $q_\uparrow=U n_\downarrow d_\uparrow$ and a spin-up Hartree shift $U\langle n_\downarrow\rangle$.
+The symmetric estimator for NRG is discussed by F. B. Kugler, [Phys. Rev. B **105**, 245132 (2022)](https://doi.org/10.1103/PhysRevB.105.245132). The definition of $q_i$ already includes the interaction coefficient. For example, $U n_\uparrow n_\downarrow$ gives $q_\uparrow=U n_\downarrow d_\uparrow$ and a spin-up Hartree shift $U\langle n_\downarrow\rangle$.
 
 `improved_self_energy(hartree, g, left, right, composite)` returns a scalar complex number. Its last argument is the **full** correlator $C$, before subtraction. Python also accepts the old keyword `irreducible` for the same input.
 
-`matrix_improved_self_energy(hartree, g, left, right, composite)` solves $GX=F_r$ and subtracts $F_lX$. At a fixed retarded frequency $F_r$ need not equal $F_l$ or $F_l^\dagger$. Keep both correlators. The static and dynamic contributions are summed with compensation, which cannot restore precision already lost in a measured correlator.
+`matrix_improved_self_energy(hartree, g, left, right, composite)` solves $GX=F_r$ and subtracts $F_lX$. Both mixed correlators are required since at a fixed retarded frequency $F_r$ need equal neither $F_l$ nor $F_l^\dagger$. Compensated summation of the static and dynamic contributions reduces roundoff but cannot restore precision lost in the measured correlators.
 
-### Comparing estimators on the same grid
+### Comparison on a common frequency mesh
 
 For scalar retarded data, `compare_self_energy(omega, hartree, g, left, right, composite, floor=0)` evaluates $F_l/G$ and the symmetric estimator on a common increasing grid. Supply a real Hartree term and complex correlators, including the full $C$. The `EstimatorComparison` contains `ratio` and `symmetric` scans retaining both `raw` and `corrected` samples. `max_difference` is the maximum absolute difference **before** clipping; `frequency` locates it. A zero of $G$ is an error. For exact data satisfying the equations of motion these estimates agree. Broadening and taking a ratio need not commute.
 
-### Reconstructing from the spectral matrix
+### Reconstruction from the spectral matrix
 
 For reciprocal scalar correlators $F_l=F_r=F$ the spectral matrix of $d,q$ is real symmetric. Its Schur complement gives a different estimate of the signed imaginary part:
 
@@ -71,7 +71,7 @@ $$
 
 A positive semidefinite spectral matrix with $-\mathrm{Im}\thinspace G>0$ implies $S_{\mathrm{sp}}\le 0$. This estimate discards information in the real parts. In general it is **not** the imaginary part of the symmetric complex expression.
 
-`spectral_self_energy(omega, hartree, g, f, composite)` uses $S_{\mathrm{sp}}$ throughout. To use it only at low energies, supply `crossover=(lo,hi)` with $0<l<h$. For $l<|\omega|<h$ form
+`spectral_self_energy(omega, hartree, g, f, composite)` uses $S_{\mathrm{sp}}$ throughout by default. The optional `crossover=(lo,hi)` restricts its use to low energies, with $0<l<h$ the two crossover scales. For $l<|\omega|<h$ the interpolation is
 
 $$
 t=\frac{\log(|\omega|/l)}{\log(h/l)},\qquad
@@ -81,11 +81,11 @@ $$
 
 Below the interval $p=0$, above it $p=1$. A vanishing $\mathrm{Im}\thinspace G$ is an error wherever the spectral estimate is used. This prescription assumes a regular continuum; it does not recover isolated poles from gaps.
 
-The routine returns a `SelfEnergyScan`. It reconstructs the real part from $S$ by Kramers–Kronig with the supplied Hartree term, repeating the reconstruction for $S$ capped at `-floor` if any points changed. Optional arguments after `crossover` are `floor=0`, `interpolation=Interpolation.linear`, `endpoint=KKEndpoint.physical`. A nonzero edge value, including one caused by a positive floor, requires an explicit endpoint prescription. Use `KKEndpoint.subtracted` to reproduce the NRG endpoint convention. The C++ mesh estimators are in `<zeleno/estimators.hpp>`.
+The routine returns a `SelfEnergyScan`. It reconstructs the real part from $S$ by Kramers–Kronig with the supplied Hartree term, repeating the reconstruction for $S$ capped at `-floor` if any points changed. Optional arguments after `crossover` are `floor=0`, `interpolation=Interpolation.linear`, `endpoint=KKEndpoint.physical`. A nonzero edge value, including one caused by a positive floor, requires an explicit endpoint prescription. The option `KKEndpoint.subtracted` reproduces the NRG endpoint convention. The C++ mesh estimators are in `<zeleno/estimators.hpp>`.
 
-### Which estimates agree after broadening?
+### Effect of broadening on the estimators
 
-In the [broadened Hubbard atom](../examples/estimator-comparison/) write $a=1/(\omega+1+0.3i)$ and $b=1/(\omega-1+0.1i)$. For the unshifted interaction convention take $G=(a+b)/2$, $F=b$, $C=2b$ and $\Sigma_H=1$. At zero frequency the following numbers all come from the **same** correlators:
+In the [broadened Hubbard atom](../examples/estimator-comparison/) the two resolvents are $a=1/(\omega+1+0.3i)$ and $b=1/(\omega-1+0.1i)$. In the unshifted interaction convention $G=(a+b)/2$, $F=b$, $C=2b$ and $\Sigma_H=1$. At zero frequency the three estimators applied to these correlators give
 
 | Construction | Result at zero |
 |---|---|
@@ -93,9 +93,9 @@ In the [broadened Hubbard atom](../examples/estimator-comparison/) write $a=1/(\
 | Complex symmetric estimate | $1-5i$ |
 | Spectral estimate of the damping alone | $0.145631\ldots$ |
 
-The real shift of the ratio comes from using unequal widths. In contrast, the difference between the last two dampings persists even with equal widths. For a common width $\eta$ the complex expression gives damping $1/\eta$ at zero, whereas the spectral expression gives $\eta/(1+\eta^2)$. In the limit $\eta\to0^+$ the former resolves a pole and the latter tends to zero there. This is a useful failure case for applying a continuum prescription in a gap.
+The real shift in the ratio is due to the unequal widths. The difference between the last two damping estimates persists even for a common width $\eta$: at zero frequency the complex estimator gives $1/\eta$ and the spectral estimator gives $\eta/(1+\eta^2)$. In the limit $\eta\to0^+$ the former resolves a pole while the latter vanishes. The continuum prescription therefore misses the isolated self-energy pole in the gap.
 
-## From a local Green function to a bath
+## Hybridization function of an effective impurity
 
 For a normal-state impurity with local one-particle Hamiltonian $h$, chemical potential $\mu$ and complex frequency $\nu$, define
 
@@ -103,11 +103,11 @@ $$
 \zeta=(\nu+\mu)I-h-\Sigma(\nu),\qquad \Delta(\nu)=\zeta-G(\nu)^{-1}.
 $$
 
-`hybridization(zeta, g)` and `matrix_hybridization(zeta, g)` take the **assembled** $\zeta$. For a Nambu basis assemble the particle and hole blocks with the appropriate chemical-potential signs. The output is the complex $\Delta$; the retarded scalar damping is $-\mathrm{Im}\thinspace\Delta^R$, without a factor of $1/\pi$.
+`hybridization(zeta, g)` and `matrix_hybridization(zeta, g)` take the complete expression for $\zeta$ as input. In a Nambu basis the chemical potential enters the particle and hole blocks with opposite signs. The output is the complex $\Delta$; the scalar hybridization strength is $-\mathrm{Im}\thinspace\Delta^R$, without a factor of $1/\pi$.
 
-At large $|\nu|$, subtracting two terms of order $\nu$ to obtain a bath of order $1/\nu$ loses precision. If lattice data are available, use weighted resolvents instead.
+At large $|\nu|$, the direct subtraction involves two terms of order $\nu$ whose difference is of order $1/\nu$. Weighted lattice resolvents permit an equivalent expression with smaller cancellation.
 
-### Exact DMFT check: a semicircular lattice
+### DMFT self-consistency for a semicircular density of states
 
 For a centered semicircular density of half-bandwidth $D=2t$ and a local self-energy, let $z=\nu+\mu-\Sigma(\nu)$ and $G_{\rm loc}=2/(z+\sqrt{z^2-D^2})$ with the branch asymptotic to $z$. Rationalizing the denominator gives
 
@@ -116,7 +116,7 @@ t^2G_{\rm loc}^2-zG_{\rm loc}+1=0,\qquad
 \Delta=z-G_{\rm loc}^{-1}=t^2G_{\rm loc}.
 $$
 
-Thus the lattice sum, Dyson subtraction and the bath obtained by multiplying $G_{\rm loc}$ by $t^2$ can be compared at the **same** input self-energy. No self-consistency iteration is needed to test this identity.
+The lattice sum, Dyson subtraction and the product $t^2G_{\rm loc}$ can therefore be compared at a fixed trial self-energy. The identity holds at every iteration, independently of convergence to a self-consistent solution.
 
 ```python
 import zeleno as z
@@ -131,9 +131,9 @@ For $D=1$ the first row gives $G^R(0)=-2i$, $\Delta^R(0)=-i/2$; at $i$ the two v
 
 ### Single band
 
-`lattice_hybridization(dos, z, normalization_tolerance=1e-10)` takes a `Spectrum` representing a real, nonnegative density of states per orbital and spin. Here $z=\nu+\mu-\Sigma(\nu)$ is the argument of the DOS Hilbert transform. **Do not subtract the band center from this argument.** The function requires positive mass $M_0$ with $|M_0-1|$ within the absolute tolerance and uses normalized averages over the supplied measure. It leaves the spectrum unchanged.
+`lattice_hybridization(dos, z, normalization_tolerance=1e-10)` takes a `Spectrum` representing a real, nonnegative density of states per orbital and spin. The argument $z=\nu+\mu-\Sigma(\nu)$ of the Hilbert transform contains no subtraction of the band center. The function requires positive weight $M_0$ with $|M_0-1|$ within the absolute tolerance and forms normalized averages without modifying the input spectrum.
 
-Let $m=\langle E\rangle$ and $G=\langle 1/(z-E)\rangle$. For numerical accuracy choose a real origin $c$ close to $m$ and form
+With $m=\langle E\rangle$ and $G=\langle 1/(z-E)\rangle$, it is numerically advantageous to introduce a real origin $c$ close to $m$ and the weighted averages
 
 $$
 F=\left\langle\frac{E-c}{z-E}\right\rangle,\qquad
@@ -151,7 +151,7 @@ Zeleno centers the weights inside the integrals, retaining the small residual me
 
 ### Several orbitals
 
-Write the lattice Hamiltonian as $h+T_k$, with $\langle T_k\rangle_k=0$. Assume a local self-energy and a normalized momentum average in a common orbital basis. With $G_k=(\zeta-T_k)^{-1}$, accumulate four matrices on the same mesh:
+For a lattice Hamiltonian $h+T_k$, with $\langle T_k\rangle_k=0$, we assume a local self-energy and a normalized momentum average in a common orbital basis. With $G_k=(\zeta-T_k)^{-1}$ the required averages on a common mesh are
 
 $$
 G=\langle G_k\rangle_k,\quad L=\langle T_kG_k\rangle_k,\quad
@@ -168,7 +168,7 @@ $$
 
 These formulas require invertible local $G$. A zero of $G$ can signal a bath pole. The routines raise an exception at a singular solve; they do not prescribe a pole weight or add an imaginary regulator.
 
-## Finding bound states of the local propagator
+## Bound states of the local propagator
 
 Given a local Hamiltonian $h$, hybridization $\Delta$ and self-energy $\Sigma$, write
 
@@ -176,9 +176,9 @@ $$
 F(z)=G^{-1}(z)=zI-h-\Delta(z)-\Sigma(z).
 $$
 
-Put **all static terms** in $h$. Supply the two dynamic parts as spectral measures with nonnegative scalar or positive semidefinite matrix weights. Their masses have units of energy squared and need not equal one. The local basis is orthonormal. Call `bound_states(level, hybridization, lower, upper, self_energy=Spectrum())` or, with Eigen, `matrix_bound_states(level, hybridization, lower, upper, self_energy=None)`. The respective C++ headers are `<zeleno/bath.hpp>` and `<zeleno/matrix_spectrum.hpp>`. The matrix `level` must be Hermitian.
+The Hermitian matrix $h$ includes all static terms in an orthonormal local basis. The dynamical parts of $\Delta$ and $\Sigma$ have nonnegative scalar or positive semidefinite matrix spectral weights. Their integrated weights have dimensions of energy squared and need not equal unity. The scalar interface is `bound_states(level, hybridization, lower, upper, self_energy=Spectrum())`; with Eigen the matrix interface is `matrix_bound_states(level, hybridization, lower, upper, self_energy=None)`. The respective C++ headers are `<zeleno/bath.hpp>` and `<zeleno/matrix_spectrum.hpp>`.
 
-Search a finite **open** interval free of continuum weight in both dynamic inputs. A pole in either input partitions the search. Between such poles,
+The search interval is finite, open and free of continuum weight in both dynamical inputs. Poles of either input divide it into subintervals. Between successive poles,
 
 $$
 F'(E)=I+\int\frac{dA_\Delta(x)+dA_\Sigma(x)}{(E-x)^2}
@@ -200,9 +200,11 @@ p, = z.bound_states(0, delta, -1, 1)
 print(p.energy, p.weight)   # 0, 0.5
 ```
 
-Here reflection symmetry pins the zero at the chemical potential and $-\Delta'(0)=2\int_1^2 dx/x^2=1$. The search returns **local lines**. Combine them with the local continuum from the Dyson solution, accounting also for states in other gaps or outside the host. The hybridization density itself is generally different from the local spectral density. See the [dimerized chain](../examples/subgap-state/) and [Andreev states](../examples/matrix-andreev/). For correlated errors rebuild the dynamic measures and repeat the search within `jackknife`; check the number and identity of states in each replica before comparing residues.
+In this example the tabulated function is the hybridization density itself, with unit height in each band. Reflection symmetry pins the zero of the inverse propagator to the chemical potential and $-\Delta'(0)=2\int_1^2 dx/x^2=1$, giving $Z_b=1/2$. The search returns the local poles in the specified gap. The complete local spectrum also contains the continuum obtained from the Dyson equation and any poles in other gaps or outside the host bands. The hybridization density is generally different from this local continuum, as illustrated by the [dimerized chain](../examples/subgap-state/) and the [Andreev bound states](../examples/matrix-andreev/).
 
-## Isolated poles in scalar gaps
+For correlated data the dynamical measures and the pole search are recomputed in each `jackknife` sample. Comparison of residues requires identification of the same states in every sample.
+
+## Poles of the inverse propagator in a scalar gap
 
 Let $dP(E)$ be the normalized, nonnegative spectral measure of a scalar propagator. Inside an open interval free of spectral weight, $G(x)$ is real and strictly decreasing:
 
@@ -230,11 +232,11 @@ pole = z.bath_pole(dos, -1, 1)
 print(pole.energy, pole.weight.real)  # 0.5 0.75
 ```
 
-For a purely discrete spectrum with $N$ distinct levels of positive weight there are $N-1$ interlacing bath poles. Their residues sum to the band variance. With a continuum, some weight can remain in the continuous part of the bath. A single vanishing knot does not split a band. Use unbroadened data: even a small positive background fills a gap. Each search evaluates the whole spectrum repeatedly; scanning all gaps of a discrete spectrum costs order $N^2$.
+For a purely discrete spectrum with $N$ distinct levels of positive weight there are $N-1$ interlacing bath poles. Their residues sum to the band variance. With a continuum, some weight can remain in the continuous part of the bath. An isolated zero of the density does not split a band. Conversely, even a small positive background due to broadening fills a gap. Each search evaluates the whole spectrum repeatedly; scanning all gaps of a discrete spectrum costs order $N^2$.
 
 Zeleno bisects the gap and integrates the derivative on the same linear or Steffen panels as the propagator. It retains the displacement from the nearer endpoint when calculating $R$. If the reported energy would round to an endpoint or a boundary sign is unresolved, the search raises an exception. The sign check flags nonzero boundary values no larger in magnitude than $32\epsilon$ times the sum of absolute contributions, where $\epsilon$ is double-precision machine epsilon. At a band edge where the density vanishes, a computed zero is also inconclusive. A rounding error there can mimic an isolated pole.
 
-**Which frequency is the pole in?** For a lattice DOS these are poles in the Hilbert-transform argument $z$. If $z=z(\nu)$ is analytic and $z(\nu_0)=x_0$ with $z'(\nu_0)\ne0$, the residue in $\nu$ is $R/z'(\nu_0)$. For a measured impurity spectrum the pole of $-1/G$ belongs entirely to the bath only when $\zeta$ is regular there. For example, the half-filled Hubbard atom with $U=2$ has $G(z)=z/(z^2-1)$ and $\zeta=z-1/z$. The pole of $-1/G$ at zero cancels against the self-energy contribution in $\zeta$: the atom has no bath.
+**Frequency variable of the residue.** For a lattice DOS the poles refer to the Hilbert-transform argument $z$. If $z=z(\nu)$ is analytic and $z(\nu_0)=x_0$ with $z'(\nu_0)\ne0$, the residue in $\nu$ is $R/z'(\nu_0)$. For an impurity spectrum the pole of $-1/G$ belongs entirely to the bath only when $\zeta$ is regular there. For example, the half-filled Hubbard atom with $U=2$ has $G(z)=z/(z^2-1)$ and $\zeta=z-1/z$. The pole of $-1/G$ at zero cancels against the self-energy contribution in $\zeta$, as required for an isolated atom.
 
 ### Separating bath and self-energy poles
 
@@ -244,7 +246,7 @@ $$
 R_\Delta=R_{-G^{-1}}-R_\Sigma .
 $$
 
-Use the **local** self-energy of the retained orbitals. Do not subtract poles of an eliminated orbital or poles expressed in a different frequency variable. In a matrix calculation subtract the two matrices in the same basis before finding the surviving eigenmodes.
+Only the local self-energy of the retained orbitals enters this subtraction. Poles associated with eliminated orbitals or expressed in another frequency variable cannot be subtracted in this way. In the matrix case both residues must be expressed in the same basis before subtraction and subsequent diagonalization.
 
 ```python
 import zeleno as z
@@ -254,7 +256,7 @@ row, = z.separate_bath_poles(z.bath_poles(atom), [z.Pole(0, 1)])
 assert row.status == z.PoleStatus.cancelled and row.bath is None
 ```
 
-`separate_bath_poles(inverse, self_energy, energy_tolerance=0, resolution=0)` takes a strictly energy-ordered list of inverse poles and the declared self-energy poles in the same search region. With Eigen, `separate_matrix_bath_poles` takes `MatrixPole` lists. Supply one nonzero positive (matrix: positive semidefinite) total residue per energy. Each declaration must match exactly one inverse pole within the absolute `energy_tolerance`, in energy units. Ambiguous or missing matches raise an exception. Choose this tolerance from the uncertainty in a known common position; proximity alone does not establish a shared pole.
+`separate_bath_poles(inverse, self_energy, energy_tolerance=0, resolution=0)` takes a strictly energy-ordered list of poles of the negative inverse propagator and the known self-energy poles in the same search region. With Eigen, `separate_matrix_bath_poles` takes `MatrixPole` lists. Each list contains one nonzero total residue per energy, positive for a scalar and positive semidefinite for a matrix. Each self-energy pole must match exactly one inverse pole within the absolute `energy_tolerance`. Ambiguous or missing matches raise an exception. The tolerance reflects the uncertainty in a known common energy. Proximity alone does not establish a shared pole.
 
 Each `BathSeparation` or `MatrixBathSeparation` retains `inverse`, the optional matched `self_energy`, the unmodified `difference` of weights and a `status`. An undeclared self-energy residue is taken as zero. Only `resolved` gives a `bath` pole, at the inverse pole's energy.
 
@@ -267,9 +269,9 @@ The numerical zero threshold is $64d\epsilon$ times the larger input Frobenius n
 
 ### Tracking a pole across samples
 
-Near a simple zero of $G$, the inverse at a fixed frequency can vary strongly between samples. Track the zero and the residue together instead. In Python, `jackknife_bath_pole(make_spectrum, lower, upper, *bins)` calls `make_spectrum` on the paired means of independent bins to construct a `Spectrum` for the full sample and each deletion. The optional keyword `normalization_tolerance` defaults to `1e-10`. The `Jackknife` result gives the position and residue in that order, with their joint covariance.
+Near a simple zero of $G$ the inverse at a fixed frequency can vary strongly between samples. A more direct measure of this variation is the joint distribution of the zero and residue. In Python, `jackknife_bath_pole(make_spectrum, lower, upper, *bins)` applies `make_spectrum` to the paired means of independent bins for the full sample and each deletion. The optional keyword `normalization_tolerance` defaults to `1e-10`. The `Jackknife` result gives the position and residue in that order, with their joint covariance.
 
-Choose a fixed interval that isolates the same pole throughout. If any sample fills the gap, loses the zero or has an unresolved pole, the calculation raises an exception. Dropping such samples would condition the errors on the pole being detected.
+A fixed interval must isolate the same pole throughout. If any sample fills the gap, loses the zero or has an unresolved pole, the calculation raises an exception. Omitting such samples would condition the error estimate on detection of the pole.
 
 ## Matrix zeros and degenerate bath levels
 
@@ -281,7 +283,7 @@ $$
 D(x)=-G'(x)=\int\frac{dA(E)}{(x-E)^2}
 $$
 
-is positive definite. Each ordered eigenvalue of $G$ decreases strictly. The increase in the number of negative eigenvalues counts all crossings with multiplicity, even when the determinant keeps its sign. At singular endpoints, count the diverging directions with their one-sided sign and test the finite part on the orthogonal complement.
+is positive definite. Each ordered eigenvalue of $G$ decreases strictly. The increase in the number of negative eigenvalues counts all crossings with multiplicity, even when the determinant keeps its sign. At a singular endpoint the count includes the one-sided signs of the divergent eigenvalues and the signs of the finite part on the orthogonal complement.
 
 Let the columns of $U$ form an orthonormal basis of $\ker G(x_0)$ of dimension $r$. The kernel block starts at $-(z-x_0)U^\dagger D(x_0)U$. Coupling to the remaining block enters its Schur complement only at second order. Thus the residue of $-G^{-1}$ is
 
@@ -305,7 +307,7 @@ $$
 PBP-tP(D_{\mathrm{reg}}+BW^+B)P+O(t^2).
 $$
 
-Choose the columns of $U$ as an orthonormal basis for the vectors in $\ker W$ annihilated by $PBP$. If there are any, the residue of $-G^{-1}$ at $e$ is
+Let the columns of $U$ span the null space of $PBP$ within $\ker W$ and be orthonormal. If this subspace is nontrivial, the residue of $-G^{-1}$ at $e$ is
 
 $$
 R=U\left[U^\dagger(D_{\mathrm{reg}}+BW^+B)U\right]^{-1}U^\dagger .
@@ -317,15 +319,15 @@ The full scan returns this pole once. A line touching or embedded in a continuum
 
 ### Numerical resolution
 
-The search requires Hermitian positive semidefinite densities and weights up to roundoff. It checks $\Vert M_0-I\Vert_2$ against `normalization_tolerance` and requires a nonsingular positive mass. It reports residues for the symmetrically normalized propagator $M_0^{-1/2}G M_0^{-1/2}$, leaving the input unchanged.
+The search requires Hermitian positive semidefinite densities and weights up to roundoff. It checks $\Vert M_0-I\Vert_2$ against `normalization_tolerance` and requires a positive definite zeroth moment. It reports residues for the symmetrically normalized propagator $M_0^{-1/2}G M_0^{-1/2}$, leaving the input unchanged.
 
 Near a discrete level the large eigenvalues of $W/t$ can obscure much smaller eigenvalues of $G$. Zeleno scales the divergent directions before adding the regular part. The transformation $G\mapsto T^\dagger G T$ with invertible $T$ preserves the number of negative eigenvalues. If $u$ is a zero mode of the transformed matrix, $Tu$ is a zero mode of $G$.
 
-Zeleno bisects the crossings and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
+Zeleno bisects the crossings and tests for a common kernel by balancing its most positive and most negative eigenvalues. It repeats the test in the candidate subspace so that a large eigenvalue in another orbital does not hide a splitting. For a simple zero it refines the position using the projected Green's function and recomputes the null vector. Projecting each spectral contribution before summing the derivative avoids cancellation from nearby levels in other channels.
 
 Numerical rank uses a cutoff of $8d\epsilon$ times the Frobenius norm of the weight. The zero test uses $64d\epsilon$ times a sum of contribution norms in the tested subspace. At an isolated line the test applies to the regular part on $\ker W$. A zero within roundoff of the line can be reported at the line energy. Modes below the resolution can be lost or grouped. Numerical degeneracy alone does not establish a symmetry. An unresolved boundary sign or singular projected derivative raises an exception.
 
-### Distinguishing two channels from two energies
+### Degeneracy and rank of the residue
 
 In the [six-level example](../examples/matrix-poles/) the degenerate bath energy $0.17$ carries hopping columns $v_1=(0.12i,0.25)^T$ and $v_2=(-0.17,-0.19i)^T$. The observable residue is
 

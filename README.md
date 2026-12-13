@@ -6,17 +6,19 @@
 [Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno puts **exact poles, disconnected bands, algebraic thresholds and logarithmic van Hove singularities in one spectral measure**. Give each band its own grid and tabulate only the finite prefactor. The same scalar or matrix spectrum determines retarded and Matsubara Green's functions, imaginary-time correlations, occupations and sum rules.
+Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Algebraic threshold behavior and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
 
-The [Lieb lattice](examples/lieb-flat/) combines two logarithmic saddles with a flat band of weight $1/3$. The [square lattice](examples/square-bath/) has a divergent DOS but vanishing impurity bath damping at half filling. In a gap, Zeleno finds [bound-state energies and residues](examples/hard-gap/) from the Dyson equation.
+The spectral density determines the retarded and Matsubara Green's functions, imaginary-time correlation functions and occupation numbers. Its moments can be compared with exact sum rules.
+
+At half filling the site-averaged density of states (DOS) of the [Lieb lattice](examples/lieb-flat/) has two logarithmic van Hove singularities and a delta function at the Fermi level. The latter accounts for one third of the spectral weight per site and spin. On the [square lattice](examples/square-bath/), the divergence of the DOS at half filling is accompanied by a **vanishing** hybridization strength in the corresponding impurity problem. For an impurity in a gapped host, the [energies and residues of the bound states](examples/hard-gap/) follow from the zeros and slopes of the inverse impurity Green's function.
 
 ![Spectral maps: poles detach from a reservoir, magnetic impurity levels cross at zero, and an insulating gap opens](docs/figures/spectral-map.png)
 
-**Left to right:** in the [resonant-level model](examples/bound-level/) two bound states detach from the band for $g>1$, [Yu–Shiba–Rusinov states](examples/shiba/) cross at $\alpha=1$, and the [ionic chain](examples/ionic-chain/) develops a gap $2m$. Color shows $-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$ on a logarithmic scale with $\eta=0.0125$ in each model's units. The width is for display only.
+**Local spectral functions.** From left to right: the formation of two bound states for $g>1$ in the [resonant-level model](examples/bound-level/), the zero-energy crossing of [Yu–Shiba–Rusinov states](examples/shiba/) at $\alpha=1$, and the opening of a gap of width $2m$ in the [ionic chain](examples/ionic-chain/). The color scale is logarithmic in $-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$. The broadening $\eta=0.0125$ (in the respective energy units) is used only in the figure.
 
-## Find a bound state in a gap
+## Impurity bound state in a semiconductor
 
-Take a [two-band semiconductor](examples/hard-gap/) with half its weight in each band. Couple a level at zero to the host with $V=1$ eV. From the checkout, install with `python -m pip install .` and run:
+Consider a noninteracting impurity level at the chemical potential, hybridized with the valence and conduction bands of a [semiconductor](examples/hard-gap/). The two bands have equal spectral weight and the hybridization matrix element is $V=1$ eV. The following calculation uses the Python interface, installed with `python -m pip install .` from the repository root.
 
 ```python
 import zeleno as z
@@ -31,15 +33,15 @@ state, = z.bound_states(0, V**2 * host, lo, hi)
 print(state.energy, state.weight.real)       # 0.0  0.6666666666666666
 ```
 
-The host density vanishes at zero, yet the impurity has a pole there carrying **two thirds** of its spectral weight. Joining the four endpoints on a single grid would fill the gap. The [manual](docs/index.md) shows how to combine a local continuum and its poles, with examples in C++ and Python.
+Particle-hole symmetry pins the bound state to the middle of the gap. Its residue, $Z_b=2/3$, is the probability of finding the bound electron on the impurity. Linear interpolation between the inner band edges would introduce a spurious continuum at the Fermi level. The [manual](docs/index.md) illustrates the calculation of the discrete and continuous contributions to the local spectrum in C++ and Python.
 
-## Van Hove singularity or flat band?
+## Van Hove singularities and flat bands
 
 ![Chain, square and Lieb lattices with their dispersions and densities of states at two resolutions](docs/figures/lattice-dos.png)
 
-Reduce the Lorentzian width by a factor of four. The chain edge nearly doubles in height, the square-lattice saddle grows logarithmically, and the Lieb flat-band peak would quadruple. The arrow shows its exact weight $1/3$ per site and spin, separately from the dispersive bands. [Compare the three lattices](examples/lattice-dos/) at matched bandwidth.
+The [three lattices](examples/lattice-dos/) have the same bandwidth. Their singularities can be distinguished by the dependence of the peak height on the Lorentzian half-width $\eta$. At the band edge of the chain the height scales as $\eta^{-1/2}$, whereas at the saddle point of the square lattice it increases only logarithmically with decreasing $\eta$. Broadening the flat band of the Lieb lattice would give a peak of height $1/(3\pi\eta)$. The arrow indicates its integrated weight, $1/3$ per site and spin.
 
-For a simple model of a saddle, take $\rho(E)=\tfrac12\log(1/|E|)$ on $[-1,1]$. Put the logarithm on the two edges facing zero:
+The essential features of a two-dimensional saddle point are illustrated by the normalized model DOS $\rho(E)=\tfrac12\log(1/|E|)$ for $|E|<1$. Reflection of the positive-energy branch generates the negative-energy branch with the singularity at its upper edge:
 
 ```python
 import zeleno as z
@@ -51,13 +53,13 @@ print(dos.weight(-0.01, 0.01).real)  # 0.05605170...
 print(dos(1e-8).real)                 # 2.46740109...
 ```
 
-The density is infinite at zero, yet the weight of a shrinking interval vanishes. The real part approaches $\pm\pi^2/4$ on the two sides. For the **actual square lattice**, the [energy-domain calculation](examples/square-bath/) includes the regular background and the energy dependence of the prefactor.
+The logarithmic divergence is integrable. The spectral weight in $[-h,h]$ is $h[1+\log(1/h)]$ and vanishes as $h\to0$. The real part of the retarded Green's function has a finite discontinuity, with limiting values $\pm\pi^2/4$ at $0^\pm$. The [square-lattice calculation](examples/square-bath/) also accounts for the regular background and the energy dependence of the prefactor.
 
 ![A growing square-lattice density of states, a vanishing bath damping and the step in the dispersive part](docs/figures/square-bath.png)
 
-## From a file to observables
+## Occupation and Green's function from a tabulated spectrum
 
-Zeleno also reads solver tables and time traces. The [input file](examples/read-spectrum/input.dat) gives energy relative to the chemical potential and spectral density per spin.
+The two columns of the [input file](examples/read-spectrum/input.dat) specify the energy relative to the chemical potential and the spectral density per spin. For this asymmetric band the zeroth and first moments are $1$ and $1/3$, respectively. The occupation at $T=1/8$ and the Green's function on the real and imaginary axes follow by spectral integration.
 
 ```python
 import zeleno as z
@@ -69,7 +71,7 @@ print(s(0.))                    # -0.46209812 - 2.09439510j
 g = s(z.matsubara_grid(64, beta=8))
 ```
 
-The C++20 core is header-only and uses the standard library. Python calls the same routines. In C++ save the following as `band.cpp` and run `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`.
+The Python interface calls the same header-only C++20 routines as the following program. This calculation requires only the standard library. To compile and run `band.cpp` from the repository root, use `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`.
 
 ```cpp
 #include <zeleno/zeleno.hpp>
@@ -87,9 +89,9 @@ int main() {
 }
 ```
 
-## What can I calculate?
+## Applications
 
-| Start with | Calculate |
+| Physical system or input | Calculations |
 |---|---|
 | Singular lattice spectra | [Square-lattice bath](examples/square-bath/), [Lieb flat band in imaginary time](examples/lieb-flat/), [squared logarithm in the bcc DOS](examples/bcc-peak/) |
 | Disconnected bands and discrete poles | [Insulating chain](examples/ionic-chain/), [surface state](examples/subgap-state/), [BCS coherence peaks](examples/bcs-chain/), [Andreev levels](examples/matrix-andreev/), [magnetic impurity bands](examples/impurity-band/) |
@@ -99,7 +101,7 @@ int main() {
 | A lattice or impurity model | [Resonant level](examples/resonant-level/), [DMFT update](examples/bethe-step/), [coupled orbitals](examples/matrix-orbitals/), [Nambu symmetry](examples/matrix-nambu/) |
 | Correlations and uncertainties | [Bose zero mode](examples/oscillator/), [two-time dynamics](examples/wigner/), [paired error propagation](examples/fit-errors/) |
 
-The [calculation index](examples/README.md) also covers TRIQS exchange, constrained reconstruction, bath poles and contour Dyson equations. Each calculation includes input data, physical conventions, runnable programs and numerical results.
+The [worked examples](examples/README.md) include the exchange of Green's functions with TRIQS, constrained spectral reconstruction, the identification of poles in the hybridization function and the solution of contour Dyson equations. Each example specifies the conventions, input data, programs and numerical reference values.
 
 ## Installation and status
 

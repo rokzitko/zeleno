@@ -1,13 +1,10 @@
 # Recovering a degenerate bath from an impurity spectrum
 
-How many independent bath channels couple to the impurity at a given energy? Counting distinct spectral peaks gives the wrong answer for degenerate levels. Even searching for sign changes of a determinant can miss an entire excitation.
+The number of independent bath channels coupled to an impurity at a given energy is the rank of the corresponding hybridization residue. A degenerate level may contribute several channels at a single energy. An even number of simultaneous zero crossings need not change the sign of the determinant of the local Green's function.
 
-## Project first, then invert
+## Projection onto the impurity subspace
 
-With Eigen enabled, build `example_matrix-poles` or run `python example.py`. Two impurity orbitals couple to four bath
-orbitals. Each row gives one bath energy $e_j$ and a complex two-component hopping vector $v_j$.
-Diagonalize the six-orbital Hamiltonian, keeping just the two impurity components of
-each eigenvector to construct the local spectral measure. If $u_k$ is that projection and $\lambda_k$ the eigenenergy, $G(z)=\sum_k u_k u_k^\dagger/(z-\lambda_k)$ and $\sum_k u_k u_k^\dagger=I_2$. Do not renormalize the projected vectors. Their norms measure how much of each state is local.
+Two impurity orbitals couple to four bath orbitals. Each row specifies a bath energy $e_j$ and a complex two-component hopping vector $v_j$. Diagonalization of the six-orbital Hamiltonian gives eigenenergies $\lambda_k$. If $u_k$ denotes the projection of eigenvector $k$ onto the two impurity orbitals, then $G(z)=\sum_k u_k u_k^\dagger/(z-\lambda_k)$ and $\sum_k u_k u_k^\dagger=I_2$. The squared norm of $u_k$ is the local spectral weight of state $k$ and must be retained in the projection.
 
 Eliminating the bath orbitals directly gives the independent reference
 
@@ -16,7 +13,7 @@ $$
 $$
 
 At $0.17$ the two hopping vectors are linearly independent. Their outer products add
-to one rank-two residue. Both eigenvalues of the local Green function vanish there;
+to one rank-two residue. Both eigenvalues of the local Green's function vanish there;
 the determinant has the same sign on either side.
 
 ## Expected results
@@ -29,6 +26,6 @@ The input orders the components as real and imaginary parts of $v_0$, then of $v
 | 0.17 | 2 | 0.0433 | -0.0023 | 0.0986 |
 | 1.30 | 1 | 0.0529 | -0.0759 | 0.1089 |
 
-## Which channels belong to the bath?
+## Separation of an auxiliary self-energy pole
 
-As an alternative physical partition, suppose the **second input row** is a known auxiliary pole of the self-energy. The same local $G$ now describes a smaller explicit bath. `separate_matrix_bath_poles` matches energies within $10^{-12}$ and subtracts that outer product from the residue of $-G^{-1}$. The remainder at $0.17$ is the third row's rank-one matrix with trace $0.17^2+0.19^2=0.065$. Only independent information about the self-energy licenses this subtraction. A unitary change of basis within a degenerate bath leaves the original summed residue unchanged.
+An alternative partition assigns the second input row to a known auxiliary pole of the self-energy. The same local $G$ then describes a smaller explicit bath. `separate_matrix_bath_poles` matches energies within $10^{-12}$ and subtracts the corresponding outer product from the residue of $-G^{-1}$. The remainder at $0.17$ is the third row's rank-one matrix with trace $0.17^2+0.19^2=0.065$. This assignment requires independent information on the self-energy, since the total residue is invariant under unitary transformations within the degenerate bath subspace.

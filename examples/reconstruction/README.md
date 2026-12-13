@@ -1,10 +1,10 @@
-# Repairing a noisy set of lines
+# Constrained estimation of discrete spectral weights
 
-The anticommutator fixes the mass of a canonical orbital to one. Suppose the first moment is independently known to vanish, but measured line intensities include a negative central peak. How should the other lines move? Run `python example.py` or compile `example.cpp`. `input.dat` gives fixed energies $E_j$, measured masses $w_j$ and independent standard errors $\sigma_j$.
+For a canonical orbital the anticommutation relation fixes the zeroth moment to unity. Here the first moment is independently known to vanish, whereas the measured spectrum contains a negative weight at zero energy. The input gives the fixed energies $E_j$, measured weights $w_j$ and independent standard errors $\sigma_j$.
 
-## Fit the whole spectrum
+## Positivity and moment constraints
 
-Clipping the central weight to zero leaves $M_0=0.84$ and $M_1=-0.12$. A subsequent rescaling could fix the first number but not the second. Instead minimize
+Setting the central weight to zero gives $M_0=0.84$ and $M_1=-0.12$. A subsequent rescaling could restore the normalization but would leave a finite first moment. Both sum rules enter the constrained least-squares problem
 
 $$
 \chi^2=\sum_j\frac{(w'_j-w_j)^2}{\sigma_j^2},\qquad
@@ -15,7 +15,7 @@ The central line reaches the positivity bound. For the other lines stationarity 
 
 ## Expected results
 
-| Energy | Fitted mass | Signed change in units of $\sigma_j$ |
+| Energy | Fitted weight | Signed change in units of $\sigma_j$ |
 |---:|---:|---:|
 | -1 | 0.41127321 | 0.11273 |
 | -0.5 | 0.08641910 | 0.16048 |
@@ -23,6 +23,6 @@ The central line reaches the positivity bound. For the other lines stationarity 
 | 0.5 | 0.09564987 | 0.39125 |
 | 1 | 0.40665782 | 1.26658 |
 
-## What survives the correction?
+## Redistribution of spectral weight
 
-The positive outer line absorbs most of the missing mass because it is relatively uncertain and can correct the negative first moment efficiently. Zero first moment does not imply reflection symmetry. The three-standard-deviation change at the center deserves investigation in the raw data. A fitted zero alone does not establish a physical gap. Evaluate `fit.spectrum(z)` for the retarded function; both quadratures must follow from the same corrected residues.
+The outer line at positive energy acquires most of the missing weight because its uncertainty is relatively large and its energy gives it a large contribution to the first moment. A vanishing first moment does not imply reflection symmetry. The change of three standard deviations at the center warrants examination of the original data; the fitted zero alone does not establish a gap. Both parts of the retarded Green's function follow from the same fitted residues via `fit.spectrum(z)`.

@@ -24,8 +24,8 @@ void bind_frequency(nb::class_<G> &cls) {
           "Return the dressed propagator on the same mesh with pointwise cancellation factors. "
           "Statistics, coordinates and offset or beta must match.")
      .def("self_energy",&G::self_energy,"g"_a,
-          "Return the difference of inverse propagators with cancellation factors. "
-          "Use the bare propagator as receiver and supply dressed samples on the identical mesh.");
+          "Extract the self-energy and cancellation factors from the bare propagator and the "
+          "interacting propagator g on the same frequency mesh.");
 }
 
 void bind_samples(nb::module_ &m) {
@@ -33,8 +33,9 @@ void bind_samples(nb::module_ &m) {
     "Scalar retarded samples at omega + i eta with increasing real omega relative to mu. "
     "The nonnegative imaginary offset eta has energy units.");
   nb::class_<MatsubaraGF> iw(m,"MatsubaraGF",
-    "Full ordered scalar samples at i omega_n. Supply real omega_n. Coordinates are validated "
-    "then canonicalized at beta; positive_conjugate explicitly asserts scalar conjugation.");
+    "Scalar Green's function on the full Matsubara mesh. The real input frequencies are checked "
+    "against the theoretical values at beta and replaced by them. The positive_conjugate layout "
+    "assumes that opposite frequencies give complex conjugates.");
   nb::class_<ImaginaryTimeGF> time(m,"ImaginaryTimeGF",
     "Scalar imaginary-time samples on an increasing, possibly irregular mesh including "
     "one-sided endpoints at zero and beta.");
@@ -58,8 +59,8 @@ void bind_samples(nb::module_ &m) {
       .def_prop_ro("beta",&ImaginaryTimeGF::beta)
       .def_prop_ro("tau",[](const ImaginaryTimeGF &g) { return array_result(g.tau()); },nb::rv_policy::move)
       .def("to_iw",&ImaginaryTimeGF::to_iw,"count"_a,nb::call_guard<nb::gil_scoped_release>(),
-           "Fourier integrate the linear time interpolant at count positive and negative frequencies "
-           "and, for bosons, one zero mode.");
+           "Fourier transform the linear time interpolant at count pairs of opposite Matsubara "
+           "frequencies and, for bosons, at zero frequency.");
   m.def("read_gf",[](const std::filesystem::path &path) { return read_gf(path.string()); },"path"_a,
         "Read a zeleno-v1 scalar table with domain, statistics and eta or beta in the first line. "
         "The three columns are coordinate, real part and imaginary part.");

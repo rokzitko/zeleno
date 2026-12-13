@@ -6,7 +6,7 @@ nav:
   - I · Practical introduction: index.md
   - III · Scientific and numerical reference:
       - Spectra and dispersion relations: spectra.md
-      - Broadening NRG spectra: nrg.md
+      - Broadening of NRG spectra: nrg.md
       - Time and frequency: time.md
       - Nonequilibrium Dyson equations: contour.md
       - Dyson equations and hybridization: dyson.md

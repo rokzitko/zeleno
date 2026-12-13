@@ -1,10 +1,10 @@
 # A zero-energy bath pole between two bands
 
-Can an impurity representing a gapped lattice couple to a bath level *inside* the gap? For a noninteracting lattice in a local description the answer follows by inverting the site-diagonal resolvent. No artificial broadening is needed.
+In a local description of a noninteracting insulator the effective bath may have a discrete level within the lattice gap. Its energy and coupling follow from the zero and slope of the site-diagonal resolvent evaluated without broadening.
 
 ## From a zero to a pole
 
-Run `python example.py` or compile `example.cpp`. `read_density` takes two columns of energy and density, linearly interpolated. The two central zero knots specify a whole interval of vanishing density.
+The two input columns specify energy and density. In the linear interpolation used by `read_density` the two central zero values delimit an interval of vanishing density.
 The normalized DOS is $A(E)=|E|-1$ on $1<|E|<2$ and zero elsewhere.
 By symmetry the first moment and $G(0)$ vanish. Hence $\Delta(z)=z-1/G(z)$. In the gap $G'(x)=-\int A(E)/(x-E)^2\thinspace dE<0$, so this zero is simple and unique. Expanding $G(z)$ about it gives $\Delta(z)=R/z+O(z)$ with
 
@@ -25,4 +25,4 @@ At large $z$ the coefficient of $1/z$ in $\Delta$ is the band variance $2\int_1^
 
 ## Physical interpretation
 
-The pole is a feature of the environment obtained by removing the local orbital. Reinserting it produces a **zero** of the local propagator, not a local bound state. A smooth plot of the bath continuum would miss most of the coupling strength here. If an interacting self-energy also has a pole at zero, its contribution must be accounted for before assigning the entire inverse residue to the bath.
+The pole belongs to the environment obtained by removing the local orbital. Reinserting the orbital produces a zero of the local propagator rather than a local bound state. In this example the discrete pole accounts for most of the hybridization weight. For an interacting problem, any coincident self-energy pole must be subtracted before assigning the inverse residue to the bath.

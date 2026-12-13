@@ -1,15 +1,12 @@
-# Comparing two self-energy estimates before clipping
+# Causality of two equation-of-motion self-energy estimators
 
-The equation of motion gives several equivalent self-energy estimators for exact correlators. Broadening each transition first can break that equivalence. Does positive spectral weight of the measured electron guarantee a causal ratio?
+Self-energy estimators related by the equation of motion are equivalent for exact correlators. Broadening the individual transitions can break this equivalence. In particular, positivity of the electron spectral function does not guarantee causality of a ratio of two broadened propagators.
 
-## Deliberately unequal linewidths
+## Unequal transition widths
 
-Compile `example.cpp` or run `python example.py`. The input lists five probe frequencies. For a half-filled Hubbard atom with $U=2$, broaden
-the poles at $-1$ and $1$ with different Lorentzian half-widths $0.3$ and
-$0.1$. This deliberately breaks particle-hole symmetry in the broadened data.
-Use the same width for a given transition in all correlators.
+The input specifies five frequencies. For the half-filled Hubbard atom at $U=2$, the poles at $-1$ and $1$ are assigned Lorentzian half-widths $0.3$ and $0.1$, respectively. This choice breaks particle-hole symmetry in the broadened data. Each transition has the same width in all correlators.
 
-Use $q=2n_\downarrow d_\uparrow$ and include the chemical potential in the one-particle term. Only the upper transition contributes to $F=G_{qd}=G_{dq}$ and $C=G_{qq}$:
+With $q=2n_\downarrow d_\uparrow$ and the chemical potential included in the one-particle term, only the upper transition contributes to $F=G_{qd}=G_{dq}$ and $C=G_{qq}$:
 
 $$
 F=\frac1{\omega-1+0.1i},\qquad
@@ -32,8 +29,8 @@ The ratio damping is $(0.2-0.1\omega)/(\omega^2+0.04)$. It changes sign above 2;
 | Ratio | 1 | 1 | -0.01106195 | 0.01 |
 | Symmetric | 0 | 0 | 0.02212389 | 0.02212389 |
 
-The largest difference, $0.5$ at zero, is **not** where the sign fails. `scan_self_energy` locates the worst ratio damping at 3. Raising the floor to $0.03$ would change even the symmetric estimate.
+The two estimates differ most at zero frequency, by $0.5$, whereas `scan_self_energy` locates the most negative ratio damping at $\omega=3$. A floor of $0.03$ would modify even the causal symmetric estimate.
 
-## Losing phase information
+## Dependence on the dispersive parts
 
-At zero the symmetric damping is 5. Using only spectral parts gives $-\mathrm{Im}\thinspace C+(\mathrm{Im}\thinspace F)^2/\mathrm{Im}\thinspace G=0.145631\ldots$ instead. The latter is a Schur complement of a positive spectral matrix; its sign is protected, its magnitude need not agree. `spectral_self_energy` also reconstructs a real part. Since the five-point table ends at nonzero absorption we select subtracted endpoint values explicitly. Those values do not describe the physical limit of a hard band edge.
+At zero frequency the symmetric estimator gives a damping of 5. Retaining only the spectral parts gives $-\mathrm{Im}\thinspace C+(\mathrm{Im}\thinspace F)^2/\mathrm{Im}\thinspace G=0.145631\ldots$. The latter expression is a Schur complement of a positive spectral matrix, which constrains its sign but does not fix its magnitude. `spectral_self_energy` also reconstructs the real part. Since the five-point table terminates at nonzero absorption, the endpoint values use the subtracted convention and cannot be interpreted as physical limits at a sharp band edge.

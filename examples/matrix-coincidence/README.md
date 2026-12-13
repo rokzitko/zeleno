@@ -1,12 +1,10 @@
 # A bath pole at a local spectral line
 
-Can a local spectral pole and a bath pole occur at the same energy? In a scalar problem a pole of $G$ is a zero of $1/G$. In a matrix problem different directions in orbital space can have opposite behaviors at the same frequency.
+In a scalar problem a pole of $G$ is a zero of $1/G$. In a multiorbital problem a pole in one channel can coincide with a zero in another. The distinction depends on the choice of impurity subspace.
 
-## Keep the impurity subspace fixed
+## Projection onto one or two impurity orbitals
 
-With Eigen enabled, build `example_matrix-coincidence` or run `python example.py`. Two impurity orbitals have hopping
-$h_{01}=iJ$. Only the first couples to a bath orbital, with real amplitude $V$.
-All site energies vanish. Each input row gives $J$ and $V$.
+Two impurity orbitals are coupled by a hopping matrix element $h_{01}=iJ$. Only the first hybridizes with a bath orbital, with real amplitude $V$. All site energies vanish. Each input row specifies $J$ and $V$.
 
 In the order (impurity 0, impurity 1, bath) the Hamiltonian and the inverse of the projected resolvent are
 
@@ -30,7 +28,7 @@ orbitals gives $\Delta_{00}(z)=V^2/z$ and no other bath matrix elements.
 
 ## Expected results
 
-The program constructs the projected spectral measure from eigenvectors. Compare its inverse poles with $G_{00}=z/(z^2-J^2-V^2)$:
+The inverse poles of the spectral matrix constructed from the projected eigenvectors can be compared with the scalar result obtained from $G_{00}=z/(z^2-J^2-V^2)$:
 
 | $J$ | $V$ | Local $W_{11}$ | Scalar residue | Energy | Matrix $R_{00}$ |
 |---:|---:|---:|---:|---:|---:|

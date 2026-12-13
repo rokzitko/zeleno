@@ -1,53 +1,53 @@
 # Data exchange
 
-## Identify the stored quantity before choosing a reader
+## Physical interpretation of tabulated data
 
-The pair of numbers $(0,0.25)$ could mean a pole at zero with mass $0.25$, a density of $0.25$ per energy at zero, or a damping of $0.25$ in energy units. The corresponding terms in a dispersion integral differ. An immediate check is to ask what should happen when the spacing of the output grid is halved.
+The numerical pair $(0,0.25)$ may specify a pole of residue $0.25$ at zero energy, a spectral density of $0.25$ per unit energy at the Fermi level or a damping of $0.25$ in energy units. The dimensions of the second column determine how it enters a spectral integral. In particular, a discrete residue is independent of the mesh spacing.
 
-| File quantity | Contribution to a spectral integral | What is conserved? |
+| Tabulated quantity | Contribution to an integral or sum | Normalization or convention |
 |---|---|---|
-| Pole or histogram mass $w_j$ | $w_j F(e_j)$ | Sum of weights under rebinning |
-| Smooth density $A_j$ | Integrate the interpolant times $F$ | Area under mesh refinement |
-| Signed imaginary part of a diagonal retarded $G$ | Convert to $A_j=-\mathrm{Im}\thinspace G_j/\pi$ | Same area after conversion |
-| Bath damping $\Gamma$ | Use $\Gamma/\pi$ for the spectrum of $\Delta$ | Integrated coupling squared |
-| Complex values of $G(i\omega_n)$ | Use the Matsubara sum with $1/\beta$ | Specified frequency and moment convention |
+| Pole residue or integrated bin weight $w_j$ | $w_j F(e_j)$ | Sum of weights under rebinning |
+| Smooth density $A_j$ | Integral of the interpolant times $F$ | Area under mesh refinement |
+| Signed imaginary part of a diagonal retarded $G$ | $A_j=-\mathrm{Im}\thinspace G_j/\pi$ | Same area after conversion |
+| Bath damping $\Gamma$ | Spectral density $\Gamma/\pi$ of $\Delta$ | Integrated coupling squared |
+| Complex values of $G(i\omega_n)$ | Matsubara sum with $1/\beta$ | Specified frequency and moment convention |
 
-For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $0.5$ for any number of knots. With spacing $0.5$, treating the five sampled heights as pole masses gives $1.25$ instead; inserting midpoints raises the spurious answer to $2.25$. Conversely, multiplying an actual pole by a bin width loses weight as the grid is refined.
+For a constant density of $0.25$ on $[-1,1]$ the integral with $F=1$ is $0.5$ for any number of knots. At a spacing of $0.5$, interpreting the five sampled values as pole residues would give $1.25$ instead. Halving the spacing would increase the sum to $2.25$. Conversely, multiplying discrete residues by the bin width would give a vanishing total weight in the limit of a fine mesh.
 
-## Saving an entire spectral measure
+## Storage of a spectral measure
 
-`write_spectrum(path, spectrum, metadata={"unit":"meV", "statistics":"fermion"})` writes or replaces a file. `read_spectrum(path)` returns the scalar or matrix measure; `read_spectrum(path, with_metadata=True)` returns the measure and its dictionary of string labels. Record the energy reference, units and orbital or Nambu order explicitly. The labels document the convention; they do not rescale data or change the thermal kernel. Exterior models supplied separately to completion functions are external inputs.
+`write_spectrum(path, spectrum, metadata={"unit":"meV", "statistics":"fermion"})` writes or replaces a file. `read_spectrum(path)` returns the scalar or matrix measure; `read_spectrum(path, with_metadata=True)` also returns a dictionary of string labels. The energy origin, units and orbital or Nambu ordering can be recorded in these labels. They document the conventions without rescaling the data or selecting a thermal kernel. A model for the high-energy tails supplied to a completion routine is a separate input.
 
-The portable text format is shared with C++. Include `<zeleno/spectrum_io.hpp>` and, for matrices, `<zeleno/matrix_spectrum.hpp>`. `write_spectrum` takes a path or output stream, the measure and an optional `SpectrumMetadata` map. Use `read_spectrum(path)` or `read_spectrum<MatrixSpectrum>(path)` with an optional pointer to that map as second argument. Input streams also work. See the [hard-gap round trip](../examples/hard-gap/).
+The portable text format is common to C++ and Python. The C++ headers are `<zeleno/spectrum_io.hpp>` and, for matrices, `<zeleno/matrix_spectrum.hpp>`. `write_spectrum` accepts a path or output stream, the measure and an optional `SpectrumMetadata` map. Both `read_spectrum(path)` and `read_spectrum<MatrixSpectrum>(path)` accept an optional pointer to that map as the second argument. An input stream can replace the path. The [two-band semiconductor](../examples/hard-gap/) illustrates storage and retrieval without loss of spectral information.
 
 The first line gives the format version, `scalar` or `matrix`, dimension, number of bands, number of poles and number of quoted metadata pairs. After the pairs, each band starts with `band`, knot count, interpolation, two powers and two active window bounds. The writer uses `zeleno-spectrum-v1` when all logarithm orders are zero. Otherwise it uses `zeleno-spectrum-v2` and appends the two integers `left_log right_log` to **every** band header. Readers accept both versions.
 
 Each knot row gives energy followed by the real and imaginary parts of the prefactor, in row-major order for matrices. The `poles` line precedes rows with energy and integrated residues in the same layout. Decimal precision is sufficient to recover binary64 values.
 
-In Python, `.h5` and `.hdf5` select HDF5 with the optional `h5py` dependency. The root attributes give `format`, `kind`, `dimension` and JSON `metadata`. Numbered groups under `bands` hold `energy` and `density` datasets plus interpolation, powers and window attributes. Version 2 also stores `left_log` and `right_log` attributes. `poles` holds `energy` and `weight`. Neither format samples discrete lines onto a frequency grid. A sampled Green function alone, including a TRIQS mesh, does not retain the decomposition.
+In Python, `.h5` and `.hdf5` select HDF5 with the optional `h5py` dependency. The root attributes give `format`, `kind`, `dimension` and JSON `metadata`. Numbered groups under `bands` hold `energy` and `density` datasets plus interpolation, powers and window attributes. Version 2 also stores `left_log` and `right_log` attributes. `poles` holds `energy` and `weight`. Neither format samples discrete lines onto a frequency grid. A sampled Green's function alone, including a TRIQS mesh, does not retain the decomposition.
 
 ## Text tables in C++
 
-`write_gf(path, samples)` writes or replaces a text table. `read_gf(path)` returns the recorded sampled object (`SampledGF`, a variant in C++). The first line is `# zeleno-v1 real fermion 0.125`, for example. Replace `real` by `iw` or `tau` and `fermion` by `boson` as appropriate. The final field is the nonnegative imaginary offset for a retarded curve, or positive inverse temperature for thermal data. Rows contain real coordinate, real part and imaginary part. Matsubara files contain the full mesh and a real frequency column. Cancellation factors are derived diagnostics, not saved measurements. To read untagged solver columns supply the physical metadata to the appropriate constructor instead.
+`write_gf(path, samples)` writes or replaces a text table. `read_gf(path)` returns the recorded sampled object (`SampledGF`, a variant in C++). In the header `# zeleno-v1 real fermion 0.125` the domain is `real`, `iw` or `tau` and the statistics are `fermion` or `boson`. The final field is the nonnegative imaginary offset for a retarded curve or the positive inverse temperature for thermal data. Each row gives the real coordinate followed by the real and imaginary parts of the sample. Matsubara files contain the full mesh and a real frequency column. Cancellation factors are derived quantities and are not stored. For untagged solver data the missing physical information must be supplied to the appropriate constructor.
 
-Include `<zeleno/table.hpp>` and use `read_table<double,double>("input.dat")` for two real columns. Iterate with `for (const auto &[energy, density] : rows)`. Specify one arithmetic type per column, for example `read_table<int,double,double>` for a twist index, energy and weight. The returned vector owns a tuple per row. Blank lines and comments from `#` to the end of a line are ignored; no header is required. Each remaining line must have exactly the declared number of finite whitespace-separated values. An unreadable or empty file is an error. A bad row reports its file and line number.
+The header `<zeleno/table.hpp>` provides `read_table<double,double>("input.dat")` for two real columns. Each template argument specifies the arithmetic type of one column, e.g., `read_table<int,double,double>` for a twist index, energy and weight. The returned vector contains one tuple per row, accessible as in `for (const auto &[energy, density] : rows)`. Blank lines and comments from `#` to the end of a line are ignored; no header is required. Each remaining line must have exactly the declared number of finite whitespace-separated values. An unreadable or empty file is an error. A malformed row is reported with the filename and line number.
 
 Floating-point fields accept finite representable subnormal values, including exponentially small imaginary-time endpoints. A nonzero field that underflows to zero is a conversion error.
 
 ## NRG Ljubljana
 
-The following Python routines handle common output files. Check the operator ordering and spectral convention before comparing results. In NRG Ljubljana a request for a pair of operators conjugates the first operator.
+The Python routines below read several types of solver output. In NRG Ljubljana the first operator in a requested pair is conjugated. This convention fixes the order of the indices in comparisons of off-diagonal correlators.
 
 - `read_density(path)` reads two or three columns of text: energy, real density and optionally imaginary density. It returns a `Spectrum` with a piecewise-linear continuum.
-- `read_bins(path, complex_weights=False)` reads native double pairs of energy and integrated weight. For triples of energy, real weight and imaginary weight set `complex_weights=True`. These files carry no layout tag. Set the option from the calculation settings, not the file length. This reader is for ordinary native binary records on a machine with matching byte order.
+- `read_bins(path, complex_weights=False)` reads pairs of native doubles giving the energy and integrated weight. With `complex_weights=True` each record contains three doubles: the energy and the real and imaginary parts of the weight. The byte order must match that of the writing machine. The files have no layout tag, and their length alone does not distinguish the two conventions.
 - `read_nrg_h5(path)` reads version 1 HDF5 spectra. Install with `python -m pip install '.[hdf5]'` for the optional `h5py` dependency. The returned `NRGSpectrum` contains `name`, `imaginary`, `averaged_runs`, the `run` tuple $(z,\Lambda,T,\mathrm{bandrescale})$ when available, and two views of the weight described below.
 - `read_tdnrg(path)` reads the six-column **text** file `tdnrg_spec_<name>.bin` as a `Quench`. The input columns are $x,|\Omega|,a_c,a_s,b_s,b_c$. With $a=a_c\cos|\Omega|t+a_s\sin|\Omega|t$ and $b=b_s\sin|\Omega|t+b_c\cos|\Omega|t$, the complex residue is $a-ib$. Two transitions with opposite frequencies reproduce both quadratures.
 
-For HDF5 input, `ordinary` is a pole-only `Spectrum` from `/bins`. The optional `adaptive` view is an `AdaptiveRun` from `/sensitivity/bins` and `/sensitivity/elastic` for a single twist. Absent metadata or an absent adaptive view is represented by `None`. **Choose one view.** The ordinary bins may have been trimmed and already include the zero-frequency weight in the lowest positive bin. Adding the elastic weight again would count it twice.
+For HDF5 input, `ordinary` is a pole-only `Spectrum` from `/bins`. The optional `adaptive` representation is an `AdaptiveRun` from `/sensitivity/bins` and `/sensitivity/elastic` for a single twist. Absent metadata or an absent adaptive representation is indicated by `None`. These are alternative descriptions of the same transitions. The ordinary bins may have been trimmed and may already include the zero-frequency weight in the lowest positive bin. Adding the elastic weight again would count it twice.
 
-In a broadened density file the third column is the imaginary part of the spectral density, not the imaginary part of the retarded Green function. By contrast a Matsubara table often has columns $\omega_n,\mathrm{Re}\thinspace G,\mathrm{Im}\thinspace G$. For the latter, combine the last two columns into complex values; do not use `read_density`. Check whether the solver wrote only nonnegative indices before passing values to the inverse Fourier transform.
+In a broadened density file the third column is the imaginary part of the spectral density. In a Matsubara table with columns $\omega_n,\mathrm{Re}\thinspace G,\mathrm{Im}\thinspace G$ it is the imaginary part of the Green's function itself. The latter two columns form a single complex sample and are inappropriate input for `read_density`. The inverse Fourier transform also requires the frequency layout, in particular whether the file contains only nonnegative indices.
 
-### A sign check for a transient file
+### Phase convention for TDNRG transitions
 
 The last four TDNRG columns encode two real functions, not four independent weights. Resolving the sines and cosines into exponentials gives coefficients
 
@@ -56,7 +56,7 @@ W_+=\frac{a_c+b_s+i(a_s-b_c)}2,\qquad
 W_-=\frac{a_c-b_s-i(a_s+b_c)}2
 $$
 
-of $e^{-i|\Omega|t}$ and $e^{+i|\Omega|t}$ respectively. A row `-1 2 0.25 0 -0.25 0` selects only the second term. Its residue is $+0.25i$ at $t=\pi/4$. Swapping the sine sign leaves the weight at $t=0$ unchanged but reverses this imaginary part. Test at a nonzero time as in the [two-site quench](../examples/quench/). The [ordinary and adaptive file example](../examples/nrg-files/) separately tests the normalization of equilibrium files.
+of $e^{-i|\Omega|t}$ and $e^{+i|\Omega|t}$, respectively. The row `-1 2 0.25 0 -0.25 0` selects only the second term. Its residue is $+0.25i$ at $t=\pi/4$. Reversing the sign of the sine term changes this imaginary part without changing the weight at $t=0$. The [two-site quench](../examples/quench/) tests this convention at nonzero time. The [ordinary and adaptive file example](../examples/nrg-files/) tests the normalization of equilibrium data.
 
 ## TRIQS and HDF5
 
@@ -70,9 +70,9 @@ python -m pip install .
 
 `from_triqs(g)` copies a `Gf` into `Samples(mesh, data, name)` or a `BlockGf` into an ordered mapping of block names to samples. `points` returns the literal mesh coordinates. Scalar data have shape `(N,)` and matrix data `(N, rows, columns)`. Both real and complex double samples are accepted. `to_triqs(samples)` constructs a new owning object.
 
-For scalar targets, `to_triqs` also accepts `RealFrequencyGF`, `MatsubaraGF`, `ImaginaryTimeGF` and dictionaries of these objects. Use `from_triqs(g, sampled=True)` or `read_archive(path, key, sampled=True)` to recover thermal objects with their statistics and inverse temperature. Supply a full frequency grid or a uniform imaginary-time grid. The Bose zero counts once in TRIQS's nonnegative half. A real TRIQS mesh has no statistics or imaginary offset: supply both explicitly, for example `from_triqs(g, sampled=True, statistics=z.Statistics.fermion, eta=0.1)`. To preserve a matrix target, exact mesh type or object name, keep the default `Samples` mode.
+For scalar targets, `to_triqs` also accepts `RealFrequencyGF`, `MatsubaraGF`, `ImaginaryTimeGF` and dictionaries of these objects. The reverse conversion with `from_triqs(g, sampled=True)` or `read_archive(path, key, sampled=True)` preserves the statistics and inverse temperature of thermal data. It requires a full frequency grid or a uniform imaginary-time grid. The bosonic zero mode occurs once in the nonnegative half of the TRIQS mesh. A real-frequency mesh carries neither statistics nor an imaginary offset. Both must be specified separately, e.g., `from_triqs(g, sampled=True, statistics=z.Statistics.fermion, eta=0.1)`. The default `Samples` representation preserves matrix targets, the original mesh type and the object name.
 
-For a mixed `BlockGf`, common `statistics` and `eta` apply only to real-frequency blocks. If they differ, pass `real_metadata={"impurity": (z.Statistics.fermion, 0.001), "response": (z.Statistics.boson, 0.005)}` instead. In both `from_triqs` and `read_archive` this mapping must cover exactly the real-frequency blocks. Thermal blocks always use their native metadata.
+For a mixed `BlockGf`, common `statistics` and `eta` apply only to real-frequency blocks. Block-dependent values can be specified by `real_metadata={"impurity": (z.Statistics.fermion, 0.001), "response": (z.Statistics.boson, 0.005)}`. In both `from_triqs` and `read_archive` this mapping must cover exactly the real-frequency blocks. Thermal blocks always use their native metadata.
 
 ```python
 from tempfile import TemporaryDirectory
@@ -93,6 +93,6 @@ np.testing.assert_array_equal(restored.data, s.data)
 
 `write_archive` creates a new file and refuses to replace an existing path. `read_archive` expects the selected key to contain a native `Gf` or `BlockGf`. Supported meshes are `MeshReFreq`, `MeshReFreqPts`, `MeshReFreqLog`, `MeshImTime` and `MeshImFreq`. No interpolation, analytic continuation or spin summation is performed.
 
-The mesh preserves its native thermal information. A real-frequency table by itself cannot specify the chemical potential, the meaning of the operator pair or the Nambu spinor. Record these independently. Separate pole lists and assumptions about missing tails cannot be recovered from samples alone.
+The mesh preserves its native thermal information. A real-frequency table by itself cannot specify the chemical potential, the operator pair or the Nambu spinor. These conventions require separate documentation, as do the original pole decomposition and any assumptions about unmeasured tails.
 
-For the [nonuniform archive](../examples/triqs/), the fourth mesh point is $0.2$ and its sample $4-2i$. A round trip should reproduce both the points and complex data with zero maximum difference. Checking only the length, endpoints and data array would miss relabeling these samples with a uniform grid. For a `BlockGf` check the ordered block names and the orbital dimension of each block as well. Two identical spin blocks are two copies of a per-spin observable, not a spin-summed spectral density.
+In the [nonuniform archive](../examples/triqs/) the fourth mesh point is $0.2$ and its value is $4-2i$. Both the coordinates and the complex values are reproduced exactly. Comparison of the length, endpoints and data array alone would miss a reassignment of the data to a uniform mesh. For a `BlockGf` the order of the block names and the orbital dimension of each block are also significant. Two identical spin blocks represent two copies of a per-spin observable, rather than a spin sum.

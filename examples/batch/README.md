@@ -1,10 +1,10 @@
-# Repeated local propagators
+# Repeated evaluation of the local Green's function in DMFT
 
-In single-band DMFT the self-energy changes at every iteration, but the noninteracting density of states usually stays fixed. What can be reused when the argument $\zeta=z+\mu-\Sigma(z)$ changes? The local Green function is a Cauchy transform of that same density at each new $\zeta$.
+In single-band DMFT the self-energy and hence the argument $\zeta=z+\mu-\Sigma(z)$ change from one iteration to the next. The noninteracting DOS is fixed, so the interpolation coefficients and moments entering its Cauchy transform can be calculated once.
 
-## A band with an analytic check
+## Parabolic density of states
 
-Compile `example.cpp` or run `python example.py`. `input.dat` supplies $\mathrm{Re}\thinspace\zeta$ and $\mathrm{Im}\thinspace\zeta$ in units of the half-bandwidth. For the exact parabola one obtains by polynomial division
+The input specifies $\mathrm{Re}\thinspace\zeta$ and $\mathrm{Im}\thinspace\zeta$ in units of the half-bandwidth. For the exact parabola polynomial division gives
 
 $$
 G(\zeta)=\int_{-1}^1\frac{3(1-E^2)}{4(\zeta-E)}\thinspace dE
@@ -12,7 +12,7 @@ G(\zeta)=\int_{-1}^1\frac{3(1-E^2)}{4(\zeta-E)}\thinspace dE
 \lbrace\log(\zeta+1)-\log(\zeta-1)\rbrace\right].
 $$
 
-Take the logarithms from the upper half-plane. The code samples the band at 257 knots and constructs a Steffen interpolant. `TransformPlan` caches its panel shapes and moments of groups of panels. `evaluate_into` fills a contiguous complex array using two workers. The other calls check scalar evaluation, batch return values and KK reconstruction from **signed** $-\pi A$.
+The logarithms are continued from the upper half-plane. The calculation uses a Steffen interpolant through 257 knots. `TransformPlan` stores the polynomial coefficients and moments of groups of intervals. `evaluate_into` evaluates the transform with two workers and writes the result to a contiguous complex array. Independent checks compare single-frequency and simultaneous evaluations with the Kramers–Kronig reconstruction from the signed imaginary part $-\pi A$.
 
 ## Expected results
 
@@ -25,6 +25,6 @@ The last two columns are $\mathrm{Re}\thinspace G$ and $\mathrm{Im}\thinspace G$
 | $i$ | 0 | -0.8561944603 |
 | $3i$ | 0 | -0.3262582981 |
 
-## Interpreting a discrepancy
+## Interpolation error
 
-At real knots the imaginary part is exactly $-\pi A(\omega)$. Along the imaginary axis the real part vanishes by symmetry. At $i$ the exact parabola gives $3/2-3\pi/4=-0.8561944902$. The small difference from the table comes from the interpolant near the endpoints. `reference.dat` uses direct integration of that interpolant. Compare against `s(zeta)` to isolate the error of the plan; refine the grid to test the band representation. Rebuild the plan only when that representation changes.
+At real knots the imaginary part is exactly $-\pi A(\omega)$. On the imaginary axis the real part vanishes by symmetry. At $i$ the exact parabola gives $3/2-3\pi/4=-0.8561944902$. The small difference from `reference.dat`, obtained by direct integration of the interpolant, originates near the band edges. Comparison with `s(zeta)` at fixed mesh isolates the error of the transform plan. Mesh refinement tests the representation of the DOS and requires a new plan.

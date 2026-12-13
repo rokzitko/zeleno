@@ -1,13 +1,10 @@
-# Thermal smoothing on a coarse grid
+# Discretization error in thermal convolution
 
-In linear response the negative Fermi derivative averages a spectrum over a thermal energy range. If the measured density is smooth on that scale, is a coarse sampling of the kernel itself harmless? A piecewise-linear spectrum with an exact answer distinguishes two discretization errors.
+In linear response the negative Fermi derivative averages the spectral density over an energy interval of order $T$. Even when the spectral density is represented exactly on a coarse mesh, the thermal kernel may be poorly resolved. A piecewise linear spectrum permits an analytic estimate of this error.
 
 ## One spectrum, two integrations
 
-Compile `example.cpp` or run `python example.py`. The input is the normalized triangular density
-$A(E)=\max(1-|E|,0)$. The grid spacing is $2.5$ times the width $\sigma=0.2$.
-Compare the discrete cell sum with the integral of the linear interpolant.
-In particular, the latter gives nonzero values at the original endpoints.
+The normalized triangular density $A(E)=\max(1-|E|,0)$ is tabulated at intervals of $0.5$, i.e., $2.5$ times the thermal width $\sigma=0.2$. We compare a discrete sum over mesh cells with the integral of the linear interpolant.
 
 `nrg_convolve` samples the kernel at interior grid points with cell widths $0.5$ and retains the original endpoints. `thermal_convolve` integrates the straight segments and continues the endpoint values, here both zero. Its target is
 
@@ -28,6 +25,6 @@ The mesh diagnostic gives $0.5/0.2=2.5$, above the default limit one. Both resul
 | 0.5 | 0.49606936 | 0.48433264 |
 | 1 | 0 | 0.13595238 |
 
-## The edge is not a boundary condition
+## Thermal weight at the band edges
 
-At an edge the thermal kernel still samples nonzero density on the inner side of the band. The nonzero endpoint is therefore expected. Here adding more knots on the same straight lines improves the interior cell sum without changing the exact interpolant. The cell prescription will still copy the endpoints; extend the grid with explicit zeros to test convergence at the old edges.
+At a band edge the thermal kernel samples states inside the band, giving a nonzero convolution even where the original DOS vanishes. Adding knots on the same straight segments improves the interior cell sum without changing the interpolant. Since the cell prescription copies the endpoints, a convergence test at the original edges requires extending the mesh with explicit zeros.

@@ -14,15 +14,14 @@ using Runs = std::vector<AdaptiveRun>;
 
 void bind_nrg(nb::module_ &m) {
   nb::enum_<Crossover>(m,"Crossover",
-    "Choose the peak energy or the output frequency for the NRG crossover scale.")
+    "Argument of the NRG crossover function: transition energy or observation frequency.")
     .value("peak",Crossover::peak).value("output",Crossover::output);
   nb::enum_<Convolution>(m,"Convolution",
     "Gaussian of standard deviation sigma or minus the Fermi derivative at temperature sigma.")
     .value("gaussian",Convolution::gaussian).value("fermi_derivative",Convolution::fermi_derivative);
   m.def("z_average",[](const std::vector<std::vector<Pole>> &runs) { return z_average(runs); },
         "runs"_a,nb::call_guard<nb::gil_scoped_release>(),
-        "Average integrated masses of equally weighted twist runs. Empty runs contribute zero and still"
-        " count.");
+        "Average transition weights over equally weighted twists. Empty runs enter the average with zero weight.");
   m.def("nrg_broaden",[](const std::vector<Pole> &p, const Grid &w, Real alpha, Real omega0,
                          Crossover crossover, Real accumulation) {
     return array_result(nrg_broaden(p,w,alpha,omega0,crossover,accumulation));
@@ -39,21 +38,20 @@ void bind_nrg(nb::module_ &m) {
   m.def("nrg_convolve",[](const Grid &w, const Data &y, Real sigma, Convolution kernel) {
     return array_result(nrg_convolve(w,y,sigma,kernel));
   },"omega"_a,"density"_a,"sigma"_a,"kernel"_a,nb::call_guard<nb::gil_scoped_release>(),
-        "Smooth data on its original energy grid using NRG cell quadrature with kernel energy scale "
-        "sigma.");
+        "Convolve the spectral density on its original mesh by NRG cell quadrature with energy scale sigma.");
   m.def("thermal_convolve",[](const Grid &w, const Data &y, Real sigma) {
     return array_result(thermal_convolve(w,y,sigma));
   },"omega"_a,"density"_a,"sigma"_a,nb::call_guard<nb::gil_scoped_release>(),
         "Convolve a linear density with the negative Fermi derivative at temperature sigma on the "
         "original mesh.");
   nb::class_<AdaptivePole>(m,"AdaptivePole",
-    "NRG line with energy, logarithmic twist sensitivity and integrated spectral mass.")
+    "NRG transition with energy, logarithmic twist sensitivity and integrated spectral weight.")
     .def(nb::init<Real,Real,Complex>(),"energy"_a,"sensitivity"_a,"weight"_a)
     .def_ro("energy",&AdaptivePole::energy).def_ro("sensitivity",&AdaptivePole::sensitivity)
     .def_ro("weight",&AdaptivePole::weight);
   nb::class_<AdaptiveRun>(m,"AdaptiveRun",
-    "One twist with discretization and temperature metadata, sensitivity bins and a separate "
-    "elastic mass.")
+    "Spectrum for one twist, including discretization parameters, temperature, transition "
+    "sensitivities and a separate elastic weight.")
     .def(nb::init<Real,Real,Real,Real,std::string,bool,std::vector<AdaptivePole>,Complex>(),
          "z"_a,"Lambda"_a,"temperature"_a,"bandrescale"_a,"name"_a,"imaginary"_a,"bins"_a,"elastic"_a=0.)
     .def_ro("z",&AdaptiveRun::z).def_ro("Lambda",&AdaptiveRun::lambda)
@@ -61,16 +59,15 @@ void bind_nrg(nb::module_ &m) {
     .def_ro("name",&AdaptiveRun::name).def_ro("imaginary",&AdaptiveRun::imaginary)
     .def_ro("bins",&AdaptiveRun::bins).def_ro("elastic",&AdaptiveRun::elastic)
     .def("validate",&AdaptiveRun::validate,
-         "Check twist metadata, spectral bins and elastic mass before adaptive broadening.");
+         "Check twist metadata, spectral bins and elastic weight before adaptive broadening.");
   nb::class_<AdaptiveResult>(m,"AdaptiveResult",
-    "Continuous broadened density on the requested mesh and unbroadened zero-energy mass.")
+    "Broadened inelastic spectrum on the requested mesh and unbroadened elastic weight.")
     .def_prop_ro("density",[](const AdaptiveResult &r) { return array_result(r.density); },nb::rv_policy::move)
     .def_ro("elastic",&AdaptiveResult::elastic);
   m.def("adaptive_broaden",[](const Runs &runs, const Grid &w, Real alpha) {
     return adaptive_broaden(runs,w,alpha);
   },"runs"_a,"omega"_a,"alpha"_a,nb::call_guard<nb::gil_scoped_release>(),
-        "Average compatible sensitivity-resolved runs. Return the continuous density and the elastic "
-        "mass separately.");
+        "Average adaptively broadened spectra over twists, retaining the elastic weight separately.");
   m.def("adaptive_convolve",[](const Runs &runs, const Grid &w, Real alpha, Real sigma,
                                Convolution kernel, unsigned refinement) {
     return array_result(adaptive_convolve(runs,w,alpha,sigma,kernel,refinement));

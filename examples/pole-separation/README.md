@@ -1,13 +1,10 @@
-# Does a zero of the impurity propagator require a bath level?
+# Bath and self-energy contributions to a zero of the impurity Green's function
 
-An interaction-induced zero and a zero induced by hybridization can look identical in a measured $G$. The two cases below differ by one bath orbital. Can its residue be inferred without counting the interaction twice?
+A pole of the self-energy and a pole of the hybridization function at the same frequency give rise to a single zero of the impurity Green's function. The residue of the inverse propagator determines only the sum of their residues.
 
-## What is actually measured?
+## Auxiliary-level representation
 
-Run `python example.py` or compile `example.cpp`. Consider an impurity at zero
-energy with a specified dynamical self-energy $\Sigma(z)=s^2/z$ and a bath
-level at zero with hopping $V$. Both terms can be represented by coupling to
-auxiliary orbitals. This is a prescribed self-energy model.
+Consider a level at zero energy with a prescribed dynamical self-energy $\Sigma(z)=s^2/z$ coupled by a hopping matrix element $V$ to a bath level at zero. Both contributions can be represented by coupling to auxiliary orbitals.
 
 $$
 G^{-1}(z)=z-\frac{s^2}{z}-\frac{V^2}{z},\qquad
@@ -26,6 +23,6 @@ propagator detects a single pole. The positive weight reported by `bath_poles` i
 
 In the first row the status is `cancelled`; the program writes a numerical zero for an absent bath pole. In the second it is `resolved`, with $V=\sqrt{0.16}=0.4$.
 
-## When subtraction is justified
+## Conditions for residue subtraction
 
-The local spectrum fixes only the sum of the two squared amplitudes. Replacing $s,V$ by a different pair of the same length leaves it unchanged. An overlarge declared self-energy weight would be evidence of incompatible inputs, not a negative bath level. Do not apply this subtraction to a lattice DOS zero expressed in the shifted variable $z-\Sigma(z)$.
+Any pair $s,V$ with the same $s^2+V^2$ yields the same local spectrum. A specified self-energy residue larger than the total indicates inconsistent input data. The subtraction requires a common frequency variable and does not apply to a zero of a lattice Hilbert transform expressed in the shifted variable $z-\Sigma(z)$.

@@ -1,11 +1,10 @@
-# Tracking a bath pole across independent bins
+# Statistical uncertainty in a bath pole and its residue
 
-If a gap contains a zero of a local propagator, its inverse contains a pole. How accurately can the position and coupling of the corresponding bath orbital be determined from fluctuating line intensities?
+A zero of the local propagator in a spectral gap gives rise to a pole of its inverse. In a noninteracting dimer the uncertainties in the energy and coupling of the corresponding bath orbital follow from correlated fluctuations of the measured spectral parameters.
 
 ## An exactly invertible spectrum
 
-Run `python example.py` or compile `example.cpp`. Each row gives paired estimates of the lower line weight $p$
-and the center $m$ of a dimer spectrum. In units of half the level splitting,
+Each row specifies paired estimates of the lower line weight $p$ and the center $m$ of the dimer spectrum. In units of half the level splitting,
 
 $$
 G(z)=\frac{p}{z-m+1}+\frac{1-p}{z-m-1}.
@@ -29,6 +28,6 @@ $$
 |---:|---:|---:|---:|---:|
 | 0.26 | 0.9375 | 0.06390097 | 0.03233219 | -0.00204167 |
 
-## Following the same excitation
+## Covariance and identification of the pole
 
-Increasing $p$ moves the zero upward but decreases $R$ near this mean, since $dR/dp=4-8p=-1$. This explains the negative covariance. If energy units are restored the residue has units of energy squared; the hopping magnitude is $\sqrt R$. Keep the bracket fixed across deletions. A replica without the pole is a failure of the identification and must not be silently dropped from the statistics.
+Increasing $p$ raises the energy of the zero but decreases $R$ near the mean, since $dR/dp=4-8p=-1$. This accounts for the negative covariance. The residue has dimensions of energy squared and the hopping magnitude is $\sqrt R$. Using the same search interval in every jackknife sample tests the identification of the same pole. If a sample lacks that pole, the identification has failed and omission of the sample would bias the statistics.

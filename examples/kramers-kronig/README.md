@@ -1,10 +1,10 @@
-# Kramers–Kronig at an interior knot
+# Principal value at the maximum of an asymmetric spectrum
 
-Suppose a real-frequency solver supplies only the absorptive part of a response. Can the dispersive part at the **peak** be nonzero? Here the peak sits exactly on a mesh point, where a direct sum over $1/E$ would require dividing by zero.
+The maximum of the absorptive part of a response need not coincide with a zero of its dispersive part. In this example the maximum lies on a mesh point at $E=0$, so a direct quadrature of the dispersion relation would encounter a singular denominator.
 
-## Which sign goes into the integral?
+## Retarded sign convention
 
-Run `python example.py` or compile `example.cpp`. The columns of `input.dat` are $E$ and the signed $\mathrm{Im}\thinspace G^R$, not $A$. With zero static term, the retarded convention gives
+The columns of `input.dat` are $E$ and the signed imaginary part $\mathrm{Im}\thinspace G^R$. In the absence of a static term the retarded dispersion relation reads
 
 $$
 \mathrm{Re}\thinspace G^R(0)
@@ -16,15 +16,15 @@ Linear interpolation gives $A=1+E$ on the left and $A=1-E/2$ on the right, with 
 
 ## Expected result
 
-Exclude $(-\epsilon,\epsilon)$ symmetrically. The contributions to the **last integral before the minus sign** are
+With a symmetric exclusion interval $(-\epsilon,\epsilon)$, the two contributions to the last integral, before multiplication by the overall minus sign, are
 
 $$
 I_-=\log\epsilon+1-\epsilon,\qquad
 I_+=\log 2-\log\epsilon-1+\epsilon/2.
 $$
 
-Thus the single output is $-\log 2=-0.6931471805599453$. The divergent logarithms cancel before the limit is taken. Skipping the central sample in a discrete quadrature does not implement this cancellation.
+The result is $-\log 2=-0.6931471805599453$. The divergent logarithms cancel before the limit $\epsilon\to0$ is taken. Omitting the central sample from a discrete sum does not in general implement this principal value.
 
 ## Physical interpretation
 
-The positive-energy wing extends twice as far as the negative-energy wing. Its contribution to $G(0)$ is negative and wins even though the maximum of $A$ is at zero. Change the right endpoint from 2 to 1: the restored reflection symmetry makes the result zero. If the measured response has a real constant at infinity, add it with `constant`; absorption alone cannot determine it.
+The positive-energy branch extends twice as far as the negative-energy branch and gives the larger contribution in magnitude, so $\mathrm{Re}\thinspace G^R(0)<0$. Moving the upper edge from 2 to 1 restores reflection symmetry and hence a zero real part. A real constant at infinity is independent of the absorptive part and must be specified separately through `constant`.

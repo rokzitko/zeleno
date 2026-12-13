@@ -1,16 +1,16 @@
 # Yu–Shiba–Rusinov states of a classical spin
 
-A static magnetic scatterer in a wide, particle-hole symmetric $s$-wave host has opposite exchange potentials in the two spin blocks. Neglect potential scattering and gap suppression. The input specifies $\Delta$, $\alpha=\pi\rho_0 |V|>0$, the observation cutoff and the number of panels. Use energy units with $\pi\rho_0=1$, where $\rho_0$ is the normal density per spin.
+A classical magnetic impurity in an $s$-wave superconductor produces exchange potentials of opposite sign in the two spin blocks. We assume a wide, particle-hole symmetric band and neglect potential scattering and the local suppression of the order parameter. The input specifies $\Delta$, $\alpha=\pi\rho_0 |V|>0$, the energy cutoff and the number of integration intervals. The energy unit is chosen such that $\pi\rho_0=1$, where $\rho_0$ is the normal-state DOS per spin.
 
-For the spin-up block take $V=-\alpha$. The two eigenvalues of the host Nambu propagator in the gap are $g_\pm=-(E\pm\Delta)/\sqrt{\Delta^2-E^2}$. The electron element is the mean of $g_\pm/(1+\alpha g_\pm)$. The zero of $1+\alpha g_+$ and the derivative there give
+In the spin-up block $V=-\alpha$. Inside the gap the eigenvalues of the host Nambu Green's function are $g_\pm=-(E\pm\Delta)/\sqrt{\Delta^2-E^2}$. The electron component of the impurity-site Green's function is the average of $g_\pm/(1+\alpha g_\pm)$ over the two eigenchannels. The zero of $1+\alpha g_+$ and the slope at this zero determine the bound-state energy and residue:
 
 $$
 E_b=\Delta\frac{1-\alpha^2}{1+\alpha^2},\qquad
 W_\uparrow=\frac{2\alpha\Delta}{(1+\alpha^2)^2}.
 $$
 
-Above the gap use $g_\pm=-i(E\pm\Delta)/\sqrt{E^2-\Delta^2}$. Taking the imaginary part yields the square-root onset used in the program. The continuum is even; the opposite spin has the reflected line. For the introductory map use $g_\pm(z)=-(z\pm\Delta)/\sqrt{\Delta^2-z^2}$ and average the two spins and the two Nambu eigenchannels, giving $\sum_\pm g_\pm(z)/[2(1-\alpha^2g_\pm(z)^2)]$.
+For $E>\Delta$, analytic continuation gives $g_\pm=-i(E\pm\Delta)/\sqrt{E^2-\Delta^2}$. The resulting continuum has a square-root onset and is even in energy. The spin-down pole is the particle-hole image of the spin-up pole. The spin-averaged spectrum in the introduction follows from $\sum_\pm g_\pm(z)/[2(1-\alpha^2g_\pm(z)^2)]$, with $g_\pm(z)=-(z\pm\Delta)/\sqrt{\Delta^2-z^2}$.
 
-Columns are $\alpha$, spin-up energy and weight, number of distinct spin-averaged lines, spin-averaged subgap weight and continuum density at 1.5. The spin-up state moves from $+0.6$ through zero to $-0.6$. At $\alpha=0.5$ each spin-averaged line carries 0.32. At $\alpha=1$ the two contributions coincide: `merge_poles()` gives a single zero-energy line of weight 0.5. At $\alpha=2$ the two line positions are the same as for $\alpha=0.5$, but the spin labels have exchanged and the weights have fallen by a factor of four.
+The columns give $\alpha$, the spin-up pole energy and residue, the number of distinct poles after spin averaging, the spin-averaged subgap weight and the continuum density at $E=1.5$. The spin-up state crosses zero as its energy decreases from $+0.6$ to $-0.6$. At $\alpha=0.5$ each spin-averaged pole has residue $0.32$. At $\alpha=1$ the poles coincide and `merge_poles()` gives a single pole of residue $0.5$. The energies at $\alpha=2$ are the same as at $\alpha=0.5$, but the spin assignments are interchanged and the residues are smaller by a factor of four.
 
-These are local densities in a **finite observation window** of a wide-band model. Imposing unit normalization on this window or using its truncated transform to derive the quoted infinite-band energy would be inconsistent.
+Only a finite energy interval of the wide-band spectrum is retained. Its integral need not be unity, and its truncated Hilbert transform cannot be used to derive the infinite-band bound-state energy.

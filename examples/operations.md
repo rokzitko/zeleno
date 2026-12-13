@@ -1,13 +1,14 @@
 # Operation index
 
-Follow a link to the physical problem, derivation and expected results.
-The columns identify direct calls in each language, including numerical checks.
-`Type()` denotes evaluation of a callable object. A dash means no indexed call
-in that language. Constructors, accessors and individual options are excluded.
+The tables list the calculations that use each routine in C++ and Python.
+Each link leads to the physical model, derivation and numerical results.
+`Type()` denotes evaluation of a callable object. A dash indicates that no
+direct call was identified in that language. The index includes calls used
+for numerical checks but excludes constructors, accessors and individual options.
 
-`tools/example_coverage.py` traces Python calls during execution. It identifies
-explicit C++ calls on named, typed objects and optional TRIQS calls in source.
-`examples/check.py` compares numerical results separately.
+`tools/example_coverage.py` records Python calls during execution and identifies
+explicit C++ calls on named, typed objects and optional TRIQS calls in the source.
+`examples/check.py` compares the calculated observables with reference values.
 
 ## Functions
 

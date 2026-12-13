@@ -1,14 +1,10 @@
 # Time step and window length after an interacting quench
 
-Does a well converged time mesh suffice to resolve a transient spectrum? Compare two observation lengths at the same center time, then refine the time step at fixed lengths. The model is the same interacting dimer as in the earlier-time quench example.
+For the interacting dimer of the earlier-time quench example, convergence with respect to the time step can be studied independently of the finite duration of the measurement. We compare two relative-time intervals at the same center time and refine the time mesh at fixed interval lengths.
 
-## From two times to one lag
+## Center and relative times
 
-Compile `example.cpp` or run `python example.py`. Each row specifies $U$, center $T$, probe frequency $\omega$, shorter lag cutoff and number of intervals on $[0,2T]$. Prepare one spinless fermion on site 1. At $t=0$
-switch to $H=c_1^\dagger c_2+c_2^\dagger c_1+U n_1 n_2$ with $U=4$.
-The lesser function on site 1 propagates the empty state between the two
-operator insertions. The greater function propagates the doubly occupied
-state, with phase $e^{-iUs}$. At center time $T$ and relative time $s$,
+Each input row specifies the interaction $U$, center time $T$, frequency $\omega$, shorter relative-time cutoff and number of intervals on $[0,2T]$. A single spinless fermion is initially localized on site 1. At $t=0$ the Hamiltonian changes to $H=c_1^\dagger c_2+c_2^\dagger c_1+U n_1 n_2$ with $U=4$. Between the operator insertions the lesser Green's function on site 1 describes propagation of the vacuum and the greater function that of the doubly occupied state, with phase $e^{-iUs}$. At center time $T$ and relative time $s$,
 
 $$
 G^<=\frac{i}{2}(\cos s+\cos 2T),\qquad
@@ -42,6 +38,6 @@ the formula above applies directly for even $j$. For odd $j$ the center
 lies between two samples at that lag: replace $\cos 2T$ by
 $\cos 2T\cos\Delta t$.
 
-## Interpreting the two limits
+## Time discretization and frequency resolution
 
-Doubling the number of intervals reduces the complex error at fixed $L$ roughly fourfold. The change with $L$ remains an order of magnitude above the diagnostic tolerance $0.01$. This isolated dimer has persistent oscillations. Finer sampling cannot supply missing long times. The Hann result in the comments suppresses the signal near the shorter endpoint with $(1+\cos(\pi s/L))/2$; it changes the frequency resolution as well as the sidelobes.
+Doubling the number of intervals reduces the complex error at fixed $L$ approximately fourfold. The change with $L$ remains an order of magnitude above the diagnostic tolerance $0.01$ because the isolated dimer has persistent oscillations. The Hann window used for the additional result in the comments weights the signal by $(1+\cos(\pi s/L))/2$. Suppression of the sidelobes is accompanied by a change in frequency resolution.

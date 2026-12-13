@@ -1,22 +1,28 @@
 # API reference
 
-Use `import zeleno as z` in Python and `zeleno::` in C++. The signatures below are generated from the installed Eigen build and the public headers. Examples use local variables from the linked calculation. Use `z.build_info` for the installed capabilities and `z.__version__` for the version. Matrix operations and `fit_tail` require Eigen. Import archive operations from `zeleno.triqs` with TRIQS 4 installed.
+The Python examples assume `import zeleno as z`. The corresponding C++ functions and types belong to the namespace `zeleno::`. The signatures are generated from the public headers and the Python interface built with Eigen. Each example uses the notation of the linked calculation.
 
-## Reading the signatures
+Matrix operations and `fit_tail` require Eigen. The archive functions in `zeleno.triqs` require TRIQS 4. The installed configuration and version are given by `z.build_info` and `z.__version__`, respectively.
 
-- Choose one energy unit. Frequencies, temperature, widths on a linear mesh, self-energy and hybridization have energy units. Times and beta have inverse energy units. Integer indices are zero-based. Relative tolerances, condition estimates and cancellation factors are dimensionless. Absolute tolerances and floors have the units of the tested quantity.
-- For a normalized fermion, spectral densities and frequency-domain propagators have inverse energy units, time-domain values and pole weights are dimensionless, and moment n has energy to power n. A bath pole has weight in energy squared. Exterior coefficient k multiplies the signed power E to minus k; it is not a moment.
-- `Seq[T]` denotes a sequence of T, normally a one-dimensional array. `Array[T]` is a NumPy vector. `Matrix` denotes a complex square array in the given orbital order. Use complex128, C-contiguous independent vectors for preallocated buffers. Numerical meshes are finite and increasing with one value per point; output probes need not be sorted. Paired bins share the first axis and require at least two bins.
+## Units and conventions
+
+With $\hbar=k_{\rm B}=1$, frequencies, temperature, linear broadening widths, self-energy and hybridization function are expressed in the same energy unit. Times and inverse temperature $\beta$ have units of inverse energy. Relative tolerances, condition estimates and cancellation factors are dimensionless. Absolute tolerances and lower bounds on the damping have the units of the corresponding observable.
+
+For a canonical fermion, the spectral density and the frequency-domain Green's function have dimensions of inverse energy. The time-domain Green's function and the pole residues are dimensionless, and the moment $M_n$ has dimensions of energy to the power $n$. A pole of the hybridization function has a residue with dimensions of energy squared. The coefficient $c_k$ of an exterior density multiplies $E^{-k}$ with the sign of $E$ retained; it is distinct from a spectral moment.
+
+## Argument and return types
+
+- `Seq[T]` denotes a sequence of elements of type `T`, normally a one-dimensional array. `Array[T]` is a NumPy vector. `Matrix` is a complex square array in the specified orbital basis. Preallocated vectors must be C-contiguous with type `complex128`. Input meshes are finite and increasing, with one value per point. Evaluation frequencies need not be ordered. The first array axis indexes the paired statistical bins, of which at least two are required.
 - C++ `Complex` is `std::complex<double>`. A vector binds to a matching read-only span. Enumeration choices use `::` instead of a dot; `Status.passed` and `Status.failed` are `Status::pass` and `Status::fail`. `Report` is a vector of `Finding`. Optional values use `std::optional` or Python `None`.
-- Wrong dimensions, inconsistent meshes and invalid parameters normally raise `std::invalid_argument` (Python `ValueError`); incompatible Python types raise `TypeError`. Singular evaluations may raise `std::domain_error` (`ValueError`); failed convergence or file access may raise `std::runtime_error` (`RuntimeError`). Python file readers also propagate I/O and format errors. Physical diagnostics return findings, including inconclusive tests. Inspect them before accepting a result.
+- Incorrect dimensions, inconsistent meshes and invalid parameters normally raise `std::invalid_argument` (Python `ValueError`); incompatible Python types raise `TypeError`. Singular evaluations may raise `std::domain_error` (`ValueError`); failed convergence or file access may raise `std::runtime_error` (`RuntimeError`). Python file readers also propagate I/O and format errors. Physical consistency tests return diagnostic findings, including inconclusive results.
 
-See the [operation index](../examples/operations.md) for all programs using each call. The C++ signatures omit `inline`, namespace qualification and function bodies.
+The [operation index](../examples/operations.md) lists the worked calculations that use each routine. The C++ signatures omit `inline`, namespace qualification and function bodies. Integer indices start at zero.
 
 ## Types and methods
 
 ### AdaptivePole
 
-NRG line with energy, logarithmic twist sensitivity and integrated spectral mass.
+NRG transition with energy, logarithmic twist sensitivity and integrated spectral weight.
 
 `energy`, `sensitivity`, `weight`.
 
@@ -27,7 +33,7 @@ AdaptivePole(energy: float, sensitivity: float, weight: complex)
 
 ### AdaptiveResult
 
-Continuous broadened density on the requested mesh and unbroadened zero-energy mass.
+Broadened inelastic spectrum on the requested mesh and unbroadened elastic weight.
 
 `density`, `elastic`.
 
@@ -37,7 +43,7 @@ Continuous broadened density on the requested mesh and unbroadened zero-energy m
 
 ### AdaptiveRun
 
-One twist with discretization and temperature metadata, sensitivity bins and a separate elastic mass.
+Spectrum for one twist, including discretization parameters, temperature, transition sensitivities and a separate elastic weight.
 
 `z`, `Lambda`, `temperature`, `bandrescale`, `name`, `imaginary`, `bins`, `elastic`.
 
@@ -48,7 +54,7 @@ AdaptiveRun(z: float, Lambda: float, temperature: float, bandrescale: float, nam
 
 ### AdaptiveRun.validate
 
-Check twist metadata, spectral bins and elastic mass before adaptive broadening.
+Check twist metadata, spectral bins and elastic weight before adaptive broadening.
 
 ```text
 AdaptiveRun.validate() -> None
@@ -60,7 +66,7 @@ void validate() const
 
 ### Band
 
-Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power` and powers left_log, right_log (0, 1 or 2) of log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.
+Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The window restricts the support without changing the threshold energies or logarithmic scales.
 
 `grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
@@ -83,7 +89,7 @@ Matched inverse and self-energy poles, signed residue difference, status and opt
 
 ### CompletedTransform
 
-Full complex transform and exterior contribution, absent separately at a cancelling edge singularity.
+Full complex transform and the contribution from outside the tabulated range. At a matching point where two singularities cancel, only the full transform is finite.
 
 `value`, `exterior`.
 
@@ -125,7 +131,7 @@ Gaussian of standard deviation sigma or minus the Fermi derivative at temperatur
 
 ### Crossover
 
-Choose the peak energy or the output frequency for the NRG crossover scale.
+Argument of the NRG crossover function: transition energy or observation frequency.
 
 `peak`, `output`.
 
@@ -198,7 +204,7 @@ ImaginaryTimeGF(std::vector<double> tau, std::vector<Complex> values, double bet
 
 ### ImaginaryTimeGF.to_iw
 
-Fourier integrate the linear time interpolant at count positive and negative frequencies and, for bosons, one zero mode.
+Fourier transform the linear time interpolant at count pairs of opposite Matsubara frequencies and, for bosons, at zero frequency.
 
 ```text
 ImaginaryTimeGF.to_iw(count: int) -> MatsubaraGF
@@ -362,7 +368,7 @@ Bracketing frequencies, secant residue and measured or interpolated damping at z
 
 ### MatrixBand
 
-Independent continuum on an increasing mesh. Density stores finite prefactors multiplying `(E-a)**left_power` `(b-E)**right_power` and powers left_log, right_log (0, 1 or 2) of log((b-a)/(E-a)), log((b-a)/(b-E)). The window clips support without moving a or b.
+Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The window restricts the support without changing the threshold energies or logarithmic scales.
 
 `grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
@@ -435,7 +441,7 @@ Positive matrix fit, iterations, weighted deviations and moment errors in the in
 
 ### MatrixSpectrum
 
-Matrix density and residues of common square shape. Linear interpolation preserves positivity of positive endpoint matrices.
+Matrix-valued spectral density and pole residues in a common orbital basis. Linear interpolation preserves positive semidefiniteness and commutes with orbital rotations.
 
 `bands`, `dimension`, `grid`, `density`, `poles`.
 
@@ -459,7 +465,7 @@ Matrix operator()(Complex z) const
 
 ### MatrixSpectrum.boson_time
 
-Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight. A continuum across zero needs a zero-valued knot there.
+Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. A band crossing zero requires a knot of vanishing density there.
 
 ```text
 MatrixSpectrum.boson_time(tau: float, beta: float, static_weight: Matrix | None = None, atol: float = 1e-11) -> Matrix
@@ -471,7 +477,7 @@ Matrix boson_time(double tau, double beta, const std::optional<Matrix> &static_w
 
 ### MatrixSpectrum.broadened
 
-Sample the Lorentzian convolution of this measure at energy with positive half width.
+Evaluate the spectral density after convolution with a Lorentzian of positive half-width.
 
 ```text
 MatrixSpectrum.broadened(energy: float, width: float) -> Matrix
@@ -483,7 +489,7 @@ Matrix broadened(double energy, double width) const
 
 ### MatrixSpectrum.continuum
 
-Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.
+Evaluate the continuous part of the spectral density, including all threshold factors. Evaluation at a divergent edge raises an exception.
 
 ```text
 MatrixSpectrum.continuum(energy: float) -> Matrix
@@ -567,7 +573,7 @@ std::vector<Interval> gaps() const
 
 ### MatrixSpectrum.imaginary_time
 
-Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. Endpoint values are one-sided; atol is the absolute integration tolerance.
 
 ```text
 MatrixSpectrum.imaginary_time(tau: float, beta: float, atol: float = 1e-11) -> Matrix
@@ -579,7 +585,7 @@ Matrix imaginary_time(double tau, double beta, double atol = 1e-11) const
 
 ### MatrixSpectrum.merge_poles
 
-Group levels within an absolute tolerance of the lowest energy in each group and sum at that energy.
+Sum the residues of levels within an absolute tolerance of the lowest energy in each group. The combined pole lies at that energy.
 
 ```text
 MatrixSpectrum.merge_poles(tolerance: float = 0.0) -> MatrixSpectrum
@@ -591,7 +597,7 @@ MatrixSpectrum merge_poles(double tolerance = 0.) const
 
 ### MatrixSpectrum.moment
 
-Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+Integrate `E**n` over the continuum and discrete poles. The zeroth moment is the total spectral weight.
 
 ```text
 MatrixSpectrum.moment(n: int) -> Matrix
@@ -699,7 +705,7 @@ MatrixSpectrum reflected() const
 
 ### MatrixSpectrum.restrict
 
-Keep the measure on [lower, upper), preserving interpolation.
+Restrict the spectrum to [lower, upper) with the original interpolant.
 
 ```text
 MatrixSpectrum.restrict(lower: float, upper: float) -> MatrixSpectrum
@@ -759,7 +765,7 @@ MatrixSpectrum without_poles() const
 
 ### MatsubaraGF
 
-Full ordered scalar samples at i omega_n. Supply real omega_n. Coordinates are validated then canonicalized at beta; positive_conjugate explicitly asserts scalar conjugation.
+Scalar Green's function on the full Matsubara mesh. The real input frequencies are checked against the theoretical values at beta and replaced by them. The positive_conjugate layout assumes that opposite frequencies give complex conjugates.
 
 `values`, `statistics`, `omega`, `cancellation`, `beta`.
 
@@ -783,7 +789,7 @@ MatsubaraGF dyson(const MatsubaraGF &sigma) const
 
 ### MatsubaraGF.self_energy
 
-Return the difference of inverse propagators with cancellation factors. Use the bare propagator as receiver and supply dressed samples on the identical mesh.
+Extract the self-energy and cancellation factors from the bare propagator and the interacting propagator g on the same frequency mesh.
 
 ```text
 MatsubaraGF.self_energy(g: MatsubaraGF) -> MatsubaraGF
@@ -825,7 +831,7 @@ NRGSpectrum(name: str, averaged_runs: int, imaginary: bool, run: tuple[float, fl
 
 ### Pole
 
-Discrete line at a real energy. Weight is integrated mass, possibly complex, not density.
+Discrete transition at a real energy. Its residue is the integrated spectral weight, which may be complex.
 
 `energy`, `weight`.
 
@@ -880,7 +886,7 @@ Band as_band() const
 
 ### PowerBand.continuum
 
-Interpolate only the regular spectral density at one energy; no discrete mass is included.
+Evaluate the power-law density at the specified energy.
 
 ```text
 PowerBand.continuum(energy: float) -> complex
@@ -892,7 +898,7 @@ Complex continuum(double e) const
 
 ### PowerBand.imaginary_time
 
-Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. Endpoint values are one-sided; atol is the absolute integration tolerance.
 
 ```text
 PowerBand.imaginary_time(tau: float, beta: float, atol: float = 1e-11) -> complex
@@ -904,7 +910,7 @@ Complex imaginary_time(double tau, double beta, double atol = 1e-11) const
 
 ### PowerBand.moment
 
-Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+Return the nth moment of the power-law band. The zeroth moment is its integrated weight.
 
 ```text
 PowerBand.moment(n: int) -> complex
@@ -1008,7 +1014,7 @@ RealFrequencyGF dyson(const RealFrequencyGF &sigma) const
 
 ### RealFrequencyGF.self_energy
 
-Return the difference of inverse propagators with cancellation factors. Use the bare propagator as receiver and supply dressed samples on the identical mesh.
+Extract the self-energy and cancellation factors from the bare propagator and the interacting propagator g on the same frequency mesh.
 
 ```text
 RealFrequencyGF.self_energy(g: RealFrequencyGF) -> RealFrequencyGF
@@ -1106,7 +1112,7 @@ Polynomial model of Re Sigma; the damping fit remains linear in frequency square
 
 ### Spectrum
 
-Scalar spectral measure with independent continuum bands and discrete masses. Use from_bands for multiple grids, algebraic thresholds or logarithmic singularities. Calling it integrates dA(E)/(z-E); real arguments select the retarded boundary.
+Spectral representation of a scalar Green's function. The constructor from_bands admits independent meshes, algebraic thresholds and logarithmic singularities. Discrete poles enter the spectral integral with their residues, without broadening. A real argument selects the retarded boundary value.
 
 `bands`, `grid`, `density`, `poles`, `interpolation`.
 
@@ -1119,7 +1125,7 @@ Spectrum(std::vector<double> x, const std::vector<double> &density, std::vector<
 
 ### Spectrum evaluation
 
-Evaluate the Cauchy integral plus poles at one argument or a vector. Real arguments are retarded; a pole or uncancelled logarithmic singularity is an error.
+Evaluate the spectral integral of dA(E)/(z-E) at one or more frequencies. Real arguments select the retarded limit. Evaluation at a pole or divergent threshold raises an exception.
 
 ```text
 Spectrum instance(z: Seq[complex]) -> Array[complex128]
@@ -1134,7 +1140,7 @@ std::vector<Complex> operator()(std::span<const double> omega) const
 
 ### Spectrum.boson_time
 
-Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight. A continuum across zero needs a zero-valued knot there.
+Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. A band crossing zero requires a knot of vanishing density there.
 
 ```text
 Spectrum.boson_time(tau: Seq[float], beta: float, static_weight: complex = 0.0, atol: float = 1e-11) -> Array[complex128]
@@ -1148,7 +1154,7 @@ std::vector<Complex> boson_time(std::span<const double> tau, double beta, Comple
 
 ### Spectrum.broadened
 
-Sample the Lorentzian convolution of this measure at energy with positive half width.
+Evaluate the spectral density after convolution with a Lorentzian of positive half-width.
 
 ```text
 Spectrum.broadened(energy: float, width: float) -> complex
@@ -1160,7 +1166,7 @@ Complex broadened(double energy, double width) const
 
 ### Spectrum.continuum
 
-Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.
+Evaluate the continuous part of the spectral density, including all threshold factors. Evaluation at a divergent edge raises an exception.
 
 ```text
 Spectrum.continuum(energy: float) -> complex
@@ -1208,7 +1214,7 @@ Complex continuum_weight(double a, double b) const
 
 ### Spectrum.from_bands
 
-Sum independent continuum bands and exact discrete masses. Overlapping densities add.
+Combine independent continuum bands and discrete poles. Overlapping densities add.
 
 ```text
 Spectrum.from_bands(bands: Seq[Band], poles: Seq[Pole] = []) -> Spectrum
@@ -1269,7 +1275,7 @@ std::vector<Interval> gaps() const
 
 ### Spectrum.imaginary_time
 
-Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; beta is inverse temperature and atol is absolute.
+Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. Endpoint values are one-sided; atol is the absolute integration tolerance.
 
 ```text
 Spectrum.imaginary_time(tau: Seq[float], beta: float, atol: float = 1e-11) -> Array[complex128]
@@ -1283,7 +1289,7 @@ std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, do
 
 ### Spectrum.merge_poles
 
-Group levels within an absolute tolerance of the lowest energy in each group and sum at that energy.
+Sum the residues of levels within an absolute tolerance of the lowest energy in each group. The combined pole lies at that energy.
 
 ```text
 Spectrum.merge_poles(tolerance: float = 0.0) -> Spectrum
@@ -1295,7 +1301,7 @@ Spectrum merge_poles(double tolerance = 0.) const
 
 ### Spectrum.moment
 
-Integrate `E**n` against the entire measure, including line weights. Order zero is total spectral mass.
+Integrate `E**n` over the continuum and discrete poles. The zeroth moment is the total spectral weight.
 
 ```text
 Spectrum.moment(n: int) -> complex
@@ -1379,7 +1385,7 @@ Spectrum reflected() const
 
 ### Spectrum.restrict
 
-Keep the measure on [lower, upper), preserving interpolation.
+Restrict the spectrum to [lower, upper) with the original interpolant.
 
 ```text
 Spectrum.restrict(lower: float, upper: float) -> Spectrum
@@ -1646,7 +1652,7 @@ Unusual numerical scales: check input units, mesh precision and resolution.
 
 ### adaptive_broaden
 
-Average compatible sensitivity-resolved runs. Return the continuous density and the elastic mass separately.
+Average adaptively broadened spectra over twists, retaining the elastic weight separately.
 
 ```text
 adaptive_broaden(runs: Seq[AdaptiveRun], omega: Seq[float], alpha: float) -> AdaptiveResult
@@ -1694,7 +1700,7 @@ std::vector<Pole> bath_poles(const Spectrum &spectrum, double normalization_tole
 
 ### bin_poles
 
-Assign integrated masses to grid bins; the result contains discrete poles, not samples per energy.
+Distribute each pole between adjacent mesh points while preserving its weight and first moment. The result is a discrete spectrum.
 
 ```text
 bin_poles(poles: Seq[Pole], grid: Seq[float]) -> list[Pole]
@@ -1718,7 +1724,7 @@ std::vector<Pole> bound_states(double level, const Spectrum &hybridization, doub
 
 ### broaden
 
-Sum normalized line shapes on omega. Gaussian width is sqrt(2) times its standard deviation; Lorentzian width is HWHM. Log width is dimensionless and excludes zero poles.
+Sum normalized line shapes at the specified frequencies. The Gaussian width is sqrt(2) times the standard deviation; the Lorentzian width is the half-width at half maximum. Logarithmic broadening has a dimensionless width and requires nonzero transition energies.
 
 ```text
 broaden(poles: Seq[Pole], omega: Seq[float], width: float, kernel: Kernel = Kernel.gaussian) -> Array[complex128]
@@ -1962,7 +1968,7 @@ Report diagnose_window(const RelativeTime &trace, std::span<const double> omega,
 
 ### dyson
 
-Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or matching nonempty vectors. Singular inversions raise.
+Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or matching nonempty vectors. A singular inversion raises an exception.
 
 ```text
 dyson(g0: Seq[complex], sigma: Seq[complex]) -> DysonSeries
@@ -2120,7 +2126,7 @@ jackknife_mean(bins) -> Jackknife
 
 ### kramers_kronig
 
-Return Re F on omega from signed Im F on increasing energies plus the real constant at infinity. Nonzero cutoff endpoints diverge unless explicitly subtracted.
+Reconstruct Re F from the signed imaginary part on an increasing mesh and the real constant at infinity. A nonzero imaginary part at a sharp cutoff gives a logarithmic divergence there.
 
 ```text
 kramers_kronig(energy: Seq[float], imaginary: Seq[float], omega: Seq[float], constant: float = 0.0, interpolation: Interpolation = Interpolation.linear, endpoint: KKEndpoint = KKEndpoint.physical) -> Array[float64]
@@ -2252,7 +2258,7 @@ CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, C
 
 ### matrix_dyson
 
-Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition and residual plus the equation formation cancellation factor; singular solves raise.
+Solve (I - g0 sigma) G = g0 in a common orbital basis. The result includes the reciprocal condition estimate, residual and cancellation factor for I - g0 sigma. A singular system raises an exception.
 
 ```text
 matrix_dyson(g0: Matrix, sigma: Matrix) -> MatrixDysonResult
@@ -2380,11 +2386,11 @@ nrg_broaden_file(path: str, omega: Seq[float], alpha: float, omega0: float, cros
 std::vector<Complex> nrg_broaden_file(const std::string &path, std::span<const double> omega, double alpha, double omega0, Crossover crossover, double accumulation = 0., bool complex_weights = false, size_t chunk_size = 16384, size_t workers = 1)
 ```
 
-[Two views of one spectrum](../examples/nrg-files/): `z.nrg_broaden_file(str(binary), *args, chunk_size=1, workers=2)`.
+[NRG spectral files](../examples/nrg-files/): `z.nrg_broaden_file(str(binary), *args, chunk_size=1, workers=2)`.
 
 ### nrg_convolve
 
-Smooth data on its original energy grid using NRG cell quadrature with kernel energy scale sigma.
+Convolve the spectral density on its original mesh by NRG cell quadrature with energy scale sigma.
 
 ```text
 nrg_convolve(omega: Seq[float], density: Seq[complex], sigma: float, kernel: Convolution) -> Array[complex128]
@@ -2454,7 +2460,7 @@ Read native double pairs or triples (energy, Re weight[, Im weight]).
 read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum
 ```
 
-[Two views of one spectrum](../examples/nrg-files/): `z.read_bins(binary)`.
+[NRG spectral files](../examples/nrg-files/): `z.read_bins(binary)`.
 
 ### read_density
 
@@ -2486,7 +2492,7 @@ Read an NRG Ljubljana version-1 HDF5 spectrum, including both quadratures.
 read_nrg_h5(path: str | PathLike) -> NRGSpectrum
 ```
 
-[Two views of one spectrum](../examples/nrg-files/): `z.read_nrg_h5(archive)`.
+[NRG spectral files](../examples/nrg-files/): `z.read_nrg_h5(archive)`.
 
 ### read_spectrum
 
@@ -2526,7 +2532,7 @@ Reconstruction<MatrixSpectrum> reconstruct_matrix_spectrum(const MatrixSpectrum 
 
 ### reconstruct_spectrum
 
-Fit nonnegative densities and masses to moment constraints at fixed energies with optional diagonal standard errors. Infeasible or unconverged fits raise.
+Fit nonnegative band prefactors and pole residues at fixed energies subject to moment constraints. Optional standard errors specify diagonal weights. Infeasibility or nonconvergence raises an exception.
 
 ```text
 reconstruct_spectrum(spectrum: Spectrum, moments: Seq[float], errors: Seq[float] = [], atol: float = 1e-11, limit: int = 10000) -> Reconstruction
@@ -2558,7 +2564,7 @@ resolution_scan(reference, **variants) -> dict[str, ResolutionShift]
 
 ### scan_low_energy
 
-Fit increasing windows with distinct point sets. Select the widest ending a triple whose Z range is within z_tolerance.
+Fit successively wider frequency intervals with distinct sample sets. Select the widest interval for which the last three estimates of Z agree within z_tolerance.
 
 ```text
 scan_low_energy(omega: Seq[float], sigma: Seq[complex], half_widths: Seq[float], z_tolerance: float, fit: SlopeFit = SlopeFit.linear) -> LowEnergyScan
@@ -2747,7 +2753,7 @@ template<class Measure> void write_spectrum(const std::string &path, const Measu
 
 ### z_average
 
-Average integrated masses of equally weighted twist runs. Empty runs contribute zero and still count.
+Average transition weights over equally weighted twists. Empty runs enter the average with zero weight.
 
 ```text
 z_average(runs: Seq[Seq[Pole]]) -> list[Pole]
@@ -2761,7 +2767,7 @@ std::vector<Pole> z_average(std::span<const std::vector<Pole>> runs)
 
 ### read_table
 
-Read one tuple per nonempty line. Declare arithmetic column types as template arguments. Comments start with #. A missing, extra or nonfinite field reports the file and row.
+Read one tuple per data row, with the numerical column types specified by template arguments. Comments begin with `#`. A missing, extra or nonfinite field is reported with the filename and line number.
 
 ```text
 <zeleno/table.hpp>
@@ -2772,7 +2778,7 @@ template<class... Columns> std::vector<std::tuple<Columns...>> read_table(const 
 
 ### band_root
 
-Evaluate the branch of the square root of z squared minus D squared asymptotic to z. The half-bandwidth D must be positive.
+Evaluate the branch of $\sqrt{z^2-D^2}$ asymptotic to $z$ at infinity, for a positive half-bandwidth $D$.
 
 ```text
 <zeleno/hilbert.hpp>

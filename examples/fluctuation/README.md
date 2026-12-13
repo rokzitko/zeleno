@@ -1,10 +1,10 @@
-# Is the distribution thermal in the chosen energy frame?
+# Fluctuation–dissipation relation and the choice of chemical potential
 
-The same retarded resonance can be populated in different ways. Which consistency check detects a shift of the distribution relative to the stated chemical potential? Compile `example.cpp` or run `python example.py`. The input lists real frequencies on both sides of zero.
+A given retarded Green's function is compatible with different distributions of occupied and unoccupied states. The fluctuation–dissipation relation tests the consistency of the distribution with a specified temperature and chemical potential. The input frequencies lie on both sides of zero.
 
-## Fix the retarded function
+## Distribution at fixed retarded propagator
 
-Consider a level of energy zero with two wide-band contributions to its half-width. Include the first in the bare propagator and the second in a retarded self-energy:
+For a level at zero energy the half-width is the sum of two wide-band contributions. The first is included in the bare propagator and the second in the retarded self-energy:
 
 $$
 G_0^R=\frac{1}{\omega+0.5i},\qquad
@@ -12,7 +12,7 @@ G_0^R=\frac{1}{\omega+0.5i},\qquad
 G^R=[(G_0^R)^{-1}-\Sigma^R]^{-1}=\frac1{\omega+i}.
 $$
 
-`dyson` calculates the resonance; `self_energy` recovers the second contribution. The constant widths are the wide-band idealization. With $D=2i\thinspace\mathrm{Im}\thinspace G^R=-2i/(1+\omega^2)$ and $f_\delta=f(\omega-\delta,T)$ at $T=0.25$, prepare
+`dyson` calculates the resonance and `self_energy` recovers the second contribution. The constant widths correspond to the wide-band limit. With $D=2i\thinspace\mathrm{Im}\thinspace G^R=-2i/(1+\omega^2)$ and $f_\delta=f(\omega-\delta,T)$ at $T=0.25$, the other components are
 
 $$
 G^<=-f_\delta D,\qquad G^>=(1-f_\delta)D,\qquad
@@ -21,7 +21,7 @@ $$
 
 ## Expected maximum absolute residuals
 
-Pass the **original** frequencies to `diagnose_fdt`. It tests the unshifted thermal relation $G^K=\tanh[\omega/(2T)]D$.
+At the original frequencies `diagnose_fdt` tests the unshifted equilibrium relation $G^K=\tanh[\omega/(2T)]D$.
 
 | Shift | $G^>-G^<-D$ | Real part of $G^K$ | Thermal relation |
 |---:|---:|---:|---:|
@@ -31,6 +31,6 @@ Pass the **original** frequencies to `diagnose_fdt`. It tests the unshifted ther
 
 Zeros are up to rounding. On this grid the largest thermal mismatch occurs at $\omega=0$, with magnitude $2\tanh(\delta/2T)$. The other two identities hold for **any real** $f_\delta$.
 
-## What did the failure establish?
+## Interpretation of a finite residual
 
-These samples are inconsistent with the stated thermal reference. They are consistent with a different chemical potential: replacing `w` by `w-bias` in the diagnostic restores agreement. A failed thermal check is therefore not by itself evidence for a driven state, nor for noncausal damping. Verify the energy frame and the normalization of all three components first.
+The shifted distributions are thermal with respect to a different chemical potential. Replacing `w` by `w-bias` in the diagnostic restores agreement. A violation of the relation at the nominal chemical potential is therefore insufficient evidence for a driven state or noncausal damping. Its interpretation requires consistent energy origins and normalizations of all three components.

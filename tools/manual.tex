@@ -8,6 +8,8 @@
 \usepackage{fancyhdr}
 \definecolor{zeleno}{HTML}{006553}
 \makeatletter
+% Leave room for two-digit section and subsection numbers in the contents.
+\renewcommand*{\l@subsection}{\@dottedtocline{2}{1.5em}{3.1em}}
 \renewcommand{\maketitle}{%
   \thispagestyle{empty}%
   {\sffamily\bfseries\color{zeleno}\fontsize{36}{42}\selectfont\@title\par}%

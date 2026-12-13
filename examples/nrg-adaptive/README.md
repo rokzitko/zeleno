@@ -1,10 +1,10 @@
 # Adaptive broadening of a narrow line and an elastic pole
 
-An NRG transition hardly moving under a shift of the logarithmic grid can be much sharper than nearby discretization features. Using the same logarithmic width for all transitions would hide that distinction. A line exactly at zero needs separate treatment, since its logarithm is undefined.
+The sensitivity of an NRG transition energy to a shift of the logarithmic mesh provides an estimate of its discretization broadening. A transition with weak twist dependence can be resolved more sharply than nearby discretization features. A strictly elastic contribution must be treated separately because the logarithmic kernel is undefined at zero.
 
-## Extract the two widths
+## Transition-dependent widths
 
-Compile `example.cpp` or run `python example.py`. Each row describes one twist, with one inelastic line and a pole at zero. The columns give twist $z$, transition energy $e$, sensitivity $s$, inelastic weight and elastic weight. For $s=|\partial e/\partial z|/|e|$ the first pass uses $b=\alpha s/N_z$. On the half-axis containing the line its kernel is
+Each input row corresponds to one twist, with one inelastic transition and a pole at zero. The columns give twist $z$, transition energy $e$, sensitivity $s$, inelastic weight and elastic weight. For $s=|\partial e/\partial z|/|e|$ the first broadening step uses $b=\alpha s/N_z$. On the half-axis containing the transition, the kernel is
 
 $$
 L_b(\omega,e)=\frac{\exp[-(\log|\omega/e|/b-b/4)^2]}{b\sqrt\pi\thinspace|\omega|}.
@@ -30,6 +30,6 @@ The elastic pole alone contributes $W_0/(4\sigma)=2.08333\ldots$ at the origin.
 The reference columns are from NRG Ljubljana `broaden` 2026.12, using these two runs,
 the five output frequencies and either no final pass or `-x 0.3`. No solver installation is needed.
 
-## Reading the peak heights
+## Peak heights and integrated weights
 
-At its own energy a line contributes $w\exp(-b^2/16)/(N_z b\sqrt\pi |e|)$. The larger height on the negative side mostly reflects the sixfold difference in width, not six times the weight. The final value at zero exceeds the elastic contribution because both inelastic peaks have thermal tails. `adaptive_convolve` resolves the narrow peak on an internal mesh; using just these five output values to perform the integral would overcount it. Repeat with `refinement=2` to test that discretization.
+At its transition energy a line contributes $w\exp(-b^2/16)/(N_z b\sqrt\pi |e|)$. The larger peak at negative energy is primarily due to the sixfold difference in widths. The final density at zero exceeds the elastic contribution because both inelastic peaks have thermal tails. `adaptive_convolve` integrates the narrow peak on an internal mesh; quadrature on the five output frequencies alone would overestimate its weight. The setting `refinement=2` provides a convergence test.

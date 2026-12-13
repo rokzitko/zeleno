@@ -1,10 +1,10 @@
 # Half-filled Hubbard atom
 
-Why does a finite inverse Matsubara transform of a half-filled orbital give zero at the origin when the correct one-sided value is $-1/2$? An isolated interacting site lets us check the spectrum, thermal kernel and discontinuity independently.
+At half filling a symmetric Matsubara sum for the Hubbard atom vanishes at $\tau=0$ for every frequency cutoff, whereas $G(0^+)=-1/2$. The distinction follows from the discontinuity of the time-ordered Green's function and can be studied independently of any error in the excitation spectrum.
 
 ## Two transitions for one spin
 
-Run `python example.py` or compile `example.cpp`. The row in `input.dat` specifies $U=2$, $\beta=8$ and $N=64$ **positive** fermionic frequencies. The Hamiltonian already includes the half-filling chemical potential:
+The input specifies $U=2$, $\beta=8$ and $N=64$ positive fermionic frequencies. The Hamiltonian includes the chemical potential for half filling:
 
 $$
 H=U(n_\uparrow-1/2)(n_\downarrow-1/2).
@@ -27,6 +27,6 @@ The program generates only the positive frequencies. For this diagonal propagato
 | $G(\beta/2)$ | $-1/[2\cosh(\beta a/2)]$ | -0.0183094967 |
 | $G(0^+)$ | $n_\uparrow-1$ | -0.5 |
 
-## A small midpoint and a fixed jump
+## Midpoint and equal-time discontinuity
 
-The midpoint suppresses excitations far above $T=1/\beta$; it becomes exponentially small as the charge gap grows. The discontinuity instead follows from the anticommutator, independently of $U$. Set `m0=0` in the inverse transform. Positive and negative frequencies cancel in pairs at $\tau=0$ for **any** $N$. Restoring the analytic $1/z$ tail selects the right limit. Increasing $N$ alone cannot select a side of the jump.
+The midpoint value becomes exponentially small when the charge gap exceeds the thermal scale $T=1/\beta$. The discontinuity is fixed by the anticommutator, independently of $U$. With `m0=0` the positive and negative frequencies cancel pairwise at $\tau=0$ for any $N$. The analytic contribution of the $1/z$ tail selects the limit at $0^+$, which cannot be recovered by increasing $N$ alone.

@@ -1,10 +1,10 @@
-# How much history does a coherent bath require?
+# Memory truncation for a coherent bath
 
-Eliminating a single orbital produces an environment with no decay of its retarded memory. This is a stringent test of a finite history approximation. Compile `example.cpp` or run `python example.py`. Each row gives the propagation time, the memory cutoff and the number of uniform time intervals. Hopping sets the energy unit.
+Eliminating a single orbital produces a retarded memory kernel that does not decay. This limit distinguishes the systematic error of a finite memory cutoff from the discretization error of the time evolution. Each row specifies the propagation time, the memory cutoff and the number of uniform time intervals. The hopping sets the energy unit.
 
 ## From a dimer to a causal integral equation
 
-Start with two uncoupled zero levels, both half occupied and uncorrelated. Turn on unit hopping at time zero. Diagonalizing the dimer gives energies $\pm1$ with equal local weights. At positive lag $s$,
+Two initially uncoupled levels at zero energy are half occupied and uncorrelated. At time zero a unit hopping is switched on. The dimer has eigenenergies $\pm1$ with equal local weights. At positive lag $s$,
 
 $$
 g^R(s)=-i,\quad \Sigma^R(s)=1^2 g^R(s),\quad
@@ -18,7 +18,7 @@ x(s)=1-\int_0^s(s-u)x(u)\thinspace du,
 \qquad x(0)=1,\quad x'(0)=0.
 $$
 
-Differentiating twice gives $x''=-x$. Compare this solution with `contour_dyson`, then zero the self-energy samples beyond lag one and solve again. `diagnose_memory` compares the two evolutions over **all** time pairs.
+Differentiating twice gives $x''=-x$. The full solution of `contour_dyson` can thus be compared with the analytic result and with a second calculation in which the self-energy is set to zero for lags greater than one. `diagnose_memory` compares the two evolutions over all pairs of times.
 
 ## Expected results
 
@@ -29,9 +29,9 @@ Differentiating twice gives $x''=-x$. Compare this solution with `contour_dyson`
 | 32 | 0.00029610 | 0.39953130 | 0.90871782 |
 | 64 | 0.00007401 | 0.41003442 | 0.90915255 |
 
-For an independent discrete reference use the trapezoid rule in the scalar equation. With step $h=2/N$, replace the factor $s-u$ in the cutoff calculation by $\min(s-u,1+h/2)$ at the knots: the last retained self-energy sample connects linearly to zero one step later.
+An independent discrete reference follows from the trapezoidal rule applied to the scalar equation. At step $h=2/N$, the cutoff replaces the factor $s-u$ at the knots by $\min(s-u,1+h/2)$ because the last retained self-energy sample connects linearly to zero one step later.
 
-## Three different intervals
+## Time step, memory cutoff and observation time
 
 The full solution converges quadratically, but the memory drift grows toward a nonzero limit. In continuous time the difference for $1<s<2$ is $x_{\rm short}-x=(s-1)\sin(s-1)/2$, reaching $0.420735\ldots$ at 2. Reducing the step cannot recover discarded history.
 

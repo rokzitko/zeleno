@@ -1,13 +1,10 @@
 # Negative transient weight in a two-site system
 
-A negative diagonal equilibrium spectrum would signal a problem. After a sudden change of Hamiltonian, coherences in the initial state change the argument for positivity. A two-site model is small enough to identify the terms responsible without time discretization or broadening.
+The positivity of a diagonal equilibrium spectral function need not extend to a transient spectrum. After a sudden change of the Hamiltonian, coherences in the initial state give rise to complex residues. For a two-site system their contributions can be evaluated without time discretization or broadening.
 
-## Fix the earlier of the two times
+## Fourier transformation at fixed earlier time
 
-Run `python example.py` or compile `example.cpp`.
-Prepare one spinless fermion on site 1. At time zero switch to
-$H_f=c_1^\dagger c_2+c_2^\dagger c_1+4n_1n_2$ in hopping units.
-With $t$ the earlier time and $s$ the relative time, the retarded function on site 1 is
+A single spinless fermion is initially localized on site 1. At time zero the Hamiltonian changes to $H_f=c_1^\dagger c_2+c_2^\dagger c_1+4n_1n_2$ in hopping units. With $t$ the earlier time and $s$ the relative time, the retarded Green's function on site 1 is
 
 $$
 G^R(t+s,t)=-i\theta(s)

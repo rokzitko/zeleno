@@ -62,6 +62,7 @@ document = r"\large" + "\n\n" + cover + r"""
 \normalsize
 \begingroup
 \hypersetup{linkcolor=black}
+\linespread{0.96}\selectfont
 \setcounter{tocdepth}{2}
 \tableofcontents
 \endgroup

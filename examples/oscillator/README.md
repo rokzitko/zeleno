@@ -1,6 +1,6 @@
-# An oscillator and a static Bose correlation
+# Static and dynamical contributions to a bosonic correlation function
 
-Let $X=b+b^\dagger$ for an oscillator of energy $\Omega=1$. Use $D(\tau)=-\langle T_\tau X(\tau)X(0)\rangle$. Add an independent constant correlation $C=1/8$ to the expectation value. The commutator spectrum contains masses $+1$ at $\Omega$ and $-1$ at $-\Omega$. It cannot encode $C$.
+For an oscillator of energy $\Omega=1$ we consider the displacement $X=b+b^\dagger$ and the Green's function $D(\tau)=-\langle T_\tau X(\tau)X(0)\rangle$. An independent static correlation $C=1/8$ is added to the expectation value. The commutator spectrum contains weights $+1$ at $\Omega$ and $-1$ at $-\Omega$ and is independent of $C$.
 
 $$
 D(i\nu_n)=-\frac{2\Omega}{\nu_n^2+\Omega^2}-\beta C\delta_{n0},
@@ -11,4 +11,4 @@ The printed zero mode is $-2.5$ at $\beta=4$. The table gives time, oscillator a
 
 ![A constant displacement of the thermal curve](../../docs/figures/oscillator.png)
 
-Integrating the linear interpolant tests the lowest three frequencies. The inverse uses 64 frequency pairs, one zero mode and moments $(0,2\Omega,0,2\Omega^3)$. Reducing the time step improves the forward integral; adding more frequencies improves the inverse. A zero-energy commutator pole would be singular in the thermal kernel and would not represent a static correlation.
+Integration of the linear interpolant gives the lowest three Matsubara components. The inverse transform includes 64 frequency pairs, one zero mode and the moments $(0,2\Omega,0,2\Omega^3)$. The forward and inverse errors decrease with the time step and the inverse frequency cutoff, respectively. A commutator pole at zero energy would make the thermal kernel singular and cannot represent a static correlation.

@@ -1,6 +1,6 @@
 # Normal and anomalous subgap sum rules
 
-Use the full spinor $(d_\uparrow,d_\downarrow,d_\uparrow^\dagger,d_\downarrow^\dagger)^T$. The input gives positive host edges $a,b$, a bound-state energy $e$ and the fraction $w$ of the positive projector carried by the line. In this model the coherence factors are energy independent. Set
+In the full Nambu basis $(d_\uparrow,d_\downarrow,d_\uparrow^\dagger,d_\downarrow^\dagger)^T$ we consider a model with energy-independent coherence factors. The input specifies the positive host edges $a,b$, the bound-state energy $e$ and the fraction $w$ of the positive-energy projector carried by the discrete state. The projectors are defined by
 
 $$
 Q=\begin{pmatrix}
@@ -13,8 +13,8 @@ D=\begin{pmatrix}
 \end{pmatrix},\qquad P_\pm=(I\pm Q)/2 .
 $$
 
-On the positive side use a line $wP_+$ and a constant density $(1-w)P_+/(b-a)$. Particle-hole exchange gives $P_-$ on the negative side. Each matrix is positive semidefinite even though the anomalous entries change sign. The total mass is the identity.
+The positive-energy spectrum consists of a pole with residue $wP_+$ and a constant density $(1-w)P_+/(b-a)$. Particle-hole exchange gives $P_-$ on the negative side. Both projectors are positive semidefinite although the anomalous entries change sign. The frequency integral of the spectral matrix is the identity.
 
 The first row gives the diagonal subgap weight 0.2, the positive anomalous line and continuum weights 0.1 and 0.4, their occupied counterpart $-0.5$ and the imaginary part of the positive line after a gauge rotation by $\pi/2$. Merely reflecting energies would violate the anomalous sum rule.
 
-Now translate the positive line to zero before generating its partner. They merge to one residue $wI$. The second row gives the line count, broadened diagonal height $w/(0.1\pi)$, diagonal host mass and the real and imaginary parts of the merged anomalous weight. This construction checks a crossing with fixed coherence factors; it does not solve a gap equation.
+Translating the positive-energy pole to zero before generating its partner gives a single residue $wI$ after summation. The second row gives the pole count, broadened diagonal height $w/(0.1\pi)$, diagonal host weight and the real and imaginary parts of the combined anomalous residue. The crossing is imposed at fixed coherence factors; the gap is not determined self-consistently.

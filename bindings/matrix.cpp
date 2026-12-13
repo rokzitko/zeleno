@@ -22,8 +22,8 @@ void bind_matrix(nb::module_ &m) {
     .def(nb::init<Grid,std::vector<Matrix>,Real,Real,Window,unsigned,unsigned>(),"energy"_a,"density"_a,
          "left_power"_a=0.,"right_power"_a=0.,"window"_a=nb::none(),"left_log"_a=0,"right_log"_a=0);
   spectrum_type<MatrixSpectrum>(m,"MatrixSpectrum",
-    "Matrix density and residues of common square shape. Linear interpolation preserves positivity "
-    "of positive endpoint matrices.")
+    "Matrix-valued spectral density and pole residues in a common orbital basis. Linear interpolation "
+    "preserves positive semidefiniteness and commutes with orbital rotations.")
     .def(nb::init<Grid,std::vector<Matrix>,std::vector<MatrixPole>>(),
          "energy"_a=Grid{},"density"_a=std::vector<Matrix>{},"poles"_a=std::vector<MatrixPole>{})
     .def_static("from_bands",&MatrixSpectrum::from_bands,"bands"_a,"poles"_a=std::vector<MatrixPole>{},"dimension"_a=0,
@@ -43,21 +43,21 @@ void bind_matrix(nb::module_ &m) {
          "Evaluate the matrix spectral integral elementwise in the stored orbital basis at a single "
          "complex argument.")
     .def("continuum",real_args(&MatrixSpectrum::continuum),"energy"_a,
-         "Sum the continuum densities with their edge factors, excluding discrete masses. Divergent edges raise.")
+         "Evaluate the continuous part of the spectral density, including all threshold factors. "
+         "Evaluation at a divergent edge raises an exception.")
     .def("moment",&MatrixSpectrum::moment,"n"_a,
-         "Integrate E**n against the entire measure, including line weights. Order zero is total "
-         "spectral mass.")
+         "Integrate E**n over the continuum and discrete poles. The zeroth moment is the total spectral weight.")
     .def("moment_about",real_args(&MatrixSpectrum::moment_about),"n"_a,"origin"_a,
          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
     .def("occupation",real_args(&MatrixSpectrum::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
     .def("imaginary_time",real_args(&MatrixSpectrum::imaginary_time),"tau"_a,"beta"_a,"atol"_a=1e-11,
-         "Evaluate the negative fermion thermal integral at 0 <= tau <= beta. Endpoints are one-sided; "
-         "beta is inverse temperature and atol is absolute.")
+         "Evaluate the fermionic Green's function for 0 <= tau <= beta at inverse temperature beta. "
+         "Endpoint values are one-sided; atol is the absolute integration tolerance.")
     .def("boson_time",real_args(&MatrixSpectrum::boson_time),"tau"_a,"beta"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11,
-         "Integrate the commutator spectrum against the negative Bose kernel and subtract static_weight."
-         " A continuum across zero needs a zero-valued knot there.");
+         "Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. "
+         "A band crossing zero requires a knot of vanishing density there.");
   m.def("matrix_completed_occupation",[](const MatrixSpectrum &s, Real t, const std::vector<Matrix> &c, Real tol) {
     return matrix_completed_occupation(s,t,c,tol);
   },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11,
@@ -133,8 +133,8 @@ void bind_matrix(nb::module_ &m) {
     .def_ro("relative_residual",&MatrixDysonResult::relative_residual)
     .def_ro("cancellation",&MatrixDysonResult::cancellation);
   m.def("matrix_dyson",&matrix_dyson,"g0"_a,"sigma"_a,
-        "Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition"
-        " and residual plus the equation formation cancellation factor; singular solves raise.");
+        "Solve (I - g0 sigma) G = g0 in a common orbital basis. The result includes the reciprocal "
+        "condition estimate, residual and cancellation factor for I - g0 sigma. A singular system raises an exception.");
   nb::class_<MatrixEstimate>(m,"MatrixEstimate",
     "Matrix result with reciprocal condition, relative solve residual and cancellation factor.")
     .def_ro("value",&MatrixEstimate::value).def_ro("reciprocal_condition",&MatrixEstimate::reciprocal_condition)

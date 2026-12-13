@@ -1,14 +1,14 @@
 # A level coupled to a wide band
 
-A noninteracting impurity at $\epsilon=0.25$ decays into a flat reservoir with retarded hybridization $-i\Gamma$, where $\Gamma=0.125$. Absorb the real shift into $\epsilon$. In the infinite bandwidth limit this is precisely the isolated unit pole evaluated at $\omega+i\Gamma$:
+A noninteracting impurity level at $\epsilon=0.25$ is coupled to a reservoir of constant DOS in the wide-band limit. The real shift is included in $\epsilon$ and the retarded hybridization function is $-i\Gamma$, with $\Gamma=0.125$. The impurity Green's function is thus the resolvent of an isolated level of unit weight evaluated at $\omega+i\Gamma$:
 
 $$
 G^R=\frac{1}{\omega-\epsilon+i\Gamma},\qquad
 A=\frac{\Gamma/\pi}{(\omega-\epsilon)^2+\Gamma^2}.
 $$
 
-Columns: frequency, density, real and imaginary parts of the propagator. At resonance the real part crosses zero, the imaginary part is $-8$ and the density reaches $8/\pi$. The full width at half maximum is $2\Gamma$. The reference uses real arithmetic after rationalizing the denominator.
+The columns give the frequency, density and the real and imaginary parts of the propagator. At resonance the real part crosses zero, the imaginary part is $-8$ and the density reaches $8/\pi$. The full width at half maximum is $2\Gamma$. The reference uses real arithmetic after rationalizing the denominator.
 
 ![Lorentzian resonance and its dispersive part](../../docs/figures/resonant-level.png)
 
-The zero-temperature occupation per spin on the whole line is $1/2-\arctan(\epsilon/\Gamma)/\pi=0.14758$. The printed integral over $[-2,0]$ misses the lower tail. Double the window at fixed spacing to distinguish this loss from interpolation error. Adding another imaginary offset to an already broadened line would increase its physical width.
+Integration over the entire occupied half-axis gives the zero-temperature occupation per spin, $1/2-\arctan(\epsilon/\Gamma)/\pi=0.14758$. The integral reported for $[-2,0]$ omits the lower Lorentzian tail. Doubling the integration range at fixed mesh spacing isolates this cutoff error. A further imaginary offset in the frequency would add to the physical half-width $\Gamma$.

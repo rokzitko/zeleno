@@ -1,14 +1,14 @@
-# How far must the imaginary part be known?
+# Cutoff dependence of a Kramers–Kronig reconstruction
 
-`generate.py` samples the signed imaginary part of $G^R=1/(\omega-0.25+0.5i)$ at spacing $1/64$. Retain first $|E|\le 1$ and then $|E|\le 4$, keeping the output mesh fixed at every point of the smaller window. For a vanishing static term,
+The effect of a finite frequency interval on the reconstructed real part can be isolated at fixed mesh spacing. `generate.py` samples the signed imaginary part of $G^R=1/(\omega-0.25+0.5i)$ at intervals of $1/64$. Both reconstructions are evaluated on the mesh of the smaller interval, with input restricted to $|E|\le 1$ and $|E|\le 4$, respectively. For a vanishing static term,
 
 $$
 \mathrm{Re}\thinspace G^R(\omega)=\frac{1}{\pi}\mathcal P\int
 \frac{\mathrm{Im}\thinspace G^R(E)}{E-\omega}\thinspace dE .
 $$
 
-Read frequency, two reconstructions, then their signed errors relative to the infinite-band answer. The wider input reduces the systematic drift towards the edges. Finer spacing alone cannot supply the missing tails. `reference.py` integrates by parts, using the logarithm and the slopes of the linear interpolant.
+The output gives the frequency, the two reconstructions and their signed deviations from the infinite-band result. Extending the input interval reduces the systematic error near the edges. Mesh refinement alone cannot recover the missing tails. The reference calculation uses integration by parts with the slopes of the linear interpolant.
 
 ![Dispersion error for two cutoffs](../../docs/figures/kk-grid.png)
 
-At the two outermost points of the **short** input the hard cutoff has a divergent transform. Only there the explicit `subtracted` convention removes the entire endpoint ordinate before integration. Those two error markers compare a diagnostic with the analytic curve; exclude them when estimating interior accuracy. The default physical mode rejects these endpoints. Do not feed a positive spectral density into this formula.
+At the endpoints of the shorter interval the abrupt cutoff produces a logarithmically divergent transform. At these two frequencies only, the `subtracted` prescription subtracts the endpoint value from the integrand's numerator throughout the interval. The corresponding deviations in the figure refer to this modified integral and do not measure the interior accuracy. The default prescription rejects the divergent endpoints. The required input is the signed imaginary part, $-\pi A$.

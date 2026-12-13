@@ -1,12 +1,12 @@
-# Broadening NRG spectra
+# Broadening of NRG spectra
 
-The numerical renormalization group (NRG) produces a discrete set of transitions. Before smoothing, check the signed sum of the **integrated** weights. Broadening changes line shapes and generally changes higher moments. In particular a finite value of $A(0)$ after smoothing need not imply a continuum of low-energy states.
+The numerical renormalization group (NRG) yields a discrete set of transitions with integrated spectral weights. Their signed sum gives the zeroth moment before broadening. Even a normalized broadening kernel generally changes higher moments and redistributes spectral weight near the Fermi level. In particular, a finite broadened density $A(0)$ does not establish the presence of a low-energy continuum.
 
-The routines below use the conventions of NRG Ljubljana's `broaden` tool. Include `<zeleno/nrg.hpp>` in C++ or `import zeleno as z` in Python. Use one energy unit for frequencies, temperatures and linear widths. The mesh contains the frequencies at which the density is requested. There is no implicit spin sum, band rescaling or normalization.
+The conventions are those of NRG Ljubljana's `broaden` program. Frequencies, temperatures and linear widths are expressed in the same energy unit. The output mesh specifies the frequencies at which the density is evaluated. Spin summation, band rescaling and normalization are explicit choices of the calculation. The C++ header is `<zeleno/nrg.hpp>`; the Python examples use `import zeleno as z`.
 
-## What survives smoothing?
+## Effect of broadening on integrated observables
 
-Suppose the operator pair is a canonical fermion. From the unbroadened bins calculate $\sum_j w_j$, $\sum_j e_jw_j$ and $\sum_j w_j f(e_j,T)$ before choosing a plotting mesh. These are checks on three different aspects of the calculation: completeness of the transitions, the energy origin and the filling. Broadening substitutes the integral of a kernel for the contribution of each individual line. For an observable with kernel $F$,
+For a canonical fermion, the three sums $\sum_j w_j$, $\sum_j e_jw_j$ and $\sum_j w_j f(e_j,T)$ over unbroadened transitions test spectral completeness, the energy origin and the filling, respectively. Broadening replaces the contribution of each transition by an integral over its line shape. For an observable with kernel $F$,
 
 $$
 O_{\rm smooth}-O_{\rm lines}
@@ -15,11 +15,11 @@ $$
 
 Even a unit-area kernel need not preserve the occupation. For example, at zero temperature a positive-energy line contributes nothing before broadening. A Gaussian of width $b$ transfers a fraction $\mathrm{erfc}(e/b)/2$ below zero, about $0.07865$ at $e=b$. A logarithmic kernel restricted to its own half-axis gives zero in this test. At finite temperature even that restriction does not preserve the Fermi integral.
 
-For a reproducible check, start with the [three native records](../examples/nrg-files/). They give mass 1 and first moment $-0.25$ in either representation. At $T=0$, the occupation is $0.50+0.25/2=0.625$. A zero mode assigned to a tiny **positive** energy in an ordinary histogram instead contributes nothing in that strict limit. At nonzero $T$ much greater than the bin energy the difference becomes small. Inspect the adaptive elastic record before interpreting a zero-temperature discrepancy.
+The [three native records](../examples/nrg-files/) give unit weight and first moment $-0.25$ in either representation. At $T=0$ the occupation is $0.50+0.25/2=0.625$. Assigning the zero mode to a bin at a small positive energy instead gives zero occupation of this mode in the strict zero-temperature limit. The difference becomes small for temperatures much larger than the bin energy. The elastic weight stored separately in the adaptive representation resolves this ambiguity.
 
 ## Twist averaging
 
-`z_average(runs)` accepts one list of `Pole` objects per twist of the logarithmic discretization. It combines exactly coincident energies and divides the total weight at each energy by the number $N_z$ of runs. Empty lists count. The output is a list of poles sorted by increasing energy. Real, signed and complex weights are supported. For example, group the [crossover data](../examples/nrg-crossover/) by run index:
+`z_average(runs)` accepts one list of `Pole` objects per twist of the logarithmic discretization. At each distinct energy the sum of the coincident residues is divided by the number $N_z$ of runs, including runs with empty lists. The poles are returned in increasing order of energy. The weights may be real, signed or complex. The [crossover example](../examples/nrg-crossover/) groups the transitions by run index:
 
 ```python
 import numpy as np
@@ -33,11 +33,11 @@ a = z.nrg_broaden(poles, omega, alpha=.4, omega0=.1, crossover=z.Crossover.peak)
 print(z.Spectrum(poles=poles).moment(0).real, a[1000].real)
 ```
 
-The mass is 1 and the density at zero is approximately 2.03684. Only one run has a line at $0.05$, so its weight $0.3$ becomes $0.15$. With native files use `runs = [z.read_bins(f"{i}/spec.bin").poles for i in (1, 2)]` instead. Binary bins have no twist metadata. Check that the input files represent distinct twists of the same calculation with equal statistical weight. Do not mix individual runs and averages of several runs.
+The integrated weight is unity and the density at zero is approximately $2.03684$. Only one run has a transition at $0.05$, so its weight decreases from $0.3$ to $0.15$ on averaging. For native files the corresponding input is `runs = [z.read_bins(f"{i}/spec.bin").poles for i in (1, 2)]`. The binary files contain no twist metadata. Equal weighting presumes distinct twists of the same calculation; including both individual runs and their average would generally count some twists more than once.
 
-### Streaming native bins
+### Sequential integration of native binary records
 
-For one large binary file use `nrg_broaden_file` to apply the fixed kernel below without constructing a `Pole` list for the entire file. Here we write the three records from the [file example](../examples/nrg-files/) and spell out the optional defaults:
+For a large binary file `nrg_broaden_file` applies the fixed kernel below without storing the entire list of poles. The following calculation uses the three records of the [file example](../examples/nrg-files/) and shows the default values of the optional arguments:
 
 ```python
 from tempfile import TemporaryDirectory
@@ -53,7 +53,7 @@ with TemporaryDirectory() as tmp:
     print(a[1].real)  # 0.25 / (0.1 * sqrt(pi))
 ```
 
-Pass a path string. A record is two native doubles (energy and weight), or three (energy, real and imaginary parts of the weight) with `complex_weights=True`. A partial or nonfinite record raises an exception. An empty file contributes zero.
+The input is a path string. A record consists of two native doubles (energy and weight), or three (energy, real and imaginary parts of the weight) for `complex_weights=True`. A partial or nonfinite record raises an exception. An empty file contributes zero.
 
 The routine keeps at most one chunk of records and compensated sums on the output mesh. `chunk_size` counts records. The order of the file is retained across chunks and each worker computes separate frequencies. For several equally weighted twists on a common mesh, average their broadened arrays using the same parameters. This uses linearity of the **fixed** kernel; it need not reproduce an adaptive width calculated from all twists together.
 
@@ -75,12 +75,12 @@ h(x)=\exp\left[-\left(\frac{\min(0,\log(|x|/\omega_0))}{\alpha}\right)^2\right],
 \qquad h(0)=0 .
 $$
 
-Supply the positive energy $\omega_0$ explicitly. For `broaden` with a final positional argument `omega0_ratio` equal to $r$, use $\omega_0=rT$. Omitting that argument in the tool gives $10^{-9}T$. Choose the crossover argument explicitly:
+The positive crossover energy $\omega_0$ is an explicit input. In the `broaden` program a final positional argument `omega0_ratio` equal to $r$ corresponds to $\omega_0=rT$. Omitting it gives $10^{-9}T$. Two prescriptions for the argument of the mixing function are available:
 
 - `Crossover.peak` (`-n`) uses $x=e$. Since the mixing fraction is constant during integration over $\omega$, the two unit-area kernels conserve the weight of each line on the full axis. An exact zero mode becomes a pure Gaussian.
 - `Crossover.output` (the tool's default) uses $x=\omega$. The integral can differ from one. For example, a unit line at zero with $\alpha=0.4$ retains weight $0.67932335$ for any positive $\omega_0$.
 
-These area statements assume `accumulation=0`. With `accumulation` set to $a>0$ (`-a`), replace $|\omega|,|e|$ by $|\omega|-a,|e|-a$ in $L_\alpha$ only when both magnitudes exceed $a$ on the same half-axis. The Gaussian and crossover use the original energies. This prescription need not preserve weight. Even without a shift, test convergence in the extent and spacing of a sampled mesh.
+These normalization properties assume `accumulation=0`. For `accumulation` equal to $a>0$ (`-a`), the arguments $|\omega|,|e|$ of $L_\alpha$ are replaced by $|\omega|-a,|e|-a$ only when both magnitudes exceed $a$ on the same half-axis. The Gaussian and crossover function retain the original energies. This prescription need not preserve weight. Independently of this effect, the numerical integral of a sampled spectrum depends on the mesh spacing and energy cutoff.
 
 ### A moment test for the logarithmic kernel
 
@@ -91,11 +91,11 @@ $$
 = \epsilon^k\exp[k(k+1)\alpha^2/4].
 $$
 
-The area is unchanged, but at $\alpha=0.4$ the first moment is multiplied by $e^{0.08}\simeq1.08329$. A symmetric pair hides this shift in the total first moment. Test each half-axis separately. In the [crossover example](../examples/nrg-crossover/) the two prescriptions give $1.27511$ and $0.26962$ at the same probe $\omega_0$; the choice of mixing argument can matter more than mesh refinement.
+The area is unchanged, whereas at $\alpha=0.4$ the first moment is multiplied by $e^{0.08}\simeq1.08329$. For a symmetric pair this change cancels in the total first moment and is visible only in the separate half-axis contributions. In the [crossover example](../examples/nrg-crossover/) the two prescriptions give $1.27511$ and $0.26962$ at the same frequency $\omega_0$. This difference persists under mesh refinement.
 
 ## Adaptive logarithmic widths
 
-For an inelastic line at $e_i$ use the supplied dimensionless sensitivity $s_i=|\partial e_i/\partial z|/|e_i|$ to the twist $z$. The log width is $b_i=\alpha s_i/N_z$. Here `alpha` is a multiplier. Lines with the same energy but different sensitivities must retain their individual widths.
+For an inelastic transition at $e_i$ the dimensionless sensitivity to the twist $z$ is $s_i=|\partial e_i/\partial z|/|e_i|$. The logarithmic width is $b_i=\alpha s_i/N_z$, where `alpha` is a common multiplier. Transitions at the same energy but with different sensitivities retain their individual widths.
 
 ```python
 import numpy as np
@@ -112,13 +112,13 @@ thermal = z.adaptive_convolve(runs, omega, 1., sigma, z.Convolution.fermi_deriva
 print(first.density[1], first.elastic, thermal[1])
 ```
 
-The first pass gives zero regular density at zero, plus elastic weight $0.25$. The second gives a finite density $2.91858$ there. With one adaptive HDF5 file per twist use `runs = [z.read_nrg_h5(f"{i}/spec.h5").adaptive for i in (1, 2)]` and check for absent adaptive records before broadening.
+The first step gives zero regular density at the origin and a separate elastic weight of $0.25$. The second gives a finite density of $2.91858$ there. For one adaptive HDF5 file per twist the input is `runs = [z.read_nrg_h5(f"{i}/spec.h5").adaptive for i in (1, 2)]`, provided that each file contains adaptive records.
 
-For data in memory use `AdaptiveRun(z, Lambda, temperature, bandrescale, name, imaginary, bins, elastic)`. The bins are `AdaptivePole(energy, sensitivity, weight)` objects. The flag `imaginary` records whether the data include an imaginary component. `elastic` is the integrated weight at exactly zero, default zero. The nonzero energies and the elastic weight are separate inputs.
+The data for one twist are represented by `AdaptiveRun(z, Lambda, temperature, bandrescale, name, imaginary, bins, elastic)`. The bins are `AdaptivePole(energy, sensitivity, weight)` objects for nonzero transition energies. The flag `imaginary` records whether the data include an imaginary component. The separate argument `elastic` gives the integrated weight at exactly zero and defaults to zero.
 
 Runs must agree in spectrum name, $\Lambda>1$, positive temperature and band rescaling, and component layout. Twists must be in $(0,1]$ and uniformly spaced modulo one to relative tolerance $10^{-6}$. The allowed sensitivity range is $[0.01,\max(0.01,8\log\Lambda)]$.
 
-Use `run.validate()` on an `AdaptiveRun` when reading or assembling a single twist. It checks metadata, finite weights, compatibility with the real or complex layout and the inelastic energy and sensitivity ranges. Cross-run checks are performed when broadening the ensemble.
+For a single twist, `run.validate()` checks the metadata, finiteness of the weights, compatibility with the real or complex layout and the ranges of inelastic energies and sensitivities. The consistency of the different runs is checked when broadening the ensemble.
 
 `adaptive_broaden` averages over twists. Its `AdaptiveResult` has a regular `density` from $L_{b_i}$ and an `elastic` weight $W_0$ multiplying $\delta(\omega)$. This weight corresponds to `spec.elastic.dat`. The logarithmic kernels are truncated at eight widths on either side of the shifted center in $\log|\omega|$. The omitted fraction of each line is $\mathrm{erfc}(8)$.
 
@@ -133,9 +133,9 @@ $$
 
 The final Gaussian width is its standard deviation. The primary Gaussian has standard deviation $\omega_0/\sqrt{2}$.
 
-**Fixed-width data.** `nrg_convolve(omega, density, sigma, kernel)` reproduces the discrete final pass on a strictly increasing mesh of at least three points. For interior outputs with $|\omega|<100\sigma$, sum over interior source points $E_j$ with cell widths $(E_{j+1}-E_{j-1})/2$. All other outputs retain their input values. There is no renormalization. Resolve both the line and the kernel on the mesh. If applying both passes, use Gaussian first, then Fermi derivative.
+**Fixed-width data.** `nrg_convolve(omega, density, sigma, kernel)` reproduces the discrete final convolution on a strictly increasing mesh of at least three points. For interior frequencies with $|\omega|<100\sigma$, the sum runs over interior source points $E_j$ with cell widths $(E_{j+1}-E_{j-1})/2$. All other outputs retain their input values. There is no renormalization. The mesh must resolve both the line and the kernel. If both convolutions are applied, the Gaussian precedes the Fermi derivative.
 
-**FDM matrix workflow.** `thermal_convolve(omega, density, sigma)` integrates the linear interpolant against $C_{\mathrm F}$ at every knot, including both endpoints. Outside the table it continues the nearest endpoint value. Apply it to each spectral matrix element before Kramers–Kronig reconstruction. The input may be complex. The same positive weights act on every component. A constant density is preserved even if the kernel is narrower than one panel.
+**Full-density-matrix NRG.** `thermal_convolve(omega, density, sigma)` integrates the linear interpolant against $C_{\mathrm F}$ at every knot, including both endpoints. Outside the table the density is continued with the nearest endpoint value. The convolution acts on each spectral matrix element before Kramers–Kronig reconstruction. The input may be complex. The same positive weights act on every component. A constant density is preserved even if the kernel is narrower than one mesh interval.
 
 For a panel on either side of the output, let $a$ and $b$ be the nearer and farther distances in units of $\sigma$. With $f(u)=1/(1+e^u)$ the respective nodal weights are
 
@@ -148,14 +148,14 @@ These follow by integration by parts. For $b-a<1/16$ Zeleno instead uses four-po
 
 `diagnose_thermal_mesh(omega, sigma, half_width, max_step_ratio=1)` reports the largest panel width divided by $\sigma$ among panels overlapping the interior of the specified symmetric window. The mesh must cover the window. The reported frequency is the midpoint of the widest panel. A ratio above the limit is inconclusive. This is a mesh check, not an integration error bound.
 
-**Adaptive data.** `adaptive_convolve(runs, omega, alpha, sigma, kernel, refinement=1)` starts from the original runs and returns the final density, including $W_0 C(\omega)$ once. It samples the log pass on a separate mesh with logarithmic step $\min(\log 1.01,\min_i b_i/4)$ divided by the positive integer `refinement`. The mesh extends to $\max|\omega|+(c+1)\sigma$ with $c=8$ for the Gaussian and $38$ for the Fermi derivative. Each interpolated linear segment within $|v|\le c\sigma$ is integrated by four-point Gauss–Legendre quadrature on pieces no wider than $\sigma$. Grids requiring more than four million points per half-axis are rejected.
+**Adaptive data.** `adaptive_convolve(runs, omega, alpha, sigma, kernel, refinement=1)` starts from the original runs and returns the final density, including $W_0 C(\omega)$ once. It evaluates the logarithmically broadened spectrum on a separate mesh with logarithmic step $\min(\log 1.01,\min_i b_i/4)$ divided by the positive integer `refinement`. The mesh extends to $\max|\omega|+(c+1)\sigma$ with $c=8$ for the Gaussian and $38$ for the Fermi derivative. Each interpolated linear segment within $|v|\le c\sigma$ is integrated by four-point Gauss–Legendre quadrature on pieces no wider than $\sigma$. Grids requiring more than four million points per half-axis are rejected.
 
-For a nearly elastic line the two endpoints of a panel can coincide after shifting and scaling by $\sigma$. The quadrature retains the original panel width so the line still contributes its weight. A [numerical warning](diagnostics.md) flags exceptionally small $b_i|e_i|/\sigma$. Check the transition energy before classifying it as elastic.
+For a nearly elastic line the two endpoints of a panel can coincide after shifting and scaling by $\sigma$. The quadrature retains the original panel width so the line still contributes its weight. A [numerical warning](diagnostics.md) flags exceptionally small $b_i|e_i|/\sigma$. The distinction between an elastic contribution and a narrow inelastic line then depends on the precision of the transition energy.
 
-Use `refinement=2` and compare at fixed output frequencies to estimate the effect of this internal discretization. Refining only the output grid can leave a convolution error unchanged.
+A comparison with `refinement=2` at fixed output frequencies measures the effect of this internal discretization. Refining only the output mesh can leave the convolution error unchanged.
 
-### Separating mesh error from a choice of kernel
+### Quadrature error at fixed spectral density
 
-The [triangular density](../examples/thermal-mesh/) has a cusp exactly on a knot. With $\sigma=0.2$ and step $0.5$, the cell approximation gives $0.80026$ at zero while integrating the represented density gives $0.72543$. Insert the midpoints of all panels with **linearly interpolated** heights. This cannot change the represented curve, so a change of the cell result measures quadrature error alone. Extending the same test to a real spectrum does not test whether an unresolved transition lies between two knots.
+The [triangular density](../examples/thermal-mesh/) has a cusp at a mesh point. With $\sigma=0.2$ and step $0.5$, the cell approximation gives $0.80026$ at zero, whereas integration of the interpolant gives $0.72543$. Insertion of the linearly interpolated midpoints leaves the represented density invariant. Any resulting change in the cell sum is therefore due to quadrature alone. This comparison is insensitive to unresolved transitions between the original knots.
 
-For [adaptive data](../examples/nrg-adaptive/) the height of the narrow line falls from $112.835$ to a total of $3.624$ at its energy in the final pass. Before interpreting this change, account for the $0.25$ elastic mass separately: it contributes $2.0833$ at the origin after thermal broadening. A second addition of a broadened elastic peak to the output of `adaptive_convolve` would overcount it.
+In the [adaptive example](../examples/nrg-adaptive/) the density at the narrow transition decreases from $112.835$ to $3.624$ after thermal convolution. The elastic weight of $0.25$ contributes $2.0833$ at the origin. This contribution is already included in the output of `adaptive_convolve`.

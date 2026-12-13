@@ -17,19 +17,25 @@ args = parser.parse_args()
 if not z.build_info["eigen"]:
     parser.error("install the Eigen build first")
 
-intro = """# API reference
+intro = r"""# API reference
 
-Use `import zeleno as z` in Python and `zeleno::` in C++. The signatures below are generated from the installed Eigen build and the public headers. Examples use local variables from the linked calculation. Use `z.build_info` for the installed capabilities and `z.__version__` for the version. Matrix operations and `fit_tail` require Eigen. Import archive operations from `zeleno.triqs` with TRIQS 4 installed.
+The Python examples assume `import zeleno as z`. The corresponding C++ functions and types belong to the namespace `zeleno::`. The signatures are generated from the public headers and the Python interface built with Eigen. Each example uses the notation of the linked calculation.
 
-## Reading the signatures
+Matrix operations and `fit_tail` require Eigen. The archive functions in `zeleno.triqs` require TRIQS 4. The installed configuration and version are given by `z.build_info` and `z.__version__`, respectively.
 
-- Choose one energy unit. Frequencies, temperature, widths on a linear mesh, self-energy and hybridization have energy units. Times and beta have inverse energy units. Integer indices are zero-based. Relative tolerances, condition estimates and cancellation factors are dimensionless. Absolute tolerances and floors have the units of the tested quantity.
-- For a normalized fermion, spectral densities and frequency-domain propagators have inverse energy units, time-domain values and pole weights are dimensionless, and moment n has energy to power n. A bath pole has weight in energy squared. Exterior coefficient k multiplies the signed power E to minus k; it is not a moment.
-- `Seq[T]` denotes a sequence of T, normally a one-dimensional array. `Array[T]` is a NumPy vector. `Matrix` denotes a complex square array in the given orbital order. Use complex128, C-contiguous independent vectors for preallocated buffers. Numerical meshes are finite and increasing with one value per point; output probes need not be sorted. Paired bins share the first axis and require at least two bins.
+## Units and conventions
+
+With $\hbar=k_{\rm B}=1$, frequencies, temperature, linear broadening widths, self-energy and hybridization function are expressed in the same energy unit. Times and inverse temperature $\beta$ have units of inverse energy. Relative tolerances, condition estimates and cancellation factors are dimensionless. Absolute tolerances and lower bounds on the damping have the units of the corresponding observable.
+
+For a canonical fermion, the spectral density and the frequency-domain Green's function have dimensions of inverse energy. The time-domain Green's function and the pole residues are dimensionless, and the moment $M_n$ has dimensions of energy to the power $n$. A pole of the hybridization function has a residue with dimensions of energy squared. The coefficient $c_k$ of an exterior density multiplies $E^{-k}$ with the sign of $E$ retained; it is distinct from a spectral moment.
+
+## Argument and return types
+
+- `Seq[T]` denotes a sequence of elements of type `T`, normally a one-dimensional array. `Array[T]` is a NumPy vector. `Matrix` is a complex square array in the specified orbital basis. Preallocated vectors must be C-contiguous with type `complex128`. Input meshes are finite and increasing, with one value per point. Evaluation frequencies need not be ordered. The first array axis indexes the paired statistical bins, of which at least two are required.
 - C++ `Complex` is `std::complex<double>`. A vector binds to a matching read-only span. Enumeration choices use `::` instead of a dot; `Status.passed` and `Status.failed` are `Status::pass` and `Status::fail`. `Report` is a vector of `Finding`. Optional values use `std::optional` or Python `None`.
-- Wrong dimensions, inconsistent meshes and invalid parameters normally raise `std::invalid_argument` (Python `ValueError`); incompatible Python types raise `TypeError`. Singular evaluations may raise `std::domain_error` (`ValueError`); failed convergence or file access may raise `std::runtime_error` (`RuntimeError`). Python file readers also propagate I/O and format errors. Physical diagnostics return findings, including inconclusive tests. Inspect them before accepting a result.
+- Incorrect dimensions, inconsistent meshes and invalid parameters normally raise `std::invalid_argument` (Python `ValueError`); incompatible Python types raise `TypeError`. Singular evaluations may raise `std::domain_error` (`ValueError`); failed convergence or file access may raise `std::runtime_error` (`RuntimeError`). Python file readers also propagate I/O and format errors. Physical consistency tests return diagnostic findings, including inconclusive results.
 
-See the [operation index](../examples/operations.md) for all programs using each call. The C++ signatures omit `inline`, namespace qualification and function bodies.
+The [operation index](../examples/operations.md) lists the worked calculations that use each routine. The C++ signatures omit `inline`, namespace qualification and function bodies. Integer indices start at zero.
 """
 
 headers, prototypes = {}, defaultdict(list)
@@ -160,8 +166,8 @@ for name, fn in sorted(public.items()):
         done.add(name)
 sections.append("## C++ utilities\n")
 for name, doc in [
-    ("read_table", "Read one tuple per nonempty line. Declare arithmetic column types as template arguments. Comments start with #. A missing, extra or nonfinite field reports the file and row."),
-    ("band_root", "Evaluate the branch of the square root of z squared minus D squared asymptotic to z. The half-bandwidth D must be positive."),
+    ("read_table", "Read one tuple per data row, with the numerical column types specified by template arguments. Comments begin with `#`. A missing, extra or nonfinite field is reported with the filename and line number."),
+    ("band_root", r"Evaluate the branch of $\sqrt{z^2-D^2}$ asymptotic to $z$ at infinity, for a positive half-bandwidth $D$."),
 ]:
     sections.append(entry(name,[],doc))
     done.add(name)
