@@ -10,6 +10,30 @@ Begin with a constraint independent of the numerical operation being tested. If 
 
 For example, the [resolution calculation](../examples/resolution/) starts with two exact lines. Direct evaluation gives $-\mathrm{Im}\thinspace G(0.5i)=0.78049$; Gaussian broadening followed by tabulation gives $0.91216$. Changing the width from 0.5 to 0.65 shifts the latter by only $0.00558$. The shift probes the neighborhood of an **already broadened** result. It underestimates the difference of $0.13167$ from the original lines by more than an order of magnitude.
 
+## Numerical warnings
+
+Zeleno warns about exceptional scale ratios even when it can evaluate the supplied data. Check the original units and the precision of the file before interpreting the result. No warning changes the mesh, the weights or the physical width. With double precision $\epsilon=2^{-52}$, the checks are:
+
+- **Thermal and Fourier integrals:** consecutive energy or time knots less than 64 local floating-point spacings apart. Check for near-duplicates. For a late-time trace, subtract the common origin before storing the times.
+- **Interpolation at a panel spanning zero:** the nearer endpoint is less than $64\epsilon$ times the panel width from zero. Check the chemical potential and whether that endpoint should be exactly zero. An explicit zero knot is unambiguous.
+- **Adaptive NRG convolution:** an inelastic line has $b_i|E_i|\le 64\epsilon\sigma$. Check whether the solver intended a zero-energy transition. The convolution retains the line as supplied.
+- **Dispersion in a gap or outside the band:** $0<|\mathrm{Im}\thinspace z|<64\epsilon d$, where $d$ is the distance from $\mathrm{Re}\thinspace z$ to spectral support. A small absolute error in $G$ can dominate $1/G$ near a zero. Compare with the [independent gap residue](dyson.md).
+- **Cached transform:** $64\epsilon |z|$ exceeds the support radius and $|M_0|$ is at most $64\epsilon$ times an estimate of absolute spectral mass. Check the first nonvanishing moment. A zero commutator sum can be physical.
+- **Forward Dyson equation:** cancellation in $I-G_0\Sigma$ exceeds $2^{26}=1/\sqrt{\epsilon}$. The represented inputs can determine a precise answer that changes substantially if one input is rounded.
+
+Python issues `ZelenoNumericalWarning`, a subclass of `RuntimeWarning`. To treat these warnings as errors for a calculation:
+
+```python
+import warnings
+import zeleno as z
+
+with warnings.catch_warnings():
+    warnings.simplefilter("error", z.ZelenoNumericalWarning)
+    g = z.dyson(-1j, 0.25).value
+```
+
+In C++ the default handler writes to `std::cerr`. Use `auto old = zeleno::warning_handler.exchange(callback);` with a thread-safe function of signature `void(const std::string &)` or `nullptr` to disable delivery. Restore it with `zeleno::warning_handler.store(old);`. A batch combines repeated warnings of the same kind and reports the worst case on the calling thread, with zero-based indices for vector probes.
+
 ## Reading a report
 
 `diagnose_fermion(spectrum, atol=1e-8, first_moment=None, temperature=None, measured_occupation=None)` is for a canonical diagonal equilibrium propagator. It checks unit weight, nonnegative real residues and continuum density, then any supplied moment and occupation references. For linear and Steffen interpolation nonnegativity at the knots implies nonnegativity throughout each panel. Each declared pole is tested individually. Combine opposite contributions at the same energy first if they represent one physical transition.

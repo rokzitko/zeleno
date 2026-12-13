@@ -367,9 +367,9 @@ Full matrix transform and separate exterior term when finite in isolation.
 
 ### MatrixDysonResult
 
-Matrix propagator, reciprocal condition estimate and relative linear-system residual.
+Matrix propagator, reciprocal condition estimate, relative residual and cancellation in I - g0 sigma.
 
-`value`, `reciprocal_condition`, `relative_residual`.
+`value`, `reciprocal_condition`, `relative_residual`, `cancellation`.
 
 ```text
 <zeleno/matrix.hpp>
@@ -1191,6 +1191,10 @@ RelativeTime wigner_trace(double center) const
 
 [Coherent bath](../examples/memory/): `r.wigner_trace(end / 2)`.
 
+### ZelenoNumericalWarning
+
+Unusual numerical scales: check input units, mesh precision and resolution.
+
 ## Functions
 
 ### adaptive_broaden
@@ -1377,13 +1381,13 @@ Report diagnose_cancellation(std::span<const double> omega, const DysonSeries &s
 
 ### diagnose_conditioning
 
-Check reciprocal condition and relative residual across frequencies; matrix estimates additionally require a cancellation limit.
+Check reciprocal condition, relative residual and cancellation across frequencies. Forward Dyson results default to a formation cancellation limit of `2**26`.
 
 ```text
-diagnose_conditioning(omega: Seq[float], results: Seq[MatrixDysonResult], min_rcond: float, max_residual: float) -> list[Finding]
+diagnose_conditioning(omega: Seq[float], results: Seq[MatrixDysonResult], min_rcond: float, max_residual: float, max_cancellation: float = 67108864.0) -> list[Finding]
 diagnose_conditioning(omega: Seq[float], results: Seq[MatrixEstimate], min_rcond: float, max_residual: float, max_cancellation: float) -> list[Finding]
 <zeleno/matrix.hpp>
-Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixDysonResult> results, double min_rcond, double max_residual)
+Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixDysonResult> results, double min_rcond, double max_residual, double max_cancellation = detail::cancellation_limit)
 Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixEstimate> results, double min_rcond, double max_residual, double max_cancellation)
 ```
 
@@ -1777,7 +1781,7 @@ CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, C
 
 ### matrix_dyson
 
-Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition and residual; singular solves raise.
+Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition and residual plus the equation formation cancellation factor; singular solves raise.
 
 ```text
 matrix_dyson(g0: Matrix, sigma: Matrix) -> MatrixDysonResult
@@ -2296,9 +2300,11 @@ Copy a Gf or ordered blocks. With sampled=True return scalar mesh-aware objects.
 
 Thermal meshes supply beta and statistics. Real meshes require explicit statistics
 and eta in sampled mode because TRIQS does not record these in a real mesh.
+For blocks supply common statistics and eta or a real_metadata mapping from
+every real-frequency block name to its (statistics, eta) pair.
 
 ```text
-from_triqs(g, *, sampled=False, statistics=None, eta=None)
+from_triqs(g, *, sampled=False, statistics=None, eta=None, real_metadata=None)
 ```
 
 [TRIQS archive](../examples/triqs/): `from_triqs(to_triqs({'up': samples, 'down': samples}))`.
@@ -2321,7 +2327,7 @@ to_triqs(samples)
 Read one native archive key, following the metadata conventions of from_triqs.
 
 ```text
-read_archive(path, key, *, sampled=False, statistics=None, eta=None)
+read_archive(path, key, *, sampled=False, statistics=None, eta=None, real_metadata=None)
 ```
 
 [TRIQS archive](../examples/triqs/): `read_archive(path, 'G')`.
