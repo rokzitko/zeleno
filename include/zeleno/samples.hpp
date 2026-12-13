@@ -149,7 +149,8 @@ inline SampledGF read_gf(const std::string &path) {
   std::istringstream meta(line);
   meta.imbue(std::locale::classic());
   double scale;
-  if (!(meta >> tag >> version >> domain >> kind >> scale) || tag != "#" || version != "zeleno-v1" ||
+  if (!(meta >> tag >> version >> domain >> kind >> extra) || !detail::numeric_field(extra,scale) ||
+      tag != "#" || version != "zeleno-v1" ||
       (kind != "fermion" && kind != "boson") || (meta >> extra))
     throw std::invalid_argument(path+": invalid Green function header");
   const auto statistics = kind == "fermion" ? Statistics::fermion : Statistics::boson;

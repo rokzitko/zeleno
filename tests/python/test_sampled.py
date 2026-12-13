@@ -3,6 +3,23 @@ import pytest
 import zeleno as z
 
 
+def test_subnormal_round_trip(tmp_path):
+    s = z.Spectrum.from_poles([z.Pole(1.,1.)])
+    path = tmp_path/"cold.dat"
+    v = s.imaginary_time([0.,710.],710.)
+    assert 0 < abs(v[-1]) < np.finfo(float).tiny
+    z.write_gf(path,z.ImaginaryTimeGF([0.,710.],v,710.))
+    np.testing.assert_array_equal(z.read_gf(path).values,v)
+    tiny = float.fromhex("0x1p-1074")
+    z.write_gf(path,z.RealFrequencyGF([0,1],[tiny,-tiny*1j],eta=tiny))
+    assert z.read_gf(path).eta == tiny
+    np.testing.assert_array_equal(z.read_gf(path).values,[tiny,-tiny*1j])
+    for bad in ("1e-500","+-1","inf","nan","1e500","1.2x"):
+        path.write_text(f"# zeleno-v1 real fermion +0\n0 +1 0\n1 {bad} 0\n")
+        with pytest.raises(ValueError,match="cold.dat:3:"):
+            z.read_gf(path)
+
+
 def test_real_mesh_keeps_eta_and_dyson_diagnostics(tmp_path):
     x = np.array([-1.,-.3,0.,.4,1.])
     g0 = z.RealFrequencyGF(x,1/(x+.1j),eta=.1)

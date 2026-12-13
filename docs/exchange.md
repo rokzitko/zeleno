@@ -20,6 +20,8 @@ For a uniform table of height $0.25$ from $-1$ to $1$, integrating $F=1$ gives $
 
 Include `<zeleno/table.hpp>` and use `read_table<double,double>("input.dat")` for two real columns. Iterate with `for (const auto &[energy, density] : rows)`. Specify one arithmetic type per column, for example `read_table<int,double,double>` for a twist index, energy and weight. The returned vector owns a tuple per row. Blank lines and comments from `#` to the end of a line are ignored; no header is required. Each remaining line must have exactly the declared number of finite whitespace-separated values. An unreadable or empty file is an error. A bad row reports its file and line number.
 
+Floating-point fields accept finite representable subnormal values, including exponentially small imaginary-time endpoints. A nonzero field that underflows to zero is a conversion error.
+
 ## NRG Ljubljana
 
 The following Python routines handle common output files. Check the operator ordering and spectral convention before comparing results. In NRG Ljubljana a request for a pair of operators conjugates the first operator.

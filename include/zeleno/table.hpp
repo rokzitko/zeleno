@@ -2,6 +2,7 @@
 #pragma once
 
 #include "common.hpp"
+#include <charconv>
 #include <fstream>
 #include <locale>
 #include <sstream>
@@ -11,6 +12,33 @@
 
 namespace zeleno {
 namespace detail {
+
+template<class T>
+bool numeric_field(const std::string &token, T &value) {
+  if constexpr (std::is_floating_point_v<T> && requires { std::from_chars(token.data(),token.data(),value); }) {
+    // Floating stream extraction on libc++ can signal failure for a
+    // representable subnormal. from_chars also distinguishes underflow to zero.
+    const char *first = token.data(), *last = first+token.size();
+    if (first != last && *first == '+') {
+      if (++first == last || *first == '-') return false;
+    }
+    const auto result = std::from_chars(first,last,value);
+    return result.ec == std::errc{} && result.ptr == last && std::isfinite(value);
+  } else {
+    std::istringstream field(token);
+    field.imbue(std::locale::classic());
+    if constexpr (std::is_unsigned_v<T>) if (token.front() == '-') return false;
+    value = T{};
+    field >> value;
+    if (!field.eof() || !std::isfinite(value)) return false;
+    if constexpr (std::is_floating_point_v<T>) {
+      // Older libc++ stores the converted subnormal but sets failbit.
+      if (std::fpclassify(value) == FP_SUBNORMAL) return true;
+      if (value == 0 && token.find_first_of("123456789") < token.find_first_of("Ee")) return false;
+    }
+    return !field.fail();
+  }
+}
 
 // One tuple per nonempty line. An extraction from the file stream directly
 // would silently borrow a missing field from the following measurement.
@@ -30,11 +58,7 @@ inline std::vector<std::tuple<Columns...>> table_rows(std::istream &input, const
     };
     auto read = [&](auto &value) {
       std::string token;
-      if (!(fields >> token)) throw error();
-      std::istringstream field(token);
-      field.imbue(std::locale::classic());
-      if ((std::is_unsigned_v<std::decay_t<decltype(value)>> && token.front() == '-') ||
-          !(field >> value) || !field.eof() || !std::isfinite(value)) throw error();
+      if (!(fields >> token) || !numeric_field(token,value)) throw error();
     };
     std::apply([&](auto &...v) { (read(v),...); },rows.emplace_back());
     std::string extra;
