@@ -24,6 +24,8 @@ The bar denotes the average over the four bins at each frequency. For each delet
 The reference uses explicit bin deletion and separate polynomial fits on
 the same seven points. Inverting before averaging gives $Z=1/3$, $c=0.01$ instead. This difference is present even with perfectly accurate fits to each bin.
 
+![Delete-one estimates and contours of constant total half-width. The diamond marks the full fit. The shaded band spans one jackknife standard error on either side of the full estimate.](../../docs/figures/fit-errors.png)
+
 ## Interaction and total half-widths
 
 In Python `propagate` computes $Zc$ on the central values and again for every matching replica. The C++ estimator returns the product as a third observable in the same `jackknife` call. The result is $0.004933\pm0.001109$. The negative covariance reduces the variance of the product relative to independent error propagation at first order. The returned error uses the products themselves.

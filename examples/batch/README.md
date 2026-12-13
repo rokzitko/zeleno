@@ -14,6 +14,8 @@ $$
 
 The logarithms are continued from the upper half-plane. The calculation uses a Steffen interpolant through 257 knots. `TransformPlan` stores the polynomial coefficients and moments of groups of intervals. `evaluate_into` evaluates the transform with two workers and writes the result to a contiguous complex array. Independent checks compare single-frequency and simultaneous evaluations with the Kramers–Kronig reconstruction from the signed imaginary part $-\pi A$.
 
+![Real and negative imaginary parts of the analytic local propagator in the upper half-plane. The dots mark the five arguments of the numerical transform.](../../docs/figures/batch.png)
+
 ## Expected results
 
 The last two columns are $\mathrm{Re}\thinspace G$ and $\mathrm{Im}\thinspace G$. Selected rows:

@@ -20,6 +20,8 @@ $$
 \Sigma_r=\frac FG=\Sigma_s+\frac{0.1i}{\omega+0.2i}.
 $$
 
+![Unequally broadened Hubbard lines and the high-frequency damping. The ratio estimator gives negative damping above 2.](../../docs/figures/estimator-comparison.png)
+
 ## Expected results
 
 The ratio damping is $(0.2-0.1\omega)/(\omega^2+0.04)$. It changes sign above 2; only the last point violates causality. With a damping floor of $0.01$:

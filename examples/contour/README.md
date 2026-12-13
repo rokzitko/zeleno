@@ -12,6 +12,10 @@ $$
 
 For a given occupation of the opposite spin, the conditional probability of occupying the measured spin state is $f$ if the opposite spin is present and $1-f$ if it is absent. Thus $\langle n_\uparrow n_\downarrow\rangle=f/2$. The two probabilities enter the equal-time occupation with equal coefficients but acquire different phases at finite times.
 
+![The initial interaction acts on the vertical branch. Omitting that branch gives a finite error even in the limit of vanishing time step.](../../docs/figures/contour.png)
+
+At fixed $U_f$ the real part of $G^<(t,0)$ changes sign on reversing $U_i$. The imaginary part is independent of the preparation.
+
 ## Initial state on the imaginary branch
 
 In the basis of even and odd combinations of the two sectors, the one-particle Hamiltonian has zero diagonal entries and a hopping matrix element $U/2$. Eliminating the odd combination gives the exact contour self-energy $\Sigma(z,z')=U(z)g_0(z,z')U(z')/4$, where $g_0$ is the propagator of a half-occupied level at zero energy. The interaction on the imaginary branch is $U_i$. The real, mixed and vertical components thus have factors $U_f^2/4$, $U_f U_i/4$ and $U_i^2/4$, respectively. The zero level has lesser and greater values $+i/2$ and $-i/2$; the two one-sided limits on the vertical branch must likewise be stored separately.

@@ -19,6 +19,8 @@ G^<=-f_\delta D,\qquad G^>=(1-f_\delta)D,\qquad
 G^K=G^>+G^<=\tanh[(\omega-\delta)/(2T)]D .
 $$
 
+![A chemical-potential shift displaces the zero of the Keldysh component. The dots mark the five frequencies used to test the thermal relation.](../../docs/figures/fluctuation.png)
+
 ## Expected maximum absolute residuals
 
 At the original frequencies `diagnose_fdt` tests the unshifted equilibrium relation $G^K=\tanh[\omega/(2T)]D$.

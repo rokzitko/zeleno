@@ -22,6 +22,8 @@ $$
 
 The arguments here denote contour times. Each vertex uses the coupling on its own branch. In particular a mixed component contains $U_iU_f/4$, not $U_f^2/4$. This sign matters for a change from attraction to repulsion.
 
+![Contour for the interaction quench, dependence of the lesser component on the initial interaction and error at the final time for an initially repulsive atom.](figures/contour.png)
+
 ## Langreth rules
 
 We denote integration with $dt$ from $t_0$ to $t_f$ by $\cdot$ and integration with $-i\thinspace d\tau$ from $0$ to $\beta$ by $\star$. The superscript $r$ indicates a real first and imaginary second argument, $l$ the reverse order, and $v$ two imaginary arguments. For `c = langreth(a,b)` the components of the contour convolution $C=A\ast B$ are
@@ -106,6 +108,8 @@ x_c'(s)=-\int_{\max(0,s-1)}^s x_c(u)\thinspace du .
 $$
 
 Up to time one the two solutions coincide. For $1<s<2$ the difference $y=x_c-x$ solves $y''+y=\cos(s-1)$ with $y(1)=y'(1)=0$, so $y(2)=\sin(1)/2$. The cutoff error is finite even on an exact time grid.
+
+![The two trajectories separate once the lag exceeds the memory cutoff. The maximum drift tends to a finite limit as the time step decreases.](figures/memory.png)
 
 | Parameter or approximation | Quantity compared | Observed behavior |
 |---|---|---|

@@ -14,6 +14,8 @@ Here $\Lambda=2$, $T=0.1$, $\alpha=1$ and $N_z=2$. The logarithmic widths are $0
 The first pass gives integrated weights $0.4$ and $0.35$ in the two lines and returns
 $W_0=0.25$ separately. In particular, zero regular density at $\omega=0$ does not mean zero elastic weight.
 
+![Adaptive widths resolve the narrow negative-energy transition. After convolution the elastic pole contributes only part of the central density.](../../docs/figures/nrg-adaptive.png)
+
 ## Expected results
 
 The final pass convolves the full measure with the negative Fermi derivative $C(v)=1/[4\sigma\cosh^2(v/2\sigma)]$ at $\sigma=0.3T$.

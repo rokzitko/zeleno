@@ -1,28 +1,12 @@
 """Reproduce the spectral maps, unbroadened cuts and lattice DOS in the introduction."""
 from io import StringIO
-from pathlib import Path
 import runpy
 import subprocess
 import sys
-import matplotlib
-matplotlib.use("Agg")
+from plot_common import plt, root, green, orange, ink, spectrum, save
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
-import matplotlib.pyplot as plt
 import numpy as np
 import zeleno as z
-
-root = Path(__file__).resolve().parents[1]
-figures = root/"docs/figures"
-figures.mkdir(exist_ok=True)
-ink, green, orange = "#153149", "#007962", "#ce4b1b"
-plt.rcParams.update({"font.size": 10, "text.color": ink, "axes.labelcolor": ink,
-                     "axes.edgecolor": "#92a9b5", "xtick.color": ink, "ytick.color": ink,
-                     "axes.spines.top": False, "axes.spines.right": False,
-                     "axes.titleweight": "bold", "axes.titlecolor": ink})
-
-def save(fig, name):
-    fig.savefig(figures/f"{name}.png", dpi=250, facecolor=fig.get_facecolor())
-    plt.close(fig)
 
 
 def spectral_map():
@@ -48,8 +32,6 @@ def spectral_map():
               (shiba, "Yu–Shiba–Rusinov", r"Exchange  $\alpha$", [0,.5,1,1.5,2]),
               (ionic, "Ionic chain", r"Staggering  $m$", [0,.5,1,1.5])]
     bg, white = "#09182b", "#f0f8fc"
-    cmap = LinearSegmentedColormap.from_list("spectrum", [
-        "#071023", "#192057", "#38429a", "#097f9c", "#11c3a9", "#a9e769", "#ffe072", "#fffdeb"])
     fig, axes = plt.subplots(1, 3, figsize=(8.4, 3.55), facecolor=bg, sharey=True)
     fig.subplots_adjust(left=.077, right=.89, top=.855, bottom=.197, wspace=.14)
     for ax, (gf, title, label, ticks) in zip(axes, panels):
@@ -58,7 +40,7 @@ def spectral_map():
         dx = ticks[-1]/(rho.shape[1]-1)
         dy = 4/(rho.shape[0]-1)
         im = ax.imshow(rho, origin="lower", aspect="auto", extent=(-dx/2,ticks[-1]+dx/2,-2-dy/2,2+dy/2),
-                       cmap=cmap, norm=LogNorm(.001, 32))
+                       cmap=spectrum, norm=LogNorm(.001, 32))
         ax.set_title(title, color=white, pad=10)
         ax.set_xticks(ticks, [f"{v:g}" for v in ticks])
         ax.set_yticks([-2,-1,0,1,2])

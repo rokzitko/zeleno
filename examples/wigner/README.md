@@ -18,6 +18,8 @@ G_L^R(T,\omega)=\int_0^L e^{i\omega s}
 \left[G^>(T+s/2,T-s/2)-G^<(T+s/2,T-s/2)\right]\thinspace ds.
 $$
 
+![The arrow follows increasing relative time at fixed center time. The orange point marks the shorter cutoff. The dots on the right are the two transforms at the probe frequency.](../../docs/figures/wigner.png)
+
 ## Expected results
 
 The columns give the number of time steps, the real and imaginary parts

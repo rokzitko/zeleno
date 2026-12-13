@@ -18,6 +18,10 @@ $$
 
 Squaring the pole equation introduces spurious solutions for $1/2<g<1$ unless the sign of the square root is retained. At $g=1$ the propagator reduces to that of an infinite chain. The threshold singularities are integrable and carry no discrete weight.
 
+![Two poles detach from the band at unit coupling. The dots mark the continuum weights for the two input couplings.](../../docs/figures/bound-level.png)
+
+The spectral map uses $\eta=0.0125D$ for display. The partition of the weight follows from the unbroadened residues: above threshold the continuum fraction is $1-2Z_+=1/(2g-1)$.
+
 Within the band, the imaginary part of $G_d$ determines the local continuum:
 
 $$

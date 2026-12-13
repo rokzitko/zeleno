@@ -95,6 +95,8 @@ In the [broadened Hubbard atom](../examples/estimator-comparison/) the two resol
 
 The real shift in the ratio is due to the unequal widths. The difference between the last two damping estimates persists even for a common width $\eta$: at zero frequency the complex estimator gives $1/\eta$ and the spectral estimator gives $\eta/(1+\eta^2)$. In the limit $\eta\to0^+$ the former resolves a pole while the latter vanishes. The continuum prescription therefore misses the isolated self-energy pole in the gap.
 
+![The two broadened Hubbard transitions give positive electronic spectral density. The ratio estimator nevertheless gives negative damping above 2.](figures/estimator-comparison.png)
+
 ## Hybridization function of an effective impurity
 
 For a normal-state impurity with local one-particle Hamiltonian $h$, chemical potential $\mu$ and complex frequency $\nu$, define
@@ -317,6 +319,8 @@ The mixing term $BW^+B$ enters at **first** order. For example, take two impurit
 
 The full scan returns this pole once. A line touching or embedded in a continuum is outside the scope of the expansion. In particular, a zero at a band threshold cannot be identified as an isolated pole by this argument.
 
+![Bath residue for one and two local orbitals. Only the two-orbital projection distinguishes the last two pairs of hoppings.](figures/matrix-coincidence.png)
+
 ### Numerical resolution
 
 The search requires Hermitian positive semidefinite densities and weights up to roundoff. It checks $\Vert M_0-I\Vert_2$ against `normalization_tolerance` and requires a positive definite zeroth moment. It reports residues for the symmetrically normalized propagator $M_0^{-1/2}G M_0^{-1/2}$, leaving the input unchanged.
@@ -339,6 +343,8 @@ R=v_1v_1^\dagger+v_2v_2^\dagger
 \end{pmatrix}.
 $$
 
-Its trace is $0.1419$ and both eigenvalues are positive. As $z$ passes through the common energy the determinant of $G$ vanishes quadratically without a sign change. Rotating the bath columns by a unitary matrix leaves $R$ invariant. Splitting the energies instead changes $G$: each distinct pole now carries a rank-one residue. When studying an apparent splitting, compare the **summed** weight as well as the positions and individual ranks while refining the data.
+![Simultaneous zero crossings of the two eigenvalues and the quadratic zero of the determinant.](figures/matrix-poles.png)
+
+The trace of $R$ is $0.1419$ and both eigenvalues are positive. As $z$ passes through the common energy the determinant of $G$ vanishes quadratically without a sign change. Rotating the bath columns by a unitary matrix leaves $R$ invariant. Splitting the energies instead changes $G$: each distinct pole now carries a rank-one residue. When studying an apparent splitting, compare the **summed** weight as well as the positions and individual ranks while refining the data.
 
 If an independent self-energy calculation identifies $v_1v_1^\dagger$ as a local contribution, the surviving bath matrix has rank one and trace $0.065$. This interpretation differs from merely rotating the degenerate bath. It changes which degrees of freedom are included in $\Sigma$.

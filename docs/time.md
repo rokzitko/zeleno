@@ -122,6 +122,8 @@ For the [half-filled atom](../examples/hubbard-atom/) the symmetry $G(-i\omega)=
 
 The [convergence calculation](../examples/moment-convergence/) uses exact frequency samples when testing the inverse and exact time samples when testing the forward transform. With a fixed time mesh, adding output frequencies cannot remove the interpolation error; with fixed Matsubara data, a denser output time mesh cannot supply omitted high frequencies. Vary these two cutoffs separately.
 
+![Errors of the forward and inverse transforms for a single level. The time mesh has four intervals per positive Matsubara frequency.](figures/moment-convergence.png)
+
 ### Higher-order subtraction
 
 `iw_to_tau_moments(values, beta, tau, moments, statistics=Statistics.fermion, atol=1e-12)` accepts consecutive complex moments $M_0,\ldots,M_{p-1}$, $p\le17$, in the same full-mesh convention. In C++ include `<zeleno/thermal.hpp>`. It uses the two analytic terms above and adds the omitted pairs of each higher power $M_k/(i\omega)^{k+1}$. Thus higher powers are never evaluated and subtracted at small frequencies.
@@ -227,6 +229,8 @@ print(g_box, g_hann)
 ```
 
 The rectangular and Hann windows give $-0.14163-0.44447i$ and $-0.11216-0.34362i$, respectively. Since the trajectory, center time and relative-time cutoff are identical, the difference is entirely due to the weighting of large relative times.
+
+![Wigner transform at fixed center time. The arrow shows the full trace and the orange marker the shorter cutoff. Both curves use rectangular windows.](figures/wigner.png)
 
 The center need not be a knot. Each mesh rectangle is split along its increasing diagonal. Zeleno linearly interpolates on each triangle and intersects the resulting surface with $t_1+t_2=2T$. This keeps the causal boundary on a mesh edge. For stationary data on a uniform grid it gives linear interpolation in $s$. For nonstationary data the additional error from interpolation in center time can be estimated by refining the original time mesh.
 

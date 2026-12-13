@@ -27,6 +27,8 @@ The first column is $Y_{\rm ref}=0.9121602321$. The next four are signed changes
 | Increase of $b$ to 0.65 | +0.00558034 |
 | Continuation at both ends with $A(1.5)(1.5/E)^2$ | +0.00550153 |
 
+![Linearly interpolated spectra for two Gaussian widths and the signed changes in the imaginary-axis observable under four separate variations.](../../docs/figures/resolution.png)
+
 ## Systematic dependence on the spectral representation
 
 Splitting a line midway between knots preserves its weight and mean energy but increases its variance by $0.125^2$. A wider Gaussian moves some weight closer to the maximum of the probe kernel. The exterior model adds positive weight without renormalization. Several of these changes affect the same part of the spectrum, so there is no justification for adding the shifts in quadrature. Even the largest shift is much smaller than the difference from the unbroadened result.

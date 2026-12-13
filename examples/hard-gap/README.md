@@ -4,6 +4,8 @@ In two dimensions a parabolic band gives rise to a step in the density of states
 
 Each input row specifies the two band edges in eV and the density of states per eV per spin. The chemical potential is zero. The two rows define independent bands. Interpolation across the gap would introduce a spurious spectral weight of unity.
 
+![Host DOS, solution of the pole equation in the gap and impurity spectrum. The arrows give the three impurity residues.](../../docs/figures/hard-gap.png)
+
 A band of constant density $y$ on $[a,b]$ contributes $y\log[(z-a)/(z-b)]$ to the host Green's function, with the branch fixed by the retarded prescription. After writing and rereading the spectrum in text format, the first five output columns give the gap edges $-1,1$, total and occupied spectral weights $1$ and $1/2$, and $\mathrm{Re}\thinspace G_{\rm host}(0.5)=\log(5/9)/2$. The imaginary part vanishes throughout the open gap. The real part diverges logarithmically at either edge.
 
 For $\epsilon_d=0$ and $V=1$ eV the impurity Green's function is $G_d(z)=1/[z-\Delta(z)]$, with $\Delta=V^2G_{\rm host}$. Particle-hole symmetry implies $\Delta(0)=0$. Since the denominator is strictly increasing in the gap, the zero at the chemical potential is unique. In units of eV,

@@ -48,7 +48,7 @@ def on_files(files, config):
 
     nav = []
     for title, name in [("By problem", "README"), ("By operation", "operations")]:
-        text = (examples/f"{name}.md").read_text()
+        text = (examples/f"{name}.md").read_text().replace("../docs/figures/", "../figures/")
         item = page(title, "index" if name == "README" else name, re.sub(r"\]\(([\w-]+)/\)", r"](\1.md)", text))
         if name == "README":
             nav.append(item)
@@ -70,3 +70,12 @@ def on_page_markdown(markdown, page, **kwargs):
     text = markdown.replace("(../examples/README.md)", "(examples/index.md)")
     text = text.replace("(../examples/operations.md)", "(examples/operations.md)")
     return re.sub(r"\]\(\.\./examples/([\w-]+)/\)", r"](examples/\1.md)", text)
+
+
+def on_page_content(html, **kwargs):
+    """Use the same captions as Pandoc and link to the full-resolution figures."""
+    return re.sub(
+        r'<p><img alt="([^"]+)" src="([./\w-]+\.png)" /></p>',
+        r'<figure><a href="\2"><img class="my-2" alt="\1" src="\2" /></a>'
+        r'<figcaption class="figure-caption" aria-hidden="true">\1</figcaption></figure>',
+        html)

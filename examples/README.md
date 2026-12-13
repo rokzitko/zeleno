@@ -2,6 +2,10 @@
 
 Each example treats a specific physical problem and includes the input data, a derivation or independent check, and numerical reference values. Unless otherwise specified, energies are measured from the chemical potential and $\hbar=k_{\rm B}=1$. The first group illustrates the spectral representation of discrete bound states and continua with singular densities of states. The [operation index](operations.md) lists the calculations that use each routine.
 
+![Local DOS at the highlighted site of a dimerized chain in the bulk and at the two possible terminations.](../docs/figures/chain-ends.png)
+
+In the dimerized chain the weaker hopping $t$ is half the stronger one $u$. The two terminations have identical continuum thresholds, but only the weak first bond supports an end state. Its residue is $1-(t/u)^2=3/4$. Throughout the examples, numbers next to spectral arrows denote integrated weights.
+
 Each calculation is implemented in C++ and Python, except for the TRIQS example, which uses Python alone. The tables indicate any additional requirements. After installation of Zeleno the command `python example.py` runs the calculation in the corresponding directory. The C++ programs without Eigen require only the standard library:
 
 ```sh

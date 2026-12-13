@@ -28,6 +28,8 @@ $$
 
 Indeed the site equations give $D=A^{-1}tG$ and $AG-tD=I$. Combining the corresponding right and left equations gives $G-DG^{-1}D=A^{-1}$. In general $tD\ne Dt$.
 
+![High-frequency limits of the scaled off-diagonal entry and the trace. The leading off-diagonal term is real on the imaginary axis.](../../docs/figures/matrix-bath.png)
+
 ## Expected results
 
 | $\omega$ | $\omega\mathrm{Re}\thinspace\Delta_{01}$ | $\omega\mathrm{Im}\thinspace\Delta_{01}$ | $-\omega\mathrm{Im}\thinspace\mathrm{Tr}\thinspace\Delta$ |

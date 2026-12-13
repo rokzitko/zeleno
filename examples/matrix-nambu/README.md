@@ -28,6 +28,8 @@ The fit requires $W_++W_-=I_4$, positive semidefinite weights and reflection wit
 | -1 | 0.2 | 0.8 | -0.4 |
 | 1 | 0.8 | 0.2 | 0.4 |
 
+![The two Nambu residues and their sum in the particle and hole basis. The anomalous blocks cancel, leaving the identity.](../../docs/figures/matrix-nambu.png)
+
 ## Coherence and phase
 
 The diagonal weights are $(1\pm\xi/E)/2$. The anomalous weights $\pm\Delta/(2E)$ cancel in the zeroth moment. Clipping individual entries would violate that sum rule. `nambu_rotate` multiplies the particle-hole block by $e^{-i\phi}$, so $\phi=\pi/2$ gives $-0.4i$ on the upper line without changing the excitation energies or the normal weights. A comparison of phases requires a common spinor convention.

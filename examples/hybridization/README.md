@@ -20,6 +20,8 @@ $$
 
 For an arbitrary normalized band with mean $m$, form $H_k=\int (E-m)^k A(E)/(z-E)\thinspace dE$. Then $\Delta=H_2-H_1^2/G$. `lattice_hybridization` evaluates this weighted combination. `hybridization` instead takes the assembled $\zeta=z+1/2$ and evaluates $\zeta-1/G$.
 
+![Site energies and hopping of the dimer. Direct subtraction loses the high-frequency coefficient in double precision.](../../docs/figures/hybridization.png)
+
 ## Expected results
 
 At $z=i\omega$ the scaled columns approach constants:

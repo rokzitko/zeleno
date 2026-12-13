@@ -2,6 +2,8 @@
 
 A vanishing density at the chemical potential is consistent with both a finite excitation gap and a pseudogap. The distinction is apparent in the width of the interval on which the density is below a threshold $c$, extrapolated to $c=0$.
 
+![The shaded strip denotes densities below 0.2. Only the hard gap retains a nonzero width as the threshold tends to zero.](../../docs/figures/gap-test.png)
+
 ## Two bands with the same sum rules
 
 The columns specify the energy and two spectral densities supported on $[-1,1]$. Linear interpolation represents both functions exactly:

@@ -15,6 +15,8 @@ $$
 
 where $L(x)=\sigma\log(1+\exp(-|x|/\sigma))$. Define the ramp $r(u)=\max(u,0)$. The triangle is a sum of three ramps $r(E-a)$ starting at $a=-1,0,1$ with coefficients $1,-2,1$. Integrating each ramp against the thermal kernel gives $r(x-a)+L(x-a)$.
 
+![Sampling the Fermi derivative on the five energy knots. The cell sum overestimates the central value and misses both edge contributions.](../../docs/figures/thermal-mesh.png)
+
 ## Expected results
 
 The mesh diagnostic gives $0.5/0.2=2.5$, above the default limit one. Both results are even:

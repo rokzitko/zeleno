@@ -29,6 +29,10 @@ $$
 
 The odd density cancels the odd denominator of the midpoint kernel. Replacing the signed inverse cube by $1/|E|^3$ would lose the second term. The code checks the complex $(0,1)$ entry independently via the scalar interface.
 
+![Apparent orbital coherence at a symmetric fermionic cutoff and the omitted bosonic contribution at fixed cutoff. Only the latter is suppressed by cooling.](../../docs/figures/matrix-thermal.png)
+
+For a symmetric cutoff $L\ge1$ the omitted fermionic weight is $P/(2L)$, giving $\mathrm{Im}\thinspace n_{01}=1/(8L)$ at any temperature. The bosonic comparison keeps $L=1$ fixed.
+
 ## Expected results
 
 | $\beta$ | Imaginary $n_{01}$ compact | Full | Full $n_{00}$ | Compact $B$ | Full $B$ |

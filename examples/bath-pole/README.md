@@ -28,6 +28,8 @@ $$
 |---:|---:|---:|---:|---:|
 | 0.26 | 0.9375 | 0.06390097 | 0.03233219 | -0.00204167 |
 
+![The four delete-one estimates of the zero and residue are anticorrelated. The error bars give the marginal jackknife errors about the full estimate.](../../docs/figures/bath-pole.png)
+
 ## Covariance and identification of the pole
 
 Increasing $p$ raises the energy of the zero but decreases $R$ near the mean, since $dR/dp=4-8p=-1$. This accounts for the negative covariance. The residue has dimensions of energy squared and the hopping magnitude is $\sqrt R$. Using the same search interval in every jackknife sample tests the identification of the same pole. If a sample lacks that pole, the identification has failed and omission of the sample would bias the statistics.

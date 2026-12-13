@@ -15,6 +15,10 @@ In the one-particle sector the initial state evolves to $\cos t\thinspace|1\rang
 $W e^{-i\Omega t}/(z-x)$ after the relative-time transform. At $t=\pi/4$ the four distinct poles
 have complex residues.
 
+![Negative transient spectral density between the poles. The dot marks the unbroadened result at zero frequency and earlier time equal to a quarter period.](../../docs/figures/quench.png)
+
+The map shows $-\mathrm{Im}\thinspace G^R(\omega+0.1i,t)/\pi$ over one period. The red regions have negative spectral density. At $\omega=0$ the unbroadened result is finite for all $t$, so the effect of the display width can be evaluated directly.
+
 ## Expected results
 
 At $x=(-1,1,3,5)$ the residues are $(1+i,1-i,1-i,1+i)/4$. Their sum is one and $G^R(t^+,t)=-i$. Away from these poles only the imaginary parts of the residues contribute to the spectrum:

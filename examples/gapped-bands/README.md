@@ -15,6 +15,8 @@ $$
 
 `bath_poles` searches the represented gaps. Both programs also call `bath_pole` in the smaller bracket $(-0.5,0.5)$ to check the same root.
 
+![The local DOS vanishes throughout the gap. The zero of the propagator at its center gives a pole in the bath spectrum.](../../docs/figures/gapped-bands.png)
+
 ## Expected results
 
 | Pole energy | Residue | Continuous bath weight |

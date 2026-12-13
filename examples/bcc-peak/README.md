@@ -2,6 +2,8 @@
 
 For nearest-neighbor hopping on the body-centered cubic lattice the DOS diverges as the square of a logarithm at the band center. We calculate the number of states per site and spin in a symmetric interval about this singularity. The dispersion is $\epsilon_{\mathbf k}=-8t\cos(k_x/2)\cos(k_y/2)\cos(k_z/2)$, with unit cubic lattice constant and $D=8t=1$. The calculation uses the low-energy expansion for $|E|/D\le 0.01$.
 
+![Zero-energy lines in a repeated-zone section of the bcc dispersion. The mean DOS diverges while the weight in the shrinking interval vanishes.](../../docs/figures/bcc-peak.png)
+
 ## Low-energy expansion
 
 In a repeated-zone average, $x=|\epsilon_{\mathbf k}|/D$ is the product of three independent absolute cosines. The two energy signs are equally probable. Each factor $u$ has density $2/(\pi\sqrt{1-u^2})$ on $(0,1)$, so the Mellin transform of the product is

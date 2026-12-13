@@ -24,6 +24,8 @@ $$
 
 `boson(0.)` evaluates only the dispersive term. The program subtracts $\beta C$ explicitly in frequency space, and passes the positive correlation to `boson_time` in imaginary time.
 
+![The fermion occupation vanishes as the square root of temperature. The static contribution to the bosonic midpoint survives at zero temperature.](../../docs/figures/thermal-edge.png)
+
 ## Expected results
 
 | $\beta$ | $n$ | $G_B(\beta/2)$ | $G_B(i\nu_0)$ |

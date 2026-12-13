@@ -15,6 +15,8 @@ $$
 
 The list `[0.,0.,.25]` specifies the coefficients of $1,1/E,1/E^2$ in the density. The interior weight is $1/2$ and each exterior contributes $1/4$. The completed spectrum satisfies the normalization sum rule, but its absolute first moment diverges. A high-frequency moment expansion for a compact spectrum is therefore inapplicable.
 
+![The inverse-square tails restore half the total spectral weight and remove the logarithmic divergence at the cutoff.](../../docs/figures/spectral-tail.png)
+
 ## Expected results
 
 The columns give the real and imaginary parts of $z$ and of $G(z)$.

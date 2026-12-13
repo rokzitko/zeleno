@@ -35,6 +35,10 @@ print(state.energy, state.weight.real)       # 0.0  0.6666666666666666
 
 Particle-hole symmetry pins the bound state to the middle of the gap. Its residue, $Z_b=2/3$, is the probability of finding the bound electron on the impurity. Linear interpolation between the inner band edges would introduce a spurious continuum at the Fermi level. The [manual](docs/index.md) illustrates the calculation of the discrete and continuous contributions to the local spectrum in C++ and Python.
 
+![Host DOS, solution of the pole equation in the gap and the complete impurity spectrum](docs/figures/hard-gap.png)
+
+The arrows mark poles of the impurity Green's function. The two outer poles, just beyond the sharp band edges, each carry about 4.6% of the local weight.
+
 ## Van Hove singularities and flat bands
 
 ![Chain, square and Lieb lattices with their dispersions and densities of states at two resolutions](docs/figures/lattice-dos.png)
@@ -71,6 +75,8 @@ print(s(0.))                    # -0.46209812 - 2.09439510j
 g = s(z.matsubara_grid(64, beta=8))
 ```
 
+![Occupied spectral density at T = 1/8 and occupation per spin as a function of temperature](docs/figures/read-spectrum.png)
+
 The Python interface calls the same header-only C++20 routines as the following program. This calculation requires only the standard library. To compile and run `band.cpp` from the repository root, use `c++ -std=c++20 -Iinclude band.cpp -o band` followed by `./band`.
 
 ```cpp
@@ -90,6 +96,10 @@ int main() {
 ```
 
 ## Applications
+
+![Bulk and surface densities of states of a dimerized chain. The highlighted site is the observation point.](docs/figures/chain-ends.png)
+
+**Surface state of a [dimerized chain](examples/subgap-state/).** The hoppings alternate between $t$ and $u=2t$. The bulk DOS diverges at all four band edges, whereas the end-site DOS vanishes there for either termination. With a weak first bond the continuum carries only one quarter of the end-site weight. The remaining three quarters reside in a single state at zero energy.
 
 | Physical system or input | Calculations |
 |---|---|

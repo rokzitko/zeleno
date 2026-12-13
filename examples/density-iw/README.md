@@ -9,6 +9,6 @@ $$
 
 The columns are the **real** frequency $\omega_n$, the two components of $G(i\omega_n)$ and $-\omega_n\mathrm{Im}\thinspace G$. The last approaches one by normalization. The real part approaches $-M_1/\omega_n^2$ with $M_1=1/2$; dropping it would erase the band asymmetry.
 
-![Positive fermionic frequency samples](../../docs/figures/density-iw.png)
+![Positive fermionic frequency samples and the approach of the scaled imaginary and real parts to the zeroth and first moments.](../../docs/figures/density-iw.png)
 
 The reference uses principal logarithms in the upper half-plane. The first column contains $\omega_n$, so its use as a real argument would yield the retarded boundary value. Evaluation at $i\omega_n$ is a direct spectral integral and requires no analytic continuation of numerical data.

@@ -4,6 +4,8 @@ The dependence of the peak height on the energy resolution distinguishes three t
 
 The input specifies $\omega$, the Lorentzian half-width $\eta>0$ and the number $N$ of momentum points. The output gives $\omega,\eta$ followed by $-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$ for the chain, the square lattice, and the dispersive and flat bands of the Lieb lattice separately. The sum of the last two columns is the full Lieb DOS.
 
+![Dispersion and DOS of the chain, square and Lieb lattices at two resolutions. The arrow gives the integrated flat-band weight.](../../docs/figures/lattice-dos.png)
+
 ## Reduction of the Brillouin-zone integral
 
 For a cosine band of half-width $d$, `chain(z,d)` evaluates $C(z;d)=1/[\sqrt{z-d}\sqrt{z+d}]$ with principal square roots. For the square lattice the integral over $k_y$ has this form at fixed $k_x$. The remaining integral over $k_x$ is evaluated by midpoint quadrature. With $z=\omega+i\eta$,

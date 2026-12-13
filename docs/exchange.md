@@ -95,4 +95,6 @@ np.testing.assert_array_equal(restored.data, s.data)
 
 The mesh preserves its native thermal information. A real-frequency table by itself cannot specify the chemical potential, the operator pair or the Nambu spinor. These conventions require separate documentation, as do the original pole decomposition and any assumptions about unmeasured tails.
 
+![Original frequency coordinates and the spurious displacement of the resonance if the same samples are assigned to a uniform mesh.](figures/triqs.png)
+
 In the [nonuniform archive](../examples/triqs/) the fourth mesh point is $0.2$ and its value is $4-2i$. Both the coordinates and the complex values are reproduced exactly. Comparison of the length, endpoints and data array alone would miss a reassignment of the data to a uniform mesh. For a `BlockGf` the order of the block names and the orbital dimension of each block are also significant. Two identical spin blocks represent two copies of a per-spin observable, rather than a spin sum.

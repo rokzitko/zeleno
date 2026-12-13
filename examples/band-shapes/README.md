@@ -2,6 +2,8 @@
 
 A semicircular DOS, the DOS of a nearest-neighbor chain and a rectangular DOS can have identical support, normalization and filling. Their local Green's functions nevertheless differ on the imaginary axis. We set the half-bandwidth to unity and measure energies from the center of the band.
 
+![Spectral weight near the center of the band determines the low-frequency limit. All three propagators have the same leading high-frequency term.](../../docs/figures/band-shapes.png)
+
 ## Spectral integral
 
 The input specifies positive frequencies $\omega$ rather than Matsubara indices. For an even density $\rho$ the real part vanishes and the imaginary part is determined by

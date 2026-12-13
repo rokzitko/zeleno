@@ -11,10 +11,10 @@ parser.add_argument("--output", type=Path, default=root/"docs/zeleno.pdf")
 args = parser.parse_args()
 
 
-def keep_listing(listing, label=""):
-    # Reserve the line heights of the footnotesize listing and its caption.
-    height = 32 + 10*(len(listing.splitlines())-2)
-    return f"\\Needspace{{{height}pt}}\n\n{label}{listing}"
+def keep_listing(listing, label="", directory=""):
+    # Keep the directory with the first listing and each filename with its data.
+    height = 32 + 10*(len(listing.splitlines())-2) + (18 if directory else 0)
+    return f"\\Needspace{{{height}pt}}\n\n{directory}{label}{listing}"
 
 
 def chapter(name):
@@ -25,8 +25,10 @@ def chapter(name):
 
 
 def index(page, label):
-    text = (examples/f"{page}.md").read_text()
+    text = (examples/f"{page}.md").read_text().replace("../docs/figures/", "figures/")
     text = text.replace("\n", f" {{#{label}}}\n", 1)
+    if page == "README":
+        text = re.sub(r"^## ", r"\\Needspace{10\\baselineskip}\n\n## ", text, flags=re.M)
     # Page numbers make the index usable in a printed copy too.
     return re.sub(r"\]\(([\w-]+)/\)", r"](#ex-\1)" + "\u00a0" + r"(\\pageref{ex-\1})", text)
 
@@ -40,14 +42,15 @@ for _, name in calculations():
     text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "figures/")
     text = text.replace("\n", f" {{#ex-{name}}}\n", 1)
     # Keep the contents focused on calculation titles rather than repeated subheads.
-    text = re.sub(r"^## (.+)$", r"### \1 {-}", text, flags=re.M)
+    text = re.sub(r"^## (.+)$", r"\\Needspace{7\\baselineskip}\n\n### \1 {-}", text, flags=re.M)
     # Keep data with the discussion, then give each program an unbroken listing.
     blocks = dict(listings(name))
-    text += f"\n\\Needspace{{6\\baselineskip}}\n\nDirectory: `examples/{name}`.\n"
+    directory = f"Directory: `examples/{name}`.\n\n"
     for file in ("generate.py", "input.dat", "reference.dat", "example.py", "example.cpp", "reference.py"):
         if file not in blocks:
             continue
-        text += "\n"+keep_listing(blocks[file], f"**{file}**\n\n")+"\n"
+        text += "\n"+keep_listing(blocks[file], f"**{file}**\n\n", directory)+"\n"
+        directory = ""
     sections.append(text)
 
 sections.append(r"\part{Scientific and numerical reference}"+"\n\n"+chapter("spectra"))

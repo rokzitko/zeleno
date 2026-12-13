@@ -14,6 +14,8 @@ $$
 
 Each pole is specified by its energy and dimensionless residue. The residue is an integrated weight; multiplication by an energy spacing would introduce a spurious mesh dependence.
 
+![The residues give the jumps of the cumulative weight. The value at the chemical potential is the zero-temperature occupation.](../../docs/figures/mixed-spectrum.png)
+
 ## Expected results
 
 The three output columns are the moments $M_k=\int E^k A(E)\thinspace dE$ for $k=0,1$ and the occupation $n=\int f(E)A(E)\thinspace dE$. Their separate contributions are

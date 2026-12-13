@@ -17,6 +17,8 @@ G(z)=\frac{1/2}{z+a}+\frac{1/2}{z-a}=\frac{z}{z^2-a^2},
 \qquad G(\tau)=-\frac{\cosh[a(\tau-\beta/2)]}{2\cosh(\beta a/2)} .
 $$
 
+![Oscillations of the truncated Matsubara sum near the endpoints. Subtraction of the leading moment restores the one-sided limit.](../../docs/figures/hubbard-atom.png)
+
 ## Expected results
 
 The program generates only the positive frequencies. For this diagonal propagator the negative partners are their complex conjugates in reverse order. `matsubara_values` checks the real frequency column and reconstructs the full input to `iw_to_tau`, ordered by $n=-N,\ldots,N-1$. The first positive frequency, $\omega_0=\pi/\beta$, is at array index $N$. The output is one row:

@@ -8,6 +8,6 @@ $$
 
 Columns: frequency, the two diagonal densities and the imaginary part of the off-diagonal density. The levels repel to $\pm\sqrt{0.3^2+0.4^2}=\pm0.5$. The lower line has weight 0.8 on orbital zero, the upper line 0.2. The reference diagonalizes the Hamiltonian and sums the broadened eigenprojectors.
 
-![Orbital densities and the signed coherence](../../docs/figures/matrix-orbitals.png)
+![Level repulsion as the hopping increases. The dots mark the two energies used to calculate the orbital densities and signed coherence.](../../docs/figures/matrix-orbitals.png)
 
 The off-diagonal coherence changes sign between the two resonances. Positivity is a condition on the eigenvalues of the spectral matrix. Taking the imaginary part of each matrix element separately would discard the phase of the coherence. Reversing the sign of the hopping reverses the coherence and leaves the diagonal spectra invariant.

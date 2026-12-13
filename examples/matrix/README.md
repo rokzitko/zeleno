@@ -20,6 +20,10 @@ $$
 
 For a normalized orbital $v$ the damping is $v^\dagger\Gamma v$. Taking the elementwise imaginary part would miss the **real antisymmetric** contribution completely. In fact $v=(1,i)^T/\sqrt2$ gives $-1$. Equivalently, the positivity bound $|\Gamma_{01}|^2\le\Gamma_{00}\Gamma_{11}$ fails by a factor of four.
 
+![The white contour encloses superpositions with negative damping. At equal orbital amplitudes the most negative value occurs at a relative phase of one quarter turn.](../../docs/figures/matrix.png)
+
+The map parametrizes the orbital as $v=(\cos(\theta/2),e^{i\phi}\sin(\theta/2))^T$. Here $v^\dagger\Gamma v=1-2\sin\theta\sin\phi$. At $\theta=\pi/2$ the phase alone selects either eigenchannel.
+
 ## Expected results
 
 The two eigenvalues before correction are $1\pm2$. `project_damping` holds the Hermitian part of $G^R$ fixed and projects the damping eigenvalues onto the nonnegative axis.

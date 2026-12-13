@@ -16,6 +16,8 @@ At $0.17$ the two hopping vectors are linearly independent. Their outer products
 to one rank-two residue. Both eigenvalues of the local Green's function vanish there;
 the determinant has the same sign on either side.
 
+![Both eigenvalues of the projected propagator change sign at 0.17. The determinant touches zero without changing sign.](../../docs/figures/matrix-poles.png)
+
 ## Expected results
 
 The input orders the components as real and imaginary parts of $v_0$, then of $v_1$. Each off-diagonal product is $v_0 v_1^*$; conjugating the other factor would reverse the printed sign.

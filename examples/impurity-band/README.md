@@ -9,4 +9,6 @@ $$
 -\mathrm{Im}\thinspace G(e+i\eta)=\frac{m}{w}\arctan\frac{w}{\eta}.
 $$
 
+![Narrowing the band at fixed weight. The difference from the pole result is quadratic in the half-width at fixed imaginary offset.](../../docs/figures/impurity-band.png)
+
 At fixed $\eta=0.25$ the last column approaches the pole value $m/\eta=0.4$ quadratically in $w$. Reducing $w$ by a factor of four also reduces the excess second moment by a factor of 16. The height $m/(2w)$ diverges in the narrow-band limit because the integrated weight is held fixed. For every $w>0$ the spectrum remains continuous.

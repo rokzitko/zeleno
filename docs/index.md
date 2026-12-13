@@ -41,6 +41,8 @@ print(host.continuum(0), p.energy, p.weight.real)
 
 Particle-hole symmetry implies $\Delta(0)=0$ and hence $E_b=0$. Differentiation of the spectral representation gives $\Delta'(0)=-1/2$, so that $Z_b=2/3$. The program prints `0j 0.0 0.6666666666666666`. Linear interpolation on a single mesh containing all four band edges would add one spurious state per spin in the gap and turn the bound state into a resonance.
 
+![Host DOS, pole equation and impurity spectrum. The arrow labels give the impurity residues, including the two states outside the bands.](figures/hard-gap.png)
+
 The equivalent C++20 program requires only the standard library. To compile and run `gap.cpp`, use `c++ -std=c++20 -Iinclude gap.cpp -o gap` followed by `./gap`.
 
 ```cpp

@@ -23,6 +23,8 @@ I_-=\log\epsilon+1-\epsilon,\qquad
 I_+=\log 2-\log\epsilon-1+\epsilon/2.
 $$
 
+![The two sides of the excluded interval make divergent contributions of opposite sign. Their sum has a finite limit.](../../docs/figures/kramers-kronig.png)
+
 The result is $-\log 2=-0.6931471805599453$. The divergent logarithms cancel before the limit $\epsilon\to0$ is taken. Omitting the central sample from a discrete sum does not in general implement this principal value.
 
 ## Physical interpretation

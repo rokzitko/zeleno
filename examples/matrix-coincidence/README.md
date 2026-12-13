@@ -2,6 +2,8 @@
 
 In a scalar problem a pole of $G$ is a zero of $1/G$. In a multiorbital problem a pole in one channel can coincide with a zero in another. The distinction depends on the choice of impurity subspace.
 
+![The shaded region contains both impurity orbitals. Retaining only orbital 0 assigns the coupling to orbital 1 to the bath.](../../docs/figures/matrix-coincidence.png)
+
 ## Projection onto one or two impurity orbitals
 
 Two impurity orbitals are coupled by a hopping matrix element $h_{01}=iJ$. Only the first hybridizes with a bath orbital, with real amplitude $V$. All site energies vanish. Each input row specifies $J$ and $V$.

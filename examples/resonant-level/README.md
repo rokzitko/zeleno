@@ -9,6 +9,6 @@ $$
 
 The columns give the frequency, density and the real and imaginary parts of the propagator. At resonance the real part crosses zero, the imaginary part is $-8$ and the density reaches $8/\pi$. The full width at half maximum is $2\Gamma$. The reference uses real arithmetic after rationalizing the denominator.
 
-![Lorentzian resonance and its dispersive part](../../docs/figures/resonant-level.png)
+![Lorentzian resonance and its retarded propagator. The bar marks the full width at half maximum and the darker area the occupied part in the displayed interval at zero temperature.](../../docs/figures/resonant-level.png)
 
 Integration over the entire occupied half-axis gives the zero-temperature occupation per spin, $1/2-\arctan(\epsilon/\Gamma)/\pi=0.14758$. The integral reported for $[-2,0]$ omits the lower Lorentzian tail. Doubling the integration range at fixed mesh spacing isolates this cutoff error. A further imaginary offset in the frequency would add to the physical half-width $\Gamma$.

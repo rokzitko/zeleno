@@ -77,6 +77,10 @@ The `raw` samples are preserved. In `corrected` the damping is $\max(\Gamma,\mat
 
 `damping(f)` returns the Hermitian matrix $\Gamma=-(F-F^\dagger)/(2i)$. For a retarded equilibrium fermionic propagator in an orthonormal basis, $\Gamma/\pi$ is the spectral matrix. A negative eigenvalue implies negative spectral weight for some linear combination of orbitals, even if all diagonal entries are positive. Positivity imposes no sign condition on an individual off-diagonal entry.
 
+In the [two-orbital example](../examples/matrix/) the damping of $v=(\cos(\theta/2),e^{i\phi}\sin(\theta/2))^T$ is $1-2\sin\theta\sin\phi$. It equals one in either basis orbital and reaches $-1$ in a superposition with equal amplitudes.
+
+![The white contour bounds the region of negative damping. Projection removes the negative eigenvalue while preserving the upper one.](figures/matrix.png)
+
 `project_damping(f, floor=0)` returns a `Projection` containing a **new** matrix in `value`, `minimum_eigenvalue` before correction, and `correction_norm`. It holds the Hermitian part fixed and raises eigenvalues below `floor` to that value. This minimizes the Frobenius norm of the change under this pointwise bound. The input is preserved. A positive floor introduces damping. Independent projections at each frequency enforce neither the dispersion relations nor the spectral sum rules. Both require separate checks after projection.
 
 `nambu_rotate(f, phase)` assumes a spinor of dimension $2N$ ordered with particles first and holes second. Under the basis transformation $F\mapsto UFU^\dagger$ with $U=\mathrm{diag}(1_N,e^{i\phi}1_N)$, the particle-hole block acquires a factor $e^{-i\phi}$. A comparison of anomalous matrix elements from different solvers requires a common spinor ordering and phase convention.
@@ -259,6 +263,8 @@ $$
 $$
 
 contains a covariance term that can be comparable to the two variance terms. The [paired fit](../examples/fit-errors/) gives $Z=0.34602$, $c=0.01426$ and a correlation coefficient near $-0.265$. The covariance term reduces the variance. In practice `propagate(lambda y: y[0]*y[1], fit)` uses each product directly and does not truncate its fluctuations at first order. This gives the interaction contribution $0.00493\pm0.00111$. The total half-width is $Z(0.25+c)=0.09144\pm0.01037$. Even a perfectly known bath damping contributes to the uncertainty of the width because it is multiplied by the fluctuating $Z$.
+
+![Paired estimates of residue and damping, contours of constant total half-width and the jackknife uncertainty of that width.](figures/fit-errors.png)
 
 ### Dyson inversion in C++
 

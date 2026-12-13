@@ -22,6 +22,8 @@ The $G$ values are $1,2,3,4$. Their mean is $2.5$ and the sum of squared deviati
 |---:|---:|---:|
 | 0.6454972244 | 2 | 0 |
 
+![Reversing the second column changes the correlation but preserves both means. Only the original pairs give identical ratios after each deletion.](../../docs/figures/jackknife.png)
+
 ## A pairing test
 
 Reversing the second column preserves each mean and its standard error. The ratio of means remains two, but the four ratios after deletion now differ because the joint distribution has changed. In a Monte Carlo calculation the bins must be long enough for successive rows to be approximately independent. Measurements from the same bin must remain paired across all frequencies.

@@ -13,6 +13,8 @@ $$
 
 `MeshReFreqPts` stores the real coordinates. For the scalar `RealFrequencyGF`, the statistics and imaginary offset must be supplied on conversion back with `sampled=True`. With explicit orbital indices the data have shape `(5,1,1)`, one orbital matrix per frequency. `to_triqs` converts a mapping of the two spins to a `BlockGf`; `from_triqs` copies the blocks back. The spin-up block is stored as a native `Gf` under the key `G` in a temporary HDF5 archive.
 
+![Assigning the five samples to equally spaced frequencies displaces the resonance. The dashed curve is the exact propagator at the original offset.](../../docs/figures/triqs.png)
+
 ## Expected results
 
 The program checks all mesh coordinates on reading and reports:

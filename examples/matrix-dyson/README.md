@@ -23,6 +23,8 @@ $$
 
 Let $\mathcal G=(zI_3-H)^{-1}$ and $G=\mathcal G_{dd}$ its upper two-by-two block. Relative to $G_0=(zI_2-h)^{-1}$ the embedded self-energy is $\Sigma=vv^\dagger/z$. This is a prescribed dynamical self-energy, not an interaction approximation. If the third orbital were included in the bare system there would be no such term.
 
+![Hoppings to the auxiliary level and between the measured orbitals. The two off-diagonal self-energy entries have opposite signs on the imaginary axis.](../../docs/figures/matrix-dyson.png)
+
 ## Equation of motion and Dyson equation
 
 For the auxiliary annihilation operator $a$, the additional term in the equation of motion of $d$ is $q=va$. Its equal-time anticommutator with $d^\dagger$ vanishes. The required correlators are

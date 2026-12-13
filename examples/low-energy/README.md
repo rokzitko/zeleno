@@ -14,6 +14,8 @@ $$
 
 At a momentum where the static shift cancels the bare inverse at zero, $G^R\simeq Z/(\omega+iZc)$ to linear order in frequency. The width of this peak is set by $Zc$, whereas the fit reports $c$. The damping fit includes the quadratic term; fitting a constant to the whole window would substantially overestimate the intercept.
 
+![The slope fixes the residue. The scattering rate at zero lies below the numerical resolution and far below the secant through the neighboring points.](../../docs/figures/low-energy.png)
+
 ## Expected results
 
 | Quantity | Inner, $h=0.1$ | Outer, $h=0.2$ | Diagnostic |

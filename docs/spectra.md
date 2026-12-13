@@ -57,6 +57,8 @@ In the [mixed spectrum](../examples/mixed-spectrum/) a triangle of height $1/4$ 
 
 Both completions satisfy the normalization sum rule, but only the last reproduces the specified first moment and filling. Conversely, a deficit in the zeroth moment determines neither the positions nor the number of missing poles. Independent information on the moments is therefore important in a [constrained reconstruction](../examples/reconstruction/).
 
+![The cumulative weight increases continuously across the band and jumps at the two bound states. Its value at zero is the occupied weight.](figures/mixed-spectrum.png)
+
 ## Disconnected bands and subgap states
 
 Separate energy meshes for disjoint bands exclude interpolation across a spectral gap. Consider two bands of constant density separated by a gap of width two, with two additional poles of weight $0.1$ each at $E=\pm0.25$:
@@ -306,6 +308,8 @@ J_{n+1}(q)=\frac{J_n(q)+1/n}{q}.
 $$
 
 Near zero we sum $J_n(q)=-\sum_{k\ge0}q^k/(n+k)$ instead. At a continuous join the two logarithms cancel before evaluation. When the common density there is nonzero only `value` exists; `exterior` is absent. A density jump gives a logarithmic divergence at the join and raises an exception. Matching is tested to $32\epsilon$ times the larger endpoint magnitude.
+
+![Matching a constant density to inverse-square tails removes the divergence in the real part at the cutoff.](figures/spectral-tail.png)
 
 With Eigen, `matrix_completed_transform` accepts a `MatrixSpectrum`, coefficient matrices and an optional constant matrix. The integral acts on each complex entry. The Python results are `CompletedTransform` and `MatrixCompletedTransform`; C++ uses `CompletedTransform<Complex>` and `CompletedTransform<Matrix>`. For a physical equilibrium fermion check positivity of the **whole** spectral matrix, including the exterior, and Hermiticity of the static term. The routines impose a dispersion relation for the specified data; they do not infer missing coefficients or guarantee positivity.
 

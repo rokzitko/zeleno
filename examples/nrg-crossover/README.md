@@ -18,6 +18,8 @@ $$
 
 Elsewhere $L=0$. For `Crossover.peak` the argument is $x=e$, so the mixing fractions are constant under integration over $\omega$. For `Crossover.output` the argument is $x=\omega$ and the integral of the mixed kernel need not be unity.
 
+![Two prescriptions for the crossover. The output-frequency prescription suppresses the tails of the broadened elastic line.](../../docs/figures/nrg-crossover.png)
+
 ## Expected results
 
 Selected rows from `reference.dat`, evaluated independently from the kernels at 55-digit precision:

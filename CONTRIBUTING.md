@@ -75,13 +75,20 @@ With CPython 3.12 or later, the Eigen-enabled bindings and h5py, `python tools/e
 ```sh
 python -m pip install matplotlib "mkdocs>=1.6,<2" pymdown-extensions
 python tools/plot_spectra.py
+python tools/plot_essentials.py
+python tools/plot_bands.py
+python tools/plot_impurity.py
+python tools/plot_gaps.py
+python tools/plot_matrix.py
+python tools/plot_dynamics.py
+python tools/plot_diagnostics.py
 python tools/plot_quench.py
 python tools/plot_gap.py
 python tools/manual.py
 python -m mkdocs build --strict
 ```
 
-The opening of `docs/index.md` up to its first `##` heading supplies the PDF cover. `tools/plot_spectra.py` uses the installed scalar routines and the worked models to draw the spectral maps, discrete lines and lattice DOS. Regenerate the other introductory plots with `python tools/plot_essentials.py` (Matplotlib).
+The opening of `docs/index.md` up to its first `##` heading supplies the PDF cover. The plotting scripts use the installed Eigen-enabled package, NumPy, Matplotlib and the public example tables and equations. The checked-in images suffice for building the manual and website. Each worked calculation uses `docs/figures/<directory>.png`; `tools/plot_common.py` defines the shared plotting conventions. Label discrete lines by integrated residue and specify any display broadening separately from the physical linewidth.
 
 For long tables include `generate.py` for inputs and `reference.py` for independently calculated outputs in the example directory. Run them there with NumPy and mpmath. The manuals excerpt tables longer than 16 lines and print the programs in full. Inspect the figures and the typeset pages, then include the regenerated `docs/zeleno.pdf` when changing the manual. These builds do not need a solver, a network connection or external research data.
 

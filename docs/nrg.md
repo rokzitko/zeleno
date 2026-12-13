@@ -114,6 +114,8 @@ print(first.density[1], first.elastic, thermal[1])
 
 The first step gives zero regular density at the origin and a separate elastic weight of $0.25$. The second gives a finite density of $2.91858$ there. For one adaptive HDF5 file per twist the input is `runs = [z.read_nrg_h5(f"{i}/spec.h5").adaptive for i in (1, 2)]`, provided that each file contains adaptive records.
 
+![Transition-dependent logarithmic widths and convolution with the negative Fermi derivative. The dashed curve gives the contribution of the elastic line alone.](figures/nrg-adaptive.png)
+
 The data for one twist are represented by `AdaptiveRun(z, Lambda, temperature, bandrescale, name, imaginary, bins, elastic)`. The bins are `AdaptivePole(energy, sensitivity, weight)` objects for nonzero transition energies. The flag `imaginary` records whether the data include an imaginary component. The separate argument `elastic` gives the integrated weight at exactly zero and defaults to zero.
 
 Runs must agree in spectrum name, $\Lambda>1$, positive temperature and band rescaling, and component layout. Twists must be in $(0,1]$ and uniformly spaced modulo one to relative tolerance $10^{-6}$. The allowed sensitivity range is $[0.01,\max(0.01,8\log\Lambda)]$.

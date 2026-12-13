@@ -11,6 +11,8 @@ $$
 
 The numerator cancels the inverse-square-root singularity at the upper edge of the valence band on sublattice A. For $x\in[m,B]$ the edge exponents of $A_A(x)$ and $A_A(-x)$ are therefore $(-1/2,-1/2)$ and $(+1/2,-1/2)$, respectively. The second band is reflected to negative energies. Reflection of the full A-site spectrum gives the B-site spectrum; imposing reflection symmetry on either site separately would suppress the charge transfer.
 
+![The two sublattices have opposite weights at the inner band edges. Increasing the staggered potential transfers charge from A to B.](../../docs/figures/ionic-chain.png)
+
 Columns are $m$, gap width $2m$, $n_A$, $M_0$, $M_1$ and $\mathrm{Re}\thinspace G_A(0)$. At $m=0.75$, $n_A=0.11892524$ and $n_B=1-n_A$. The independent reference integrates the occupied Bloch weight over momentum. The onsite matrix elements of the identity and Hamiltonian give $M_0=1$ and $M_1=m$. At zero frequency the momentum average of $-m/r_k^2$ gives $-1/B$.
 
 The sublattice average restores equal spectral weights in the valence and conduction bands. The corresponding Green's function, used in the introductory figure, is $z/[\sqrt{z^2-m^2}\sqrt{z^2-B^2}]$, with both roots asymptotic to $z$. In the limit $m\to0$ the gap closes and the DOS reduces to that of the uniform chain.

@@ -14,6 +14,8 @@ $$
 The two lines at $\pm\sqrt{s^2+V^2}$ each carry weight $1/2$. Inverting the
 propagator detects a single pole. The positive weight reported by `bath_poles` is the residue of **$-G^{-1}$**, namely $s^2+V^2$. The self-energy residue $s^2$ is supplied independently in the same frequency variable. Each row of `input.dat` gives the amplitudes $s,V$, not their squares.
 
+![The self-energy and bath levels both couple to the impurity. Their squared amplitudes add in the inverse residue.](../../docs/figures/pole-separation.png)
+
 ## Expected results
 
 | Energy | Inverse weight | Declared self-energy weight | Bath weight |

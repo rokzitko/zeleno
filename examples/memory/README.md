@@ -20,6 +20,8 @@ $$
 
 Differentiating twice gives $x''=-x$. The full solution of `contour_dyson` can thus be compared with the analytic result and with a second calculation in which the self-energy is set to zero for lags greater than one. `diagnose_memory` compares the two evolutions over all pairs of times.
 
+![Full and truncated evolution agree up to the memory cutoff. Refining the time mesh reduces the integration error but leaves a finite drift.](../../docs/figures/memory.png)
+
 ## Expected results
 
 | Steps | Error at $(2,0)$ | Maximum retarded drift | Integrated $x$ |

@@ -13,6 +13,8 @@ $$
 
 The central line reaches the positivity bound. For the other lines stationarity gives $w'_j-w_j=\sigma_j^2(a+bE_j)$. Opposite energies have equal errors, so the two constraints decouple: $a=0.16/0.0232$ and $b=0.12/0.0208$. The unconstrained central prediction $-0.06+0.02^2 a$ is indeed negative.
 
+![Measured weights with standard errors and the constrained fit. The largest change in units of the error occurs at zero energy.](../../docs/figures/reconstruction.png)
+
 ## Expected results
 
 | Energy | Fitted weight | Signed change in units of $\sigma_j$ |

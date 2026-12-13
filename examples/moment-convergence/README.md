@@ -28,6 +28,8 @@ $$
 \mathrm{Re}\left[\frac{(e/i\omega_n)^p}{i\omega_n-e}\right]\right|.
 $$
 
+![Absolute errors in the two transforms. The dashed lines show the asymptotic powers normalized at the finest mesh.](../../docs/figures/moment-convergence.png)
+
 ## Asymptotic error estimates
 
 Halving the time step reduces the interpolation error by about four. For even $p$ the first omitted inverse power is odd and purely imaginary at $\tau=0$, so it cancels between partners. Summing the next power gives an error of order $N^{-(p+1)}$: factors of eight and 32 here. At $N=4$ the two-moment error is already more than half the occupation. Additional moments help only when they are known reliably and the omitted frequencies are in the asymptotic regime.

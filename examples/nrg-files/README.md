@@ -19,6 +19,8 @@ $$
 
 The C++ program constructs both representations in memory and writes only the native records. It reports the integrated weight in the file and in both representations, followed by the same first moment and broadened density as the Python program. It requires no HDF5 library.
 
+![Ordinary histogram and the three broadened contributions. The elastic weight at zero gives the central Gaussian.](../../docs/figures/nrg-files.png)
+
 ## Expected results
 
 | Binary $M_0$ | Ordinary $M_0$ | Adaptive $M_0$ | First moment | Broadened density at zero |

@@ -17,6 +17,8 @@ $$
 
 At $z=10^{14}$ the difference in the middle expression is only $2\times10^{-29}$. Direct evaluation of the weighted integral with `s.weighted(z, 1)` avoids the cancellation. The last entry in the first output row is $z^2 H_1(z)$, which tends to $M_2$.
 
+![The same three samples give different second moments under linear and cubic interpolation. The weighted integral resolves both high-frequency limits.](../../docs/figures/weighted-band.png)
+
 ## Expected results
 
 ```text
