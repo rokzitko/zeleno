@@ -50,6 +50,7 @@ struct MatrixDysonResult {
   Matrix value;
   double reciprocal_condition;
   double relative_residual;
+  double cancellation = 1.;
 };
 
 struct MatrixEstimate {
@@ -108,9 +109,20 @@ inline MatrixEstimate schur(const Matrix &g, const Matrix &left, const Matrix &r
 inline MatrixDysonResult matrix_dyson(const Matrix &g0, const Matrix &sigma) {
   detail::check_matrix(g0);
   detail::check_like(g0,sigma);
-  const Matrix a = Matrix::Identity(g0.rows(),g0.cols()) - g0*sigma;
+  const Matrix identity = Matrix::Identity(g0.rows(),g0.cols());
+  Matrix a(g0.rows(),g0.cols());
+  for (Eigen::Index j = 0; j < a.cols(); ++j)
+    for (Eigen::Index i = 0; i < a.rows(); ++i) {
+      detail::Sum sum;
+      sum += identity(i,j);
+      for (Eigen::Index k = 0; k < a.cols(); ++k) detail::subtract_product(sum,g0(i,k),sigma(k,j));
+      a(i,j) = sum.value();
+    }
   detail::check_matrix(a);
-  return detail::solve(a,g0);
+  auto result = detail::solve(a,g0);
+  result.cancellation = detail::matrix_cancellation(identity,identity-a,a);
+  detail::check_formation(result.cancellation);
+  return result;
 }
 
 // G0 Sigma G = G-G0. Transpose the second equation for a right solve.
@@ -170,8 +182,11 @@ Report solve_report(std::span<const double> omega, std::span<const Result> resul
 } // namespace detail
 
 inline Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixDysonResult> results,
-                                    double min_rcond, double max_residual) {
-  return detail::solve_report(omega,results,min_rcond,max_residual);
+                                    double min_rcond, double max_residual,
+                                    double max_cancellation = detail::cancellation_limit) {
+  auto report = detail::solve_report(omega,results,min_rcond,max_residual);
+  report.push_back(detail::worst_cancellation(omega,results,max_cancellation));
+  return report;
 }
 
 inline Report diagnose_conditioning(std::span<const double> omega, std::span<const MatrixEstimate> results,

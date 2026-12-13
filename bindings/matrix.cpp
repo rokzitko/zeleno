@@ -113,12 +113,13 @@ void bind_matrix(nb::module_ &m) {
         "Raise damping eigenvalues below floor, preserving the Hermitian part. Return the original "
         "minimum and correction norm.");
   nb::class_<MatrixDysonResult>(m,"MatrixDysonResult",
-    "Matrix propagator, reciprocal condition estimate and relative linear-system residual.")
+    "Matrix propagator, reciprocal condition estimate, relative residual and cancellation in I - g0 sigma.")
     .def_ro("value",&MatrixDysonResult::value).def_ro("reciprocal_condition",&MatrixDysonResult::reciprocal_condition)
-    .def_ro("relative_residual",&MatrixDysonResult::relative_residual);
+    .def_ro("relative_residual",&MatrixDysonResult::relative_residual)
+    .def_ro("cancellation",&MatrixDysonResult::cancellation);
   m.def("matrix_dyson",&matrix_dyson,"g0"_a,"sigma"_a,
         "Solve (I - g0 sigma) G = g0 for square matrices of matching shape. Return reciprocal condition"
-        " and residual; singular solves raise.");
+        " and residual plus the equation formation cancellation factor; singular solves raise.");
   nb::class_<MatrixEstimate>(m,"MatrixEstimate",
     "Matrix result with reciprocal condition, relative solve residual and cancellation factor.")
     .def_ro("value",&MatrixEstimate::value).def_ro("reciprocal_condition",&MatrixEstimate::reciprocal_condition)
@@ -135,17 +136,17 @@ void bind_matrix(nb::module_ &m) {
         "Form second - left inv(g) right from centered lattice correlators. Preserve matrix ordering "
         "and inspect the cancellation factor.");
   m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixDysonResult> &r,
-                                  double condition, double residual) {
-    return diagnose_conditioning(w,r,condition,residual);
-  },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,
-        "Check reciprocal condition and relative residual across frequencies; matrix estimates "
-        "additionally require a cancellation limit.");
+                                  double condition, double residual, double cancellation) {
+    return diagnose_conditioning(w,r,condition,residual,cancellation);
+  },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a=detail::cancellation_limit,
+        "Check reciprocal condition, relative residual and cancellation across frequencies. "
+        "Forward Dyson results default to a formation cancellation limit of 2**26.");
   m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixEstimate> &r,
                                   double condition, double residual, double cancellation) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a,
-        "Check reciprocal condition and relative residual across frequencies; matrix estimates "
-        "additionally require a cancellation limit.");
+        "Check reciprocal condition, relative residual and cancellation across frequencies. "
+        "Forward Dyson results default to a formation cancellation limit of 2**26.");
   m.def("nambu_rotate",&nambu_rotate,"f"_a,"phase"_a,
         "Rotate the particle and hole sectors of an even square matrix by opposite half-angles. Phase "
         "is in radians.");

@@ -110,6 +110,28 @@ def test_cached_zero_mass_and_parallel_warnings():
         assert z.TransformPlan(s)(1j) == s(1j)
 
 
+def test_dyson_formation():
+    d = 2.**-28
+    g0,sigma = 1+d-1j*d*d,1-d
+    with mp.workdps(80):
+        ref = complex(1/(1/mp.mpc(g0)-mp.mpc(sigma)))
+    with pytest.warns(z.ZelenoNumericalWarning,match="Dyson") as caught:
+        r = z.dyson([1.,g0,g0],[0.,sigma,sigma])
+    assert len(caught) == 1
+    assert abs(r.value[1]/ref-1) < 1e-15
+    assert r.cancellation[1] > 1e16
+    assert z.dyson(1e300,1e300).value == -1e-300
+    with pytest.raises(ValueError):
+        z.dyson(2.,.5)
+    if hasattr(z,"matrix_dyson"):
+        with pytest.warns(z.ZelenoNumericalWarning,match="Dyson"):
+            m = z.matrix_dyson(g0*np.eye(2),sigma*np.eye(2))
+        assert abs(m.value[0,0]/ref-1) < 1e-15
+        assert m.cancellation > 1e16
+        report = z.diagnose_conditioning([0.],[m],1e-7,1e-13)
+        assert [f.status for f in report] == [z.Status.passed,z.Status.passed,z.Status.inconclusive]
+
+
 def test_interpolation_at_fermi_level():
     x,y = [-1.,1e-16,1.],[1.,0.,1.]
     s = z.Spectrum(x,y)

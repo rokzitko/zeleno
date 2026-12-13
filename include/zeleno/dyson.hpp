@@ -20,13 +20,16 @@ template<class Solve>
 DysonSeries dyson_series(std::span<const Complex> g0, std::span<const Complex> other, Solve solve) {
   require(!g0.empty() && g0.size() == other.size(), "Expected matching nonempty Dyson inputs");
   DysonSeries result;
+  WarningBatch warnings;
   result.value.reserve(g0.size());
   result.cancellation.reserve(g0.size());
   for (size_t j = 0; j < g0.size(); ++j) {
+    warnings.index = j;
     const auto r = solve(g0[j],other[j]);
     result.value.push_back(r.value);
     result.cancellation.push_back(r.cancellation);
   }
+  warnings.flush();
   return result;
 }
 
@@ -38,6 +41,26 @@ inline Complex inverse(Complex v) {
 inline double cancellation(Complex a, Complex b, Complex difference) {
   if (difference == 0.0) return std::numeric_limits<double>::infinity();
   return std::abs(a/difference)+std::abs(b/difference);
+}
+
+// Form I-G0*Sigma before rounding the dot product. Each FMA recovers
+// the rounding error of one real product, including products near unity.
+inline void subtract_product(Sum &sum, Complex a, Complex b) {
+  const auto add = [&](double x, double y, double u, double v) {
+    const double re = x*y, im = u*v;
+    sum += Complex(re,im);
+    sum += Complex(std::fma(x,y,-re),std::fma(u,v,-im));
+  };
+  add(-a.real(),b.real(),-a.real(),b.imag());
+  add(a.imag(),b.imag(),-a.imag(),b.real());
+}
+
+inline constexpr double cancellation_limit = 0x1p26; // 1/sqrt(binary64 epsilon)
+
+inline void check_formation(double factor) {
+  if (factor > cancellation_limit)
+    warn("Dyson inversion",factor,"cancellation factor ",factor,
+         " in I - G0 Sigma. Check input precision near the pole.");
 }
 
 inline double dos_mass(const Spectrum &dos, double tolerance) {
@@ -52,8 +75,27 @@ inline double dos_mass(const Spectrum &dos, double tolerance) {
 } // namespace detail
 
 inline DysonResult dyson(Complex g0, Complex sigma) {
-  const Complex a = detail::inverse(g0);
-  return {detail::inverse(a-sigma),detail::cancellation(a,sigma,a-sigma)};
+  detail::require(detail::finite(g0) && detail::finite(sigma), "Nonfinite Dyson input");
+  if (g0 == 0.) throw std::domain_error("Singular Dyson equation");
+  // When the product is large it cannot cancel unity. Divide first
+  // there so even very large finite inputs need no overflowing product.
+  const double scale = std::max(std::abs(g0.real()),std::abs(g0.imag()));
+  if (std::max(std::abs(sigma.real()),std::abs(sigma.imag())) > 4/scale) {
+    const Complex a = detail::inverse(g0);
+    const Complex delta = a-sigma;
+    // For a real denominator divide directly, avoiding the extra scaling
+    // and rounding of a general complex reciprocal.
+    const Complex value = delta.imag() == 0 ? detail::checked(1./delta.real()) : detail::inverse(delta);
+    return {value,detail::cancellation(a,sigma,delta)};
+  }
+  detail::Sum sum;
+  sum += 1.;
+  detail::subtract_product(sum,g0,sigma);
+  const Complex denominator = sum.value();
+  if (denominator == 0.) throw std::domain_error("Singular Dyson equation");
+  const double factor = (1+std::abs(1.-denominator))/std::abs(denominator);
+  detail::check_formation(factor);
+  return {detail::checked(g0/denominator),factor};
 }
 
 inline DysonResult self_energy(Complex g0, Complex g) {

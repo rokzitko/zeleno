@@ -30,9 +30,15 @@ $$
 \frac{\Vert AX-B\Vert_F}{\Vert A\Vert_F\Vert X\Vert_F+\Vert B\Vert_F}.
 $$
 
-`matrix_dyson` returns `MatrixDysonResult` with these diagnostics and `value`. The matrix self-energy and bath routines return `MatrixEstimate`, which also reports `cancellation`: the sum of the Frobenius norms of the terms divided by the norm of their sum. For `matrix_self_energy` this concerns $G-G_0$; the condition and residual are the smaller reciprocal condition and larger residual of its two solves. For the other estimators the factor concerns the final combination. A matrix norm can hide a poorly resolved individual entry.
+`matrix_dyson` returns `MatrixDysonResult` with these diagnostics, `value` and `cancellation`. The latter measures sensitivity when forming the equation, before the solve:
 
-Use `diagnose_conditioning(omega, results, min_rcond, max_residual)` for matrix Dyson solves. For `MatrixEstimate` supply `max_cancellation` as the fifth argument. The report locates the worst frequency for each diagnostic independently. Use a real coordinate for each result, for example $\omega_n$ for data evaluated at $i\omega_n$. Limits are explicit: an excessive residual fails the test, while a low reciprocal condition or large cancellation makes the estimate inconclusive. An infinite cancellation factor is recorded with an absent value and an explanation.
+$$
+\frac{\Vert I\Vert_F+\Vert G_0\Sigma\Vert_F}{\Vert I-G_0\Sigma\Vert_F}.
+$$
+
+The matrix self-energy and bath routines return `MatrixEstimate`, which reports the analogous ratio for the terms of the estimator. For `matrix_self_energy` this concerns $G-G_0$; the condition and residual are the smaller reciprocal condition and larger residual of its two solves. For the other estimators the factor concerns the final combination. A matrix norm can hide a poorly resolved individual entry.
+
+Use `diagnose_conditioning(omega, results, min_rcond, max_residual, max_cancellation)` for both result types. The fifth argument defaults to $2^{26}$ for `MatrixDysonResult` and is required for `MatrixEstimate`. The report locates the worst frequency for each diagnostic independently. Use a real coordinate for each result, for example $\omega_n$ for data evaluated at $i\omega_n$. An excessive residual fails the test, while a low reciprocal condition or large cancellation makes the estimate inconclusive. An infinite cancellation factor is recorded with an absent value and an explanation.
 
 A small residual alone does not establish accuracy. For example, subtracting two nearly equal scalar multiples of the identity can lose a bath signal even when the solve has condition number one.
 

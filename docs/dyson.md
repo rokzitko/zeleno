@@ -12,7 +12,9 @@ $$
 G=(G_0^{-1}-\Sigma)^{-1},\qquad \Sigma=G_0^{-1}-G^{-1}.
 $$
 
-`dyson(g0, sigma)` and `self_energy(g0, g)` return a `DysonResult` with `value` and `cancellation`. With Eigen, `matrix_dyson(g0, sigma)` solves $(I-G_0\Sigma)G=G_0$. The inverse calculation `matrix_self_energy(g0, g)` avoids subtracting two separately computed inverses. Multiply the second equation on the left by $G_0$ and on the right by $G$:
+`dyson(g0, sigma)` and `self_energy(g0, g)` return a `DysonResult` with `value` and `cancellation`. Near a pole the forward calculation forms $G_0/(1-G_0\Sigma)$, recovering product roundoff by fused multiply-add before the subtraction. With Eigen, `matrix_dyson(g0, sigma)` uses compensated dot products to form $(I-G_0\Sigma)G=G_0$. Inspect [cancellation and conditioning](diagnostics.md) separately: even a multiple of the identity can lose most of its digits in the subtraction.
+
+The inverse calculation `matrix_self_energy(g0, g)` avoids subtracting two separately computed inverses. Multiply the second equation on the left by $G_0$ and on the right by $G$:
 
 $$
 G_0\Sigma G=G-G_0 .

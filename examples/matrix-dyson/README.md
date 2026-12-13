@@ -34,7 +34,7 @@ $$
 
 The block inverse identity gives $C-F_lG^{-1}F_r=vv^\dagger/z$. Compare this with `matrix_self_energy` and insert the result in `matrix_dyson` to recover $G$. In general $F_l(z)^\dagger=F_r(z^*)$, **not** $F_r(z)$.
 
-The forward solve uses $(I-G_0\Sigma)G=G_0$. On this grid `diagnose_conditioning` should pass both checks: reciprocal condition number at least $10^{-8}$ and scaled residual at most $10^{-13}$. These check the linear solve. Agreement with the three-level inverse also tests the choice of $\Sigma$.
+The forward solve uses $(I-G_0\Sigma)G=G_0$. On this grid `diagnose_conditioning` should pass all three checks: reciprocal condition number at least $10^{-8}$, scaled residual at most $10^{-13}$ and cancellation factor at most $2^{26}$. The first two check the solve; the third checks the subtraction forming its coefficient matrix. Agreement with the three-level inverse also tests the choice of $\Sigma$.
 
 ## Expected results
 
