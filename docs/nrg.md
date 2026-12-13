@@ -150,6 +150,8 @@ These follow by integration by parts. For $b-a<1/16$ Zeleno instead uses four-po
 
 **Adaptive data.** `adaptive_convolve(runs, omega, alpha, sigma, kernel, refinement=1)` starts from the original runs and returns the final density, including $W_0 C(\omega)$ once. It samples the log pass on a separate mesh with logarithmic step $\min(\log 1.01,\min_i b_i/4)$ divided by the positive integer `refinement`. The mesh extends to $\max|\omega|+(c+1)\sigma$ with $c=8$ for the Gaussian and $38$ for the Fermi derivative. Each interpolated linear segment within $|v|\le c\sigma$ is integrated by four-point Gauss–Legendre quadrature on pieces no wider than $\sigma$. Grids requiring more than four million points per half-axis are rejected.
 
+For a nearly elastic line the two endpoints of a panel can coincide after shifting and scaling by $\sigma$. The quadrature retains the original panel width so the line still contributes its weight. A [numerical warning](diagnostics.md) flags exceptionally small $b_i|e_i|/\sigma$. Check the transition energy before classifying it as elastic.
+
 Use `refinement=2` and compare at fixed output frequencies to estimate the effect of this internal discretization. Refining only the output grid can leave a convolution error unchanged.
 
 ### Separating mesh error from a choice of kernel

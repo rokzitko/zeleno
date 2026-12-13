@@ -303,10 +303,18 @@ inline std::vector<Complex> adaptive_convolve(std::span<const AdaptiveRun> runs,
   extent += (cutoff+1)*sigma;
   detail::require(std::isfinite(extent), "Invalid convolution extent");
   double low = std::log(extent), step = std::log(1.01);
-  for (const auto &[pole,width] : data.peaks) {
+  detail::WarningBatch warnings;
+  for (size_t j = 0; j < data.peaks.size(); ++j) {
+    const auto &[pole,width] = data.peaks[j];
+    warnings.index = j;
+    const double scale = width*std::abs(pole.energy);
+    if (scale <= detail::resolution*sigma)
+      detail::warn("Adaptive convolution",sigma/scale,"line at E=",pole.energy," has width ",scale,
+                   " far below sigma=",sigma,". Check units and elastic-line classification.");
     low = std::min(low,std::log(std::abs(pole.energy))+width*(width/4-8));
     step = std::min(step,width/4);
   }
+  warnings.flush();
   const double high = std::log(extent);
   std::vector<double> grid{0.};
   if (low < high) {
@@ -331,20 +339,27 @@ inline std::vector<Complex> adaptive_convolve(std::span<const AdaptiveRun> runs,
     sum += data.elastic*(detail::linear_kernel(x/sigma,kernel)/sigma);
     const auto first = std::lower_bound(grid.begin(),grid.end(),x-cutoff*sigma);
     for (size_t j = std::max<size_t>(1,first-grid.begin()); j < grid.size() && grid[j-1]-x < cutoff*sigma; ++j) {
-      // Integrate in u=(E-x)/sigma to resolve the final kernel even if
-      // sigma is much smaller than the spacing of the auxiliary grid.
-      const double a = std::max(-cutoff,(grid[j-1]-x)/sigma), b = std::min(cutoff,(grid[j]-x)/sigma);
-      if (a >= b) continue;
-      const int pieces = int(std::ceil(b-a));
-      const double h = (b-a)/pieces;
+      // Keep the original panel width: both shifted endpoints can round
+      // to the same u=(E-x)/sigma for a nearly elastic line. Only clipped
+      // panels need the kernel coordinate to locate the integration nodes.
+      const double width = grid[j]-grid[j-1];
+      const double a = (grid[j-1]-x)/sigma, b = (grid[j]-x)/sigma;
+      const bool full = a >= -cutoff && b <= cutoff;
+      const double start = std::max(-cutoff,a);
+      const double span = full ? width/sigma : std::min(cutoff,b)-start;
+      if (span <= 0) continue;
+      const int pieces = int(std::ceil(span));
+      const double h = span/pieces;
       // Four-point Gauss-Legendre on subintervals at most one sigma wide.
       constexpr double nodes[] = {0.06943184420297371,0.33000947820757187,0.6699905217924281,0.9305681557970262};
       constexpr double weights[] = {0.17392742256872693,0.32607257743127305,0.32607257743127305,0.17392742256872693};
       for (int p = 0; p < pieces; ++p)
         for (int k = 0; k < 4; ++k) {
-          const double u = a+(p+nodes[k])*h;
-          const double t = std::clamp(std::fma(u,sigma,x-grid[j-1])/(grid[j]-grid[j-1]),0.,1.);
-          sum += ((1-t)*density[j-1]+t*density[j])*(h*weights[k]*detail::linear_kernel(u,kernel));
+          const double t = (p+nodes[k])/pieces, v = (pieces-p-nodes[k])/pieces;
+          const double u = full && t > .5 ? std::fma(-v,span,b) : std::fma(t,span,start);
+          const double right = full ? t : std::clamp(std::fma(u,sigma,x-grid[j-1])/width,0.,1.);
+          const double left = full ? v : std::clamp(std::fma(-u,sigma,grid[j]-x)/width,0.,1.);
+          sum += (left*density[j-1]+right*density[j])*(h*weights[k]*detail::linear_kernel(u,kernel));
         }
     }
     result.push_back(sum.value());
