@@ -6,7 +6,11 @@
 [Getting started](docs/index.md) · [Green's function algebra and DMFT](docs/gf.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Write Dyson equations directly in **C++20 and Python**. `GF` and `MatrixGF` represent frequency-dependent propagators, self-energies and hybridizations. Inverting a Green's function gives another Green's function. Choose a frequency mesh when you need numerical values.
+Zeleno represents **discrete poles and continuous bands in a single spectral measure**. Poles retain their integrated weights without artificial broadening. Separate energy meshes prevent interpolation across band gaps. Factoring out power-law divergences, pseudogaps and logarithmic van Hove singularities leaves only the regular prefactor to interpolate.
+
+To our knowledge, Zeleno is the first general-purpose many-body library to combine these features with **scalar and matrix Green's function algebra**, including inversion and Dyson equations. See [Scientific motivation and related software](docs/related.md).
+
+In **C++20 and Python**, `GF` and `MatrixGF` represent frequency-dependent propagators, self-energies and hybridizations. Inverting a Green's function gives another Green's function. Choose a frequency mesh when you need numerical values.
 
 ## A DMFT update in C++ and Python
 
@@ -46,9 +50,7 @@ At $z=i/2$ the argument of $H$ is $i$, so $G=-i\pi/4$ and $\Delta=i(1-4/\pi)$. B
 
 ## From poles and continua to Green's functions
 
-`Spectrum` and `MatrixSpectrum` store the spectral measures. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Power-law divergences, pseudogaps and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
-
-The spectral density determines the retarded and Matsubara Green's functions, imaginary-time correlation functions and occupation numbers. Its moments can be compared with exact sum rules.
+`Spectrum` and `MatrixSpectrum` store the spectral measures. The same poles and bands determine the retarded and Matsubara Green's functions, imaginary-time correlation functions and occupation numbers. Their combined moments can be compared with exact sum rules.
 
 At half filling the site-averaged density of states (DOS) of the [Lieb lattice](examples/lieb-flat/) has two logarithmic van Hove singularities and a delta function at the Fermi level. The latter accounts for one third of the spectral weight per site and spin. On the [square lattice](examples/square-bath/), the divergence of the DOS at half filling is accompanied by a **vanishing** hybridization strength in the corresponding impurity problem. For an impurity in a gapped host, the [energies and residues of the bound states](examples/hard-gap/) follow from the zeros and slopes of the inverse impurity Green's function.
 
@@ -176,6 +178,16 @@ int main() {
 | Correlations and uncertainties | [Bose zero mode](examples/oscillator/), [two-time dynamics](examples/wigner/), [paired error propagation](examples/fit-errors/) |
 
 The [worked examples](examples/README.md) include the exchange of Green's functions with TRIQS, constrained spectral reconstruction, the identification of poles in the hybridization function and the solution of contour Dyson equations. Each example specifies the conventions, input data, programs and numerical reference values.
+
+## Related software
+
+- [TRIQS](https://triqs.github.io/triqs/latest/) provides mesh-based Green's functions and an ecosystem of impurity solvers and DMFT applications. Zeleno can [exchange data with TRIQS](examples/triqs/).
+- [GfTool](https://gftools.readthedocs.io/en/stable/) provides analytical lattice Green's functions, densities of states and tools for working with pole expansions.
+- [Piecewise.jl](https://christopheberthod.github.io/Piecewise.jl/dev/) and [PiecewiseHilbert.jl](https://christopheberthod.github.io/Piecewise.jl/dev/hilbert.html) represent piecewise functions with logarithmic and power-law singularities and compute their Hilbert transforms.
+- [SpectralMeasures.jl](https://github.com/JuliaApproximation/SpectralMeasures.jl) computes discrete and continuous spectral contributions for structured infinite-dimensional operators.
+- [ApproxFun.jl](https://juliaapproximation.github.io/ApproxFun.jl/stable/) supports numerical function approximation in weighted spaces, including algebraic and logarithmic weights.
+
+The [manual](docs/related.md#related-software) discusses these approaches, with a Lieb-lattice comparison and references to the original work.
 
 ## Installation and status
 

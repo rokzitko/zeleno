@@ -2,6 +2,8 @@
 
 Zeleno implements **Green's function algebra in C++20 and Python**. Construct a propagator from a spectrum or a Dyson equation, invert it and evaluate the result on the real or imaginary axis. Start with [Green's function algebra and DMFT](gf.md) for a lattice update, multiorbital inversion and solver data.
 
+**One spectral measure** can contain discrete poles, disjoint bands, power-law thresholds and logarithmic singularities. See [Scientific motivation and related software](related.md) for the physical consequences of keeping these contributions separate.
+
 ![Local spectral density as the coupling, exchange or staggered potential increases.](figures/spectral-map.png)
 
 **[Resonant level](../examples/bound-level/).** For a level hybridized with a semicircular band of half-width $D=1$, two bound states split off from the continuum when $g=2V^2/D^2$ exceeds unity.

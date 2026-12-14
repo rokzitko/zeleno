@@ -6,6 +6,7 @@ nav:
   - I · Practical introduction:
       - Getting started: index.md
       - Green's function algebra and DMFT: gf.md
+      - Scientific motivation and related software: related.md
   - III · Scientific and numerical reference:
       - Spectra and dispersion relations: spectra.md
       - Broadening of NRG spectra: nrg.md
