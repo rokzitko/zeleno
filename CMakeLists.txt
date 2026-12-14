@@ -45,7 +45,7 @@ endif()
 if(ZELENO_BUILD_PYTHON)
   find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
   find_package(nanobind CONFIG REQUIRED)
-  nanobind_add_module(_core bindings/module.cpp bindings/nrg.cpp bindings/samples.cpp)
+  nanobind_add_module(_core bindings/module.cpp bindings/nrg.cpp bindings/samples.cpp bindings/gf.cpp)
   target_link_libraries(_core PRIVATE zeleno)
   target_compile_definitions(_core PRIVATE ZELENO_VERSION="${PROJECT_VERSION}"
     ZELENO_COMPILER="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")

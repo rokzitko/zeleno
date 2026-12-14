@@ -5,6 +5,29 @@ import re
 examples = Path(__file__).resolve().parents[1]/"examples"
 
 
+def public_headers():
+    """Scan both public GF aliases with their own value types and constraints."""
+    for header in sorted((examples.parent/"include/zeleno").glob("*.hpp")):
+        source = re.sub(r"namespace detail \{.*?\} // namespace detail", "", header.read_text(), flags=re.S)
+        if header.name == "gf.hpp":
+            template = source.partition("class GreenFunction {")[2].partition("public:")[2].partition("\n};")[0]
+            for name, value, measure, filename in [
+                ("GF", "Complex", "Spectrum", "gf.hpp"),
+                ("MatrixGF", "Matrix", "MatrixSpectrum", "matrix_gf.hpp"),
+            ]:
+                body = []
+                for decl in re.split(r"(?=^  \S)", template, flags=re.M):
+                    if ("requires scalar" in decl and name != "GF" or
+                            "requires (!scalar)" in decl and name == "GF"):
+                        continue
+                    body.append(re.sub(r" requires (?:scalar|\(!scalar\))", "", decl))
+                text = "".join(body).replace("GreenFunction", name).replace("Self", name)
+                text = text.replace("Measure", measure).replace("Value", value)
+                yield header.with_name(filename), f"class {name} {{\npublic:{text}\n}};"
+        else:
+            yield header, source
+
+
 def groups():
     sections = (examples/"README.md").read_text().split("\n## ")[1:]
     entries = {}

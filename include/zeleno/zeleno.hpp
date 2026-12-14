@@ -11,6 +11,7 @@
 #include "dyson.hpp"
 #include "estimators.hpp"
 #include "fourier.hpp"
+#include "gf.hpp"
 #include "hilbert.hpp"
 #include "nrg.hpp"
 #include "power_band.hpp"

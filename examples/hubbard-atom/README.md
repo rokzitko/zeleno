@@ -19,6 +19,10 @@ $$
 
 ![Oscillations of the truncated Matsubara sum near the endpoints. Subtraction of the leading moment restores the one-sided limit.](../../docs/figures/hubbard-atom.png)
 
+## Mott pole of the self-energy
+
+The bare inverse in the centered convention is $z$. Therefore `Sigma = z - G.inverse()` has a single pole, $\Sigma(z)=U^2/(4z)$. The zero of $G$ between the charge excitations produces a **negative** residue in the inverse and a **positive** residue in the self-energy. Both programs extract the pole with `decompose()` and check its energy and residue before sampling. The residue is one in squared energy units for this input. The bath is empty: assigning this pole to a hybridization would change the physical model.
+
 ## Expected results
 
 The program generates only the positive frequencies. For this diagonal propagator the negative partners are their complex conjugates in reverse order. `matsubara_values` checks the real frequency column and reconstructs the full input to `iw_to_tau`, ordered by $n=-N,\ldots,N-1$. The first positive frequency, $\omega_0=\pi/\beta$, is at array index $N$. The output is one row:

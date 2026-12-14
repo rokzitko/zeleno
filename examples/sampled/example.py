@@ -9,6 +9,8 @@ w = bare.omega
 sigma = z.RealFrequencyGF(w,.25/(w+1j*bare.eta),eta=bare.eta)
 g = bare.dyson(sigma)
 np.testing.assert_allclose(bare.self_energy(g).values,sigma.values)
+direct = bare.inverse() - g.inverse()
+np.testing.assert_allclose(direct.values,sigma.values)
 a = g.spectral_density()
 print("# mass inside window", a.moment(0).real)
 
@@ -16,6 +18,8 @@ iw = z.matsubara_grid(64,8,full=True)
 g0 = z.MatsubaraGF(iw.imag,1/iw,8)
 gi = g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))
 np.testing.assert_allclose(g0.self_energy(gi).values,.25/iw)
+weiss = (gi.inverse() + g0.self_energy(gi)).inverse()
+np.testing.assert_allclose(weiss.values,g0.values)
 gt = gi.to_tau(np.linspace(0,8,513),[1,0,.25,0])
 with TemporaryDirectory() as tmp:
     path = Path(tmp)/"time.dat"

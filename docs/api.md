@@ -179,6 +179,109 @@ One physical test with status, observed and expected values, optional frequency 
 <zeleno/diagnostics.hpp>
 ```
 
+### GF
+
+Scalar frequency-domain Green's function: linear times z plus constant plus the transform of spectrum. Arithmetic and inversion return owning, lazy GFs. Use decompose for an explicit measure. A real frequency selects the retarded boundary.
+
+`dimension`, `is_spectral`, `linear`, `constant`, `spectrum`.
+
+```text
+GF(spectrum: Spectrum = Spectrum(), constant: complex = 0.0, linear: complex = 0.0)
+GF(constant: complex, linear: complex = 0.0)
+<zeleno/gf.hpp>
+explicit GF(Spectrum spectrum, std::optional<Complex> constant = {}, std::optional<Complex> linear = {})
+explicit GF(Complex constant, std::optional<Complex> linear = {})
+```
+
+### GF evaluation
+
+Evaluate at a frequency or sequence. Supplying another GF composes the two functions.
+
+```text
+GF instance(argument: GF) -> GF
+GF instance(z: Seq[complex]) -> Array[complex128]
+GF instance(z: complex) -> complex
+<zeleno/gf.hpp>
+Complex operator()(Complex z) const
+std::vector<Complex> operator()(std::span<const Complex> points) const
+std::vector<Complex> operator()(std::span<const double> points) const
+GF operator()(const GF &argument) const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `G(1j*np.pi/8)`.
+
+### GF.decompose
+
+Return an explicit GF with linear, constant and spectrum fields. For inverses of positive spectra, isolated gap residues carry the sign of the inverse. Also accepts causal Dyson denominators with unit slope. Supply an increasing real energy grid for linearly interpolated continua. Pure lines need no grid.
+
+```text
+GF.decompose(grid: Seq[float] = []) -> GF
+<zeleno/gf.hpp>
+GF decompose(std::span<const double> grid = {}) const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `G.decompose()`.
+
+### GF.frequency
+
+The identity function z, in energy units.
+
+```text
+GF.frequency() -> GF
+<zeleno/gf.hpp>
+static GF frequency()
+```
+
+[Green's function algebra](../examples/gf-algebra/): `zl.GF.frequency()`.
+
+### GF.high_frequency
+
+Return the coefficients of z and 1 followed by the requested number of inverse powers starting at 1/z. Uses spectral moments and Laurent algebra. An inverse requires a nonsingular leading coefficient and may need two extra moments (highest available spectral order 32).
+
+```text
+GF.high_frequency(moments: int = 2) -> list[complex]
+<zeleno/gf.hpp>
+std::vector<Complex> high_frequency(unsigned moments = 2) const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `bath.high_frequency(1)`.
+
+### GF.inverse
+
+Return a lazy frequency-domain inverse. Singular arguments fail at evaluation. Matrix inversion solves for the full inverse in the original basis.
+
+```text
+GF.inverse() -> GF
+<zeleno/gf.hpp>
+GF inverse() const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `local.inverse()`.
+
+### GF.to_iw
+
+Sample both signs of count Matsubara pairs, and zero once for bosons, at inverse temperature beta.
+
+```text
+GF.to_iw(count: int, beta: float, statistics: Statistics = Statistics.fermion) -> MatsubaraGF
+<zeleno/gf.hpp>
+MatsubaraGF to_iw(int count, double beta, Statistics statistics = Statistics::fermion) const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `G.to_iw(4, beta=8)`.
+
+### GF.to_real
+
+Sample at omega + i eta on an increasing real mesh and retain the nonnegative offset.
+
+```text
+GF.to_real(omega: Seq[float], eta: float = 0.0, statistics: Statistics = Statistics.fermion) -> RealFrequencyGF
+<zeleno/gf.hpp>
+RealFrequencyGF to_real(std::vector<double> omega, double eta = 0., Statistics statistics = Statistics::fermion) const
+```
+
+[Green's function algebra](../examples/gf-algebra/): `G.to_real([-1, 0, 1], eta=0.125)`.
+
 ### ImaginaryBranch
 
 Initial correlations on M imaginary times: right N by M, left M by N, vertical M by M in contour units i times Matsubara G, and M opposite diagonal limits.
@@ -417,6 +520,83 @@ Matrix result with reciprocal condition, relative solve residual and cancellatio
 ```text
 <zeleno/matrix.hpp>
 ```
+
+### MatrixGF
+
+Square matrix Green's function in a common orbital basis. Constant and linear coefficients are matrices. Scalar shifts multiply the identity. Matrix coefficients default to zero.
+
+`dimension`, `is_spectral`, `linear`, `constant`, `spectrum`.
+
+```text
+MatrixGF(spectrum: MatrixSpectrum, constant: Matrix | None = None, linear: Matrix | None = None)
+MatrixGF(constant: Matrix, linear: Matrix | None = None)
+<zeleno/matrix_gf.hpp>
+explicit MatrixGF(MatrixSpectrum spectrum, std::optional<Matrix> constant = {}, std::optional<Matrix> linear = {})
+explicit MatrixGF(Matrix constant, std::optional<Matrix> linear = {})
+```
+
+### MatrixGF evaluation
+
+Evaluate at one frequency or an array of frequencies. The frequency index comes first.
+
+```text
+MatrixGF instance(z: Seq[complex]) -> Array[Matrix]
+MatrixGF instance(z: complex) -> Matrix
+<zeleno/matrix_gf.hpp>
+Matrix operator()(Complex z) const
+std::vector<Matrix> operator()(std::span<const Complex> points) const
+std::vector<Matrix> operator()(std::span<const double> points) const
+```
+
+[Two-orbital DMFT](../examples/matrix-dmft/): `G(iw)`.
+
+### MatrixGF.decompose
+
+Return an explicit GF with linear, constant and spectrum fields. For inverses of positive spectra, isolated gap residues carry the sign of the inverse. Also accepts causal Dyson denominators with unit slope. Supply an increasing real energy grid for linearly interpolated continua. Pure lines need no grid.
+
+```text
+MatrixGF.decompose(grid: Seq[float] = []) -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF decompose(std::span<const double> grid = {}) const
+```
+
+[Two-orbital DMFT](../examples/matrix-dmft/): `G.decompose()`.
+
+### MatrixGF.frequency
+
+Return z times the identity in the given orbital dimension.
+
+```text
+MatrixGF.frequency(dimension: int) -> MatrixGF
+<zeleno/matrix_gf.hpp>
+static MatrixGF frequency(int dimension)
+```
+
+[Two-orbital DMFT](../examples/matrix-dmft/): `zl.MatrixGF.frequency(2)`.
+
+### MatrixGF.high_frequency
+
+Return the coefficients of z and 1 followed by the requested number of inverse powers starting at 1/z. Uses spectral moments and Laurent algebra. An inverse requires a nonsingular leading coefficient and may need two extra moments (highest available spectral order 32).
+
+```text
+MatrixGF.high_frequency(moments: int = 2) -> list[Matrix]
+<zeleno/matrix_gf.hpp>
+std::vector<Matrix> high_frequency(unsigned moments = 2) const
+```
+
+[Two-orbital DMFT](../examples/matrix-dmft/): `Delta.high_frequency(1)`.
+
+### MatrixGF.inverse
+
+Return a lazy frequency-domain inverse. Singular arguments fail at evaluation. Matrix inversion solves for the full inverse in the original basis.
+
+```text
+MatrixGF.inverse() -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF inverse() const
+```
+
+[Two-orbital DMFT](../examples/matrix-dmft/): `G.inverse()`.
 
 ### MatrixPole
 
@@ -787,6 +967,18 @@ MatsubaraGF dyson(const MatsubaraGF &sigma) const
 
 [Sampled functions](../examples/sampled/): `g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))`.
 
+### MatsubaraGF.inverse
+
+Return pointwise reciprocals with the same mesh and physical metadata. A zero sample raises ValueError with its index. The reciprocal is taken in frequency space.
+
+```text
+MatsubaraGF.inverse() -> MatsubaraGF
+<zeleno/samples.hpp>
+MatsubaraGF inverse() const
+```
+
+[Sampled functions](../examples/sampled/): `gi.inverse()`.
+
 ### MatsubaraGF.self_energy
 
 Extract the self-energy and cancellation factors from the bare propagator and the interacting propagator g on the same frequency mesh.
@@ -1012,6 +1204,18 @@ RealFrequencyGF dyson(const RealFrequencyGF &sigma) const
 
 [Sampled functions](../examples/sampled/): `bare.dyson(sigma)`.
 
+### RealFrequencyGF.inverse
+
+Return pointwise reciprocals with the same mesh and physical metadata. A zero sample raises ValueError with its index. The reciprocal is taken in frequency space.
+
+```text
+RealFrequencyGF.inverse() -> RealFrequencyGF
+<zeleno/samples.hpp>
+RealFrequencyGF inverse() const
+```
+
+[Sampled functions](../examples/sampled/): `bare.inverse()`.
+
 ### RealFrequencyGF.self_energy
 
 Extract the self-energy and cancellation factors from the bare propagator and the interacting propagator g on the same frequency mesh.
@@ -1136,7 +1340,7 @@ std::vector<Complex> operator()(std::span<const Complex> z) const
 std::vector<Complex> operator()(std::span<const double> omega) const
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `t(.5)`.
+[Hubbard atom](../examples/hubbard-atom/): `s(v)`.
 
 ### Spectrum.boson_time
 
@@ -1222,7 +1426,7 @@ Spectrum.from_bands(bands: Seq[Band], poles: Seq[Pole] = []) -> Spectrum
 static Spectrum from_bands(std::vector<Band> bands, std::vector<Pole> poles = {})
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `z.Spectrum.from_bands(bands)`.
+[Bethe DMFT step](../examples/bethe-step/): `z.Spectrum.from_bands([band])`.
 
 ### Spectrum.from_density
 
@@ -1285,7 +1489,7 @@ Complex imaginary_time(double tau, double beta, double atol = 1e-11) const
 std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, double atol = 1e-11) const
 ```
 
-[Lieb lattice in imaginary time](../examples/lieb-flat/): `dos.imaginary_time(beta / 2, beta)`.
+[Hubbard atom](../examples/hubbard-atom/): `s.imaginary_time(beta / 2, beta)`.
 
 ### Spectrum.merge_poles
 
@@ -1309,7 +1513,7 @@ Spectrum.moment(n: int) -> complex
 Complex moment(unsigned n) const
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `s.moment(0)`.
+[Bethe DMFT step](../examples/bethe-step/): `dos.moment(0)`.
 
 ### Spectrum.moment_about
 
@@ -1978,7 +2182,7 @@ DysonResult dyson(Complex g0, Complex sigma)
 DysonSeries dyson(std::span<const Complex> g0, std::span<const Complex> sigma)
 ```
 
-[Dyson cancellation](../examples/dyson-grid/): `z.dyson(g0, sigma.value)`.
+[Bethe DMFT step](../examples/bethe-step/): `z.dyson(weiss, sigma)`.
 
 ### fermi
 
@@ -2049,7 +2253,7 @@ hybridization(zeta: complex, g: complex) -> DysonResult
 DysonResult hybridization(Complex zeta, Complex g)
 ```
 
-[Square-lattice bath](../examples/square-bath/): `z.hybridization(w, g)`.
+[Bethe DMFT step](../examples/bethe-step/): `z.hybridization(q, g)`.
 
 ### improved_self_energy
 
@@ -2076,7 +2280,7 @@ Complex iw_to_tau(std::span<const Complex> values, double beta, double tau, Comp
 std::vector<Complex> iw_to_tau(std::span<const Complex> values, double beta, std::span<const double> tau, Complex m0 = 0, Complex m1 = 0, Statistics statistics = Statistics::fermion)
 ```
 
-[Matsubara round trip](../examples/iw-roundtrip/): `z.iw_to_tau(g, 8, tau)`.
+[Hubbard atom](../examples/hubbard-atom/): `iw_to_tau(g, beta, 0, m0=1)`.
 
 ### iw_to_tau_moments
 
@@ -2338,7 +2542,7 @@ matsubara_grid(count: int, beta: float, statistics: Statistics = Statistics.ferm
 std::vector<Complex> matsubara_grid(int count, double beta, Statistics statistics = Statistics::fermion, bool full = false)
 ```
 
-[Density to Matsubara](../examples/density-iw/): `z.matsubara_grid(64, beta=16.0)`.
+[Hubbard atom](../examples/hubbard-atom/): `matsubara_grid(int(count), beta)`.
 
 ### matsubara_values
 
@@ -2350,7 +2554,7 @@ matsubara_values(omega: Seq[float], values: Seq[complex], beta: float, statistic
 std::vector<Complex> matsubara_values(std::span<const double> omega, std::span<const Complex> values, double beta, Statistics statistics = Statistics::fermion, MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10)
 ```
 
-[Matsubara round trip](../examples/iw-roundtrip/): `z.matsubara_values(w, re + 1j * im, 8, layout=z.MatsubaraLayout.positive_conjugate)`.
+[Hubbard atom](../examples/hubbard-atom/): `matsubara_values(np.imag(iw), [s(v) for v in iw], beta, layout=MatsubaraLayout.positive_conjugate)`.
 
 ### nambu_rotate
 
@@ -2470,7 +2674,7 @@ Read an energy and a real or complex density, never the imaginary part of G.
 read_density(path: str | PathLike) -> Spectrum
 ```
 
-[Spectral sum rules](../examples/read-spectrum/): `z.read_density('input.dat')`.
+[Bethe DMFT step](../examples/bethe-step/): `z.read_density('input.dat')`.
 
 ### read_gf
 
@@ -2774,7 +2978,7 @@ Read one tuple per data row, with the numerical column types specified by templa
 template<class... Columns> std::vector<std::tuple<Columns...>> read_table(const std::string &path)
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `zeleno::read_table<double,double,double>("input.dat")`.
+[Green's function algebra](../examples/gf-algebra/): `zeleno::read_table<double,double,double>("input.dat")`.
 
 ### band_root
 

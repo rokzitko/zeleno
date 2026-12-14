@@ -1,6 +1,6 @@
 # Worked examples
 
-Each example treats a specific physical problem and includes the input data, a derivation or independent check, and numerical reference values. Unless otherwise specified, energies are measured from the chemical potential and $\hbar=k_{\rm B}=1$. The first group illustrates the spectral representation of discrete bound states and continua with singular densities of states. The [operation index](operations.md) lists the calculations that use each routine.
+Each example treats a specific physical problem and includes the input data, a derivation or independent check, and numerical reference values. Unless otherwise specified, energies are measured from the chemical potential and $\hbar=k_{\rm B}=1$. Start with **[Green's function algebra](gf-algebra/)** to construct and invert a propagator, then work through a **[DMFT update](lattice-dmft/)**. The [operation index](operations.md) lists the calculations that use each routine.
 
 ![Local DOS at the highlighted site of a dimerized chain in the bulk and at the two possible terminations.](../docs/figures/chain-ends.png)
 
@@ -23,6 +23,18 @@ cmake --build build
 The executable `../../build/example_matrix-dyson`, for example, runs in `examples/matrix-dyson/`. Matrix calculations require Eigen in both interfaces. The Python installation command from the repository root is `python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`. The `hdf5` extra installs `h5py` for reading NRG spectra.
 
 The numerical output follows the column order of `reference.dat`. Lines beginning with `#` contain supplementary diagnostics. The values quoted in the text are rounded.
+
+## Green's function algebra and DMFT
+
+| Calculation | C++ and Python example |
+|---|---|
+| Invert a Dyson denominator and recover its bath | [Green's function algebra](gf-algebra/) |
+| Extract a Mott pole and check the equal-time jump | [Hubbard atom](hubbard-atom/) |
+| Update the Weiss field for a semicircle | [Bethe DMFT step](bethe-step/) |
+| Compose the lattice resolvent with a trial self-energy | [General lattice DMFT](lattice-dmft/) |
+| Resolve a pole and continuum of the inverse | [Gapped bands](gapped-bands/) |
+| Invert noncommuting orbital matrices | [Two-orbital DMFT](matrix-dmft/) (Eigen) |
+| Work directly with complex solver tables | [Sampled functions](sampled/) |
 
 ## Bound states, gaps and lattice spectra
 
@@ -55,7 +67,6 @@ The programs write plain text, which can be redirected to a file, e.g., `python 
 | High-frequency self-energy from Dyson inversion | [Dyson cancellation](dyson-grid/) |
 | Broadening of discrete transitions | [Three broadening kernels](broaden-lines/) |
 | Twist-averaged occupation | [NRG to occupation](nrg-observables/) |
-| Hybridization and Weiss field after one iteration | [Bethe DMFT step](bethe-step/) |
 | Orbital mixing and level repulsion | [Coupled orbitals](matrix-orbitals/) (Eigen) |
 | Static and dynamical bosonic correlations | [Bosonic Fourier pair](oscillator/) |
 | Quasiparticle residue from noisy data | [Fit-window dependence](measured-sigma/) |
@@ -64,12 +75,10 @@ The programs write plain text, which can be redirected to a file, e.g., `python 
 
 | Physical problem | Example |
 |---|---|
-| Dyson and Fourier transformations on specified meshes | [Sampled functions](sampled/) |
 | Occupation of a continuum and two bound states | [Mixed spectrum](mixed-spectrum/) |
 | Imaginary-axis signatures of the lattice DOS | [Three band shapes](band-shapes/) |
 | Hard gap and linear pseudogap | [Threshold scan](gap-test/) |
 | Principal value at a spectral maximum | [Asymmetric band](kramers-kronig/) |
-| Fermion discontinuity and spectral moments | [Hubbard atom](hubbard-atom/) |
 | Discretization and truncation in Fourier transforms | [Moment convergence](moment-convergence/) |
 | Singular threshold and static Bose fluctuation | [Thermal kernels](thermal-edge/) |
 | Nonuniform frequency mesh in HDF5 | [TRIQS archive](triqs/) (Python, TRIQS 4) |
@@ -90,7 +99,6 @@ The programs write plain text, which can be redirected to a file, e.g., `python 
 | Resolution of the scattering rate | [Fermi liquid](low-energy/) |
 | Causality before damping correction | [Self-energy estimators](estimator-comparison/) |
 | High-frequency hybridization function | [Asymmetric dimer](hybridization/) |
-| Discrete and continuous hybridization spectra | [Gapped bands](gapped-bands/) |
 | Coincident bath and self-energy poles | [Pole separation](pole-separation/) |
 | Covariance of pole position and residue | [Bath pole from paired bins](bath-pole/) |
 

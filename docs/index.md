@@ -1,6 +1,6 @@
 # Getting started
 
-Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles contribute with their exact residues. The continuous part may consist of several disjoint bands with power-law divergences, pseudogaps or logarithmic van Hove singularities. Only the regular prefactor of each band is interpolated.
+Zeleno implements **Green's function algebra in C++20 and Python**. Construct a propagator from a spectrum or a Dyson equation, invert it and evaluate the result on the real or imaginary axis. Start with [Green's function algebra and DMFT](gf.md) for a lattice update, multiorbital inversion and solver data.
 
 ![Local spectral density as the coupling, exchange or staggered potential increases.](figures/spectral-map.png)
 
@@ -11,6 +11,37 @@ Zeleno implements the **spectral representation of scalar and matrix-valued Gree
 **[Ionic chain](../examples/ionic-chain/).** A staggered potential $\pm m$ opens a gap of width $2m$ at half filling. The local spectrum is averaged over the two sublattices; $2t=1$.
 
 Color denotes $A_\eta(\omega)=-\mathrm{Im}\thinspace G(\omega+i\eta)/\pi$ on a logarithmic scale. The broadening $\eta=0.0125$ in the respective energy units is used only to plot the analytic Green's functions.
+
+## First calculation: extract a self-energy
+
+The half-filled Hubbard atom at $U=2$ has one pole at each of $-1$ and $1$, both of weight $1/2$. In the particle-hole symmetric convention the bare inverse is $z$. The self-energy $z-G^{-1}$ has a **single pole at zero**, where $G$ vanishes.
+
+```python
+from zeleno import GF, Pole, Spectrum
+
+z = GF.frequency()
+G = GF(Spectrum(poles=[Pole(-1, .5), Pole(1, .5)]))
+Sigma = z - G.inverse()
+print(Sigma(.5j))                          # -2j
+p, = Sigma.decompose().spectrum.poles
+print(p.energy, p.weight.real)             # 0.0 1.0
+```
+
+```cpp
+#include <zeleno/gf.hpp>
+#include <iostream>
+
+int main() {
+  const auto z = zeleno::GF::frequency();
+  const zeleno::GF G(zeleno::Spectrum::from_poles({{-1,.5},{1,.5}}));
+  const auto Sigma = z-G.inverse();
+  const auto result = Sigma.decompose();
+  const auto &p = result.spectrum().poles().at(0);
+  std::cout << p.energy << ' ' << p.weight.real() << '\n';
+}
+```
+
+`Sigma` is a callable function. `decompose()` finds the pole from the zero of $G$ and its derivative, without choosing a width. `Sigma.to_iw(64,8)` instead evaluates the same function on a fermionic Matsubara mesh. See the [Hubbard atom](../examples/hubbard-atom/) for the imaginary-time result and the [DMFT guide](gf.md) for the corresponding Weiss-field update.
 
 ## Impurity bound state in a semiconductor
 

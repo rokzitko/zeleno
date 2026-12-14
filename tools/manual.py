@@ -35,7 +35,7 @@ def index(page, label):
 
 heading, intro = chapter("index").split("\n", 1)
 cover, first = intro.split("\n## ", 1)
-sections = [r"\part{Practical introduction}"+"\n\n"+heading+"\n\n## "+first,
+sections = [r"\part{Practical introduction}"+"\n\n"+heading+"\n\n## "+first, chapter("gf"),
             r"\part{Worked calculations}"+"\n\n"+index("README","worked")]
 
 for _, name in calculations():
@@ -76,6 +76,9 @@ document = r"\large" + "\n\n" + cover + r"""
 document = re.sub(r"\]\(\.\./examples/([\w-]+)/\)", r"](#ex-\1)", document)
 document = document.replace("(../examples/README.md)", "(#worked)").replace("(operations.md)", "(#operations)")
 document = document.replace("(../examples/operations.md)", "(#operations)")
+document = document.replace("(gf.md)", "(#greens-function-algebra-and-dmft)")
+document = document.replace("(dyson.md)", "(#dyson-equations-and-hybridization)")
+document = document.replace("(exchange.md)", "(#data-exchange)")
 # Ubuntu 24.04 ships Pandoc with the older name for LaTeX listings.
 help_text = subprocess.check_output(["pandoc", "--help"], text=True)
 highlight = "--syntax-highlighting=idiomatic" if "--syntax-highlighting" in help_text else "--listings"

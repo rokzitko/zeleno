@@ -8,7 +8,9 @@ G=\int\frac{\rho(E)}{q-E}\thinspace dE,\qquad
 \mathcal G_0=(i\omega_n-\Delta)^{-1}.
 $$
 
-The output gives the frequency and the imaginary parts of the local propagator, hybridization function, Weiss field and difference between the tabulated and analytic hybridizations. The real parts vanish by symmetry. The Bethe identity and the recovery of $G$ from the updated Weiss field by the Dyson equation test the consistency of a single update. Convergence of the DMFT iteration would additionally require a self-consistent impurity solution.
+Define `H` from the exact density $2\sqrt{1-E^2}/\pi$ using a `Band` with two square-root edges. `G = H(z-Sigma)` composes the functions before any Matsubara grid is chosen. Form `Delta = 0.25*G` and `G0 = (G.inverse()+Sigma).inverse()` once. In particular, the latter expression uses the full trial self-energy in the chosen convention.
+
+The output gives the frequency and the imaginary parts of the local propagator, hybridization function, Weiss field and difference between the tabulated and analytic hybridizations. The real parts vanish by symmetry. At the first frequency, $\omega_0=\pi/32$, the values are $-0.537007$, $-0.134252$ and $-4.302435$. The Bethe identity and the recovery of $G$ from the updated Weiss field by the Dyson equation test the consistency of a single update. Convergence of the DMFT iteration would additionally require a self-consistent impurity solution.
 
 ![Local propagator, hybridization and new Weiss field in bandwidth units](../../docs/figures/bethe-step.png)
 

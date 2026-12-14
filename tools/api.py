@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 import zeleno as z
-from worked import calculations, examples
+from worked import calculations, examples, public_headers
 
 root = examples.parent
 parser = argparse.ArgumentParser()
@@ -46,8 +46,7 @@ def register(header, key, declaration):
     prototypes[key].append(" ".join(declaration.split()).removeprefix("inline "))
 
 
-for header in sorted((root/"include/zeleno").glob("*.hpp")):
-    source = re.sub(r"namespace detail \{.*?\} // namespace detail", "", header.read_text(), flags=re.S)
+for header, source in public_headers():
     for name in re.findall(r"^(?:enum class|struct|class|using) (\w+)", source, re.M):
         headers[name] = header.name
     for m in re.finditer(r"^(?:inline |Jackknife )[^\n(]*?(?<!:)\b(\w+)\([^;]*?\)\s*(?=\{)", source, re.M):
@@ -79,11 +78,13 @@ for line in (examples/"operations.md").read_text().splitlines():
 
 def usage(key, directory):
     explicit = {
+        "GF.__call__": "G(1j*np.pi/8)", "MatrixGF.__call__": "G(iw)",
+        "RealFrequencyGF.inverse": "bare.inverse()", "MatsubaraGF.inverse": "gi.inverse()",
         "read_table": 'zeleno::read_table<double,double,double>("input.dat")',
         "band_root": "zeleno::band_root(z,D)",
         "Keldysh.__call__": "full.real(z.Component.lesser,n,0)",
         "TwoTime.__call__": "r(n,0)",
-        "Spectrum.__call__": "t(.5)", "MatrixSpectrum.__call__": "fermion(1j)",
+        "Spectrum.__call__": "s(v)", "MatrixSpectrum.__call__": "fermion(1j)",
         "KramersKronigPlan.evaluate": "signed.evaluate(w[eta == 0])",
         "RelativeTime.transform": "r.wigner_trace(end/2).transform(0.)",
         "MatsubaraGF.dyson": "g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))",
@@ -106,6 +107,7 @@ def clean(text):
     text = re.sub(r"(?:zeleno\.(?:_core|uncertainty|io|samples)\.|collections\.abc\.|os\.)", "", text)
     text = text.replace("Sequence[","Seq[").replace("numpy.ndarray","Array")
     text = re.sub(r"Array\[dtype=complex128, shape=\(\*, \*\).*?\]", "Matrix", text)
+    text = re.sub(r"Array\[dtype=complex128, shape=\(\*, \*, \*\).*?\]", "Array[Matrix]", text)
     text = re.sub(r"Array\[dtype=(\w+).*?\]", r"Array[\1]", text)
     text = re.sub(r"<(\w+\.\w+): \d+>", r"\1", text)
     return text.replace("(self, ", "(").replace("(self)", "()")

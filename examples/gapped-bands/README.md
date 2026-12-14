@@ -15,6 +15,8 @@ $$
 
 `bath_poles` searches the represented gaps. Both programs also call `bath_pole` in the smaller bracket $(-0.5,0.5)$ to check the same root.
 
+To keep both contributions, construct `delta = z - G.inverse()` and call `delta.decompose(grid)`. The calculation interpolates $A(E)/|G^R(E)|^2$ separately on each band and keeps the central pole as an integrated weight. The input spacing $1/1024$ in this step gives a total bath weight about $1.4\times10^{-5}$ below the variance; the abrupt outer edges give slow logarithmic convergence. The root and residue do not depend on this output spacing.
+
 ![The local DOS vanishes throughout the gap. The zero of the propagator at its center gives a pole in the bath spectrum.](../../docs/figures/gapped-bands.png)
 
 ## Expected results

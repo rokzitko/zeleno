@@ -1,6 +1,6 @@
 """Green's functions for quantum many-body physics."""
 from ._core import (
-    RealFrequencyGF, MatsubaraGF, ImaginaryTimeGF, read_gf, write_gf,
+    GF, RealFrequencyGF, MatsubaraGF, ImaginaryTimeGF, read_gf, write_gf,
     MatsubaraLayout, matsubara_grid, matsubara_values,
     DysonResult, DysonSeries, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Band, bound_states, Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
@@ -38,7 +38,7 @@ from .uncertainty import (
 
 if hasattr(_core, "damping"):
     from ._core import (
-        MatrixBand, MatrixPole, MatrixSpectrum, matrix_bath_poles, matrix_bound_states,
+        MatrixGF, MatrixBand, MatrixPole, MatrixSpectrum, matrix_bath_poles, matrix_bound_states,
         MatrixReconstruction, reconstruct_matrix_spectrum,
         MatrixBathSeparation, separate_matrix_bath_poles,
         MatrixCompletedTransform, matrix_completed_transform,

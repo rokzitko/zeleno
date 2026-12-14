@@ -1,9 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <doctest/doctest.h>
 #include <zeleno/matrix_reconstruction.hpp>
+#include <zeleno/matrix_gf.hpp>
 #include <zeleno/spectrum_io.hpp>
 
 using namespace zeleno;
+
+TEST_CASE("Inverse of a projected resolvent retains the original orbital metric") {
+  Matrix c(2,2);
+  c << 2.,Complex(0,.5),0.,1.;
+  Matrix a = Matrix::Zero(2,2), b = a;
+  a(0,0) = .75;
+  b(0,0) = .25;
+  b(1,1) = 1.;
+  const MatrixGF g(MatrixSpectrum({}, {},{{-1.,c*a*c.adjoint()},{1.,c*b*c.adjoint()}}));
+  const Matrix inv = c.inverse();
+  const auto raw = g.inverse();
+  const auto d = raw.decompose();
+  REQUIRE(d.spectrum().poles().size() == 1);
+  CHECK((d.linear()-inv.adjoint()*inv).norm() < 1e-14);
+  for (auto z : {Complex(.1,.25),Complex(0.,-3.)}) {
+    Matrix ref = Matrix::Zero(2,2);
+    ref(0,0) = z+.5-.75/(z-.5);
+    ref(1,1) = z-1.;
+    const Matrix expected = inv.adjoint()*ref*inv;
+    CHECK((raw(z)-expected).norm() < 1e-14);
+    CHECK((d(z)-expected).norm() < 1e-14);
+  }
+  CHECK_THROWS_AS(g+MatrixGF::frequency(3),std::invalid_argument);
+  CHECK_THROWS_AS(MatrixGF::frequency(2).inverse()(0.),std::domain_error);
+}
 
 TEST_CASE("The Nambu partner reflects a logarithmic edge and its spectral projector") {
   const Matrix unit = Matrix::Identity(2,2);

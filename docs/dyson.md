@@ -2,6 +2,17 @@
 
 All Green's functions and auxiliary correlators refer to the same orthonormal one-particle basis. At a given frequency they are complex scalars or, with Eigen, square matrices of the same dimension. Pointwise estimators return the unmodified result. For tabulated data the diagnostics can additionally provide a separate estimate with a lower bound on the damping.
 
+Use the [Green's function algebra](gf.md) to write the equations before choosing a mesh. The same expressions apply to `GF` and `MatrixGF`:
+
+| Given | Compute | Expression |
+|---|---|---|
+| Weiss field and self-energy | Dressed impurity | `G = (G0.inverse() - Sigma).inverse()` |
+| Bare and dressed propagators | Self-energy | `Sigma = G0.inverse() - G.inverse()` |
+| Local lattice propagator and self-energy | Updated Weiss field | `G0 = (G.inverse() + Sigma).inverse()` |
+| Weiss field, chemical potential and local Hamiltonian | Hybridization | `Delta = z + mu - h - G0.inverse()` |
+
+Here `z` is `GF.frequency()` or `MatrixGF.frequency(n)`. A scalar chemical potential in the matrix expression multiplies the identity; supply the appropriate charge matrix in a Nambu basis. For complex solver tables use `RealFrequencyGF` or `MatsubaraGF` and the [sampled calculation](../examples/sampled/). The routines below expose cancellation and solve diagnostics at the frequencies of interest.
+
 ## Dyson equation and self-energy
 
 The scalar functions `dyson` and `self_energy` also act on two nonempty, equal-length sequences on a common frequency mesh. The resulting `DysonSeries` contains a complex array `value` and a real array `cancellation`, with one entry per frequency, and can be passed directly to `diagnose_cancellation`. A singular input at any frequency invalidates the entire operation.

@@ -3,10 +3,50 @@
 **Green's functions for quantum many-body physics** · C++20 and Python
 
 [Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
-[Getting started](docs/index.md) · [Worked examples](examples/README.md) ·
+[Getting started](docs/index.md) · [Green's function algebra and DMFT](docs/gf.md) · [Worked examples](examples/README.md) ·
 [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
-Zeleno implements the **spectral representation of scalar and matrix-valued Green's functions**. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Power-law divergences, pseudogaps and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
+Write Dyson equations directly in **C++20 and Python**. `GF` and `MatrixGF` represent frequency-dependent propagators, self-energies and hybridizations. Inverting a Green's function gives another Green's function. Choose a frequency mesh when you need numerical values.
+
+## A DMFT update in C++ and Python
+
+Given a lattice resolvent $H$ and a trial local self-energy $\Sigma$, calculate the local propagator $G=H(z-\Sigma)$ and the new Weiss field $\mathcal G_0=(G^{-1}+\Sigma)^{-1}$. Here the DOS is uniform on $[-1,1]$ and the chemical potential cancels the Hartree shift.
+
+```cpp
+#include <zeleno/gf.hpp>
+#include <iostream>
+
+int main() {
+  const auto z = zeleno::GF::frequency();
+  const zeleno::GF H(zeleno::Spectrum({-1.,1.},{.5,.5}));
+  const auto Sigma = .25/z;
+  const auto G = H(z-Sigma);
+  const auto G0 = (G.inverse()+Sigma).inverse();
+  const auto Delta = z-G0.inverse();
+  std::cout << Delta(zeleno::Complex(0,.5)) << '\n';  // (0,-0.27324)
+}
+```
+
+```python
+from zeleno import GF, Spectrum
+
+z = GF.frequency()
+H = GF(Spectrum([-1, 1], [.5, .5]))
+Sigma = .25/z
+G = H(z - Sigma)
+G0 = (G.inverse() + Sigma).inverse()
+Delta = z - G0.inverse()
+print(Delta(.5j))                     # -0.2732395447j
+weiss = G0.to_iw(128, beta=32)       # full Matsubara mesh
+```
+
+At $z=i/2$ the argument of $H$ is $i$, so $G=-i\pi/4$ and $\Delta=i(1-4/\pi)$. Both examples use the same header-only implementation. [Install Zeleno](#installation-and-status) or follow the [step-by-step guide](docs/gf.md).
+
+**Worked calculations:** [Bethe lattice](examples/bethe-step/) · [General lattice DOS](examples/lattice-dmft/) · [Multiorbital DMFT](examples/matrix-dmft/) · [Solver tables](examples/sampled/) · [Mott pole](examples/hubbard-atom/)
+
+## From poles and continua to Green's functions
+
+`Spectrum` and `MatrixSpectrum` store the spectral measures. Discrete poles enter the spectral integrals through their energies and residues, without artificial broadening. The continuum may consist of several disjoint bands, each with its own energy mesh. Power-law divergences, pseudogaps and logarithmic van Hove singularities can be factored out analytically, so that only the regular prefactor is interpolated.
 
 The spectral density determines the retarded and Matsubara Green's functions, imaginary-time correlation functions and occupation numbers. Its moments can be compared with exact sum rules.
 

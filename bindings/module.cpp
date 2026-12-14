@@ -17,6 +17,7 @@ using Data = std::vector<Complex>;
 
 void bind_nrg(nb::module_ &);
 void bind_samples(nb::module_ &);
+void bind_gf(nb::module_ &);
 #ifdef ZELENO_WITH_EIGEN
 void bind_matrix(nb::module_ &);
 #endif
@@ -569,4 +570,5 @@ NB_MODULE(_core, m) {
 #ifdef ZELENO_WITH_EIGEN
   bind_matrix(m);
 #endif
+  bind_gf(m);
 }

@@ -254,7 +254,8 @@ inline Eigen::SelfAdjointEigenSolver<Matrix> gap_eigen(const Matrix &a, int opti
 
 // Work with the original G throughout. Normalizing the measure by
 // M0^(-1/2) on both sides multiplies the inverse by M0^(1/2) on both sides.
-inline Matrix bath_mass_root(const MatrixSpectrum &s, double tolerance, double roundoff, const Matrix *level = nullptr) {
+inline Matrix bath_mass_root(const MatrixSpectrum &s, double tolerance, double roundoff, const Matrix *level = nullptr,
+                             bool normalize = true) {
   require(tolerance >= 0 && std::isfinite(tolerance), "Invalid normalization tolerance");
   const auto check = [=](const Matrix &a) {
     const double norm = a.stableNorm();
@@ -272,6 +273,11 @@ inline Matrix bath_mass_root(const MatrixSpectrum &s, double tolerance, double r
     return Matrix::Identity(s.dimension(),s.dimension());
   }
   const auto mass = gap_eigen(s.moment(0));
+  if (!normalize) {
+    require(mass.eigenvalues().minCoeff() > roundoff*mass.eigenvalues().maxCoeff(),
+            "Inverse spectrum requires a positive definite total mass");
+    return Matrix::Identity(s.dimension(),s.dimension());
+  }
   require(mass.eigenvalues().minCoeff() > roundoff && (mass.eigenvalues().array()-1.).abs().maxCoeff() <= tolerance,
           "Matrix spectrum must have unit mass in every channel");
   return mass.operatorSqrt();
@@ -456,9 +462,9 @@ inline MatrixGapEdge matrix_gap_edge(const MatrixSpectrum &s, double lower, doub
 // one residue, with the derivative inverted only on the common null space.
 namespace detail {
 inline std::vector<MatrixPole> matrix_roots(const MatrixSpectrum &s, std::optional<Interval> gap,
-                                            double normalization_tolerance, const Matrix *local) {
+                                            double normalization_tolerance, const Matrix *local, bool normalize = true) {
   const double roundoff = 64*s.dimension()*std::numeric_limits<double>::epsilon();
-  const Matrix mass_root = detail::bath_mass_root(s,normalization_tolerance,roundoff,local);
+  const Matrix mass_root = detail::bath_mass_root(s,normalization_tolerance,roundoff,local,normalize);
 
   std::vector<MatrixPole> result;
   const auto append = [&](double energy, const Matrix &u, const detail::MatrixGapValue &projected) {

@@ -3,7 +3,9 @@ repo_url: https://github.com/rokzitko/zeleno
 hooks:
   - tools/worked.py
 nav:
-  - I · Practical introduction: index.md
+  - I · Practical introduction:
+      - Getting started: index.md
+      - Green's function algebra and DMFT: gf.md
   - III · Scientific and numerical reference:
       - Spectra and dispersion relations: spectra.md
       - Broadening of NRG spectra: nrg.md

@@ -11,6 +11,7 @@ import runpy
 import sys
 
 import zeleno as z
+from worked import public_headers
 
 root = Path(__file__).resolve().parents[1]
 examples = root/"examples"
@@ -50,8 +51,7 @@ def cpp_operations():
     # Follow the layout of our headers: free functions in column zero, public
     # members indented by two spaces. Accessors are properties in Python.
     functions, methods = set(), set()
-    for header in (root/"include/zeleno").glob("*.hpp"):
-        source = re.sub(r"namespace detail \{.*?\} // namespace detail", "", header.read_text(), flags=re.S)
+    for header, source in public_headers():
         functions.update(re.findall(r"^(?:inline |Jackknife ).*?(?<!:)\b(\w+)\(", source, re.M))
         for kind, cls, body in re.findall(r"^(class|struct) (\w+) \{(.*?)^\};", source, re.M | re.S):
             if kind == "class":

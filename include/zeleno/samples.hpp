@@ -9,6 +9,18 @@
 
 namespace zeleno {
 
+namespace detail {
+inline std::vector<Complex> inverse_samples(std::span<const Complex> values) {
+  std::vector<Complex> result;
+  result.reserve(values.size());
+  for (auto v : values) {
+    if (v == 0.) throw std::domain_error("Zero Green function at sample "+std::to_string(result.size()));
+    result.push_back(inverse(v));
+  }
+  return result;
+}
+} // namespace detail
+
 class RealFrequencyGF {
   std::vector<double> omega_;
   std::vector<Complex> values_;
@@ -38,6 +50,22 @@ public:
   const auto &cancellation() const { return cancellation_; }
   Statistics statistics() const { return statistics_; }
   double eta() const { return eta_; }
+
+  RealFrequencyGF inverse() const {
+    return RealFrequencyGF(omega_,detail::inverse_samples(values_),statistics_,eta_);
+  }
+  RealFrequencyGF operator+(const RealFrequencyGF &other) const {
+    match(other);
+    auto v = values_;
+    for (size_t j = 0; j < v.size(); ++j) v[j] += other.values_[j];
+    return RealFrequencyGF(omega_,std::move(v),statistics_,eta_);
+  }
+  RealFrequencyGF operator-(const RealFrequencyGF &other) const {
+    match(other);
+    auto v = values_;
+    for (size_t j = 0; j < v.size(); ++j) v[j] -= other.values_[j];
+    return RealFrequencyGF(omega_,std::move(v),statistics_,eta_);
+  }
 
   // Only for scalar correlations with a real spectral measure.
   Spectrum spectral_density() const {
@@ -88,6 +116,22 @@ public:
   const auto &cancellation() const { return cancellation_; }
   double beta() const { return beta_; }
   Statistics statistics() const { return statistics_; }
+
+  MatsubaraGF inverse() const {
+    return MatsubaraGF(omega_,detail::inverse_samples(values_),beta_,statistics_);
+  }
+  MatsubaraGF operator+(const MatsubaraGF &other) const {
+    match(other);
+    auto v = values_;
+    for (size_t j = 0; j < v.size(); ++j) v[j] += other.values_[j];
+    return MatsubaraGF(omega_,v,beta_,statistics_);
+  }
+  MatsubaraGF operator-(const MatsubaraGF &other) const {
+    match(other);
+    auto v = values_;
+    for (size_t j = 0; j < v.size(); ++j) v[j] -= other.values_[j];
+    return MatsubaraGF(omega_,v,beta_,statistics_);
+  }
 
   MatsubaraGF dyson(const MatsubaraGF &sigma) const {
     match(sigma);

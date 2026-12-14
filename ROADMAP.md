@@ -4,6 +4,7 @@ This inventory describes numerical capabilities. Compatibility with a particular
 
 | Calculation | Present in 0.1 | Further work |
 |---|---|---|
+| Green's function algebra | Scalar and matrix frequency functions, lazy inverses, scalar lattice composition, Laurent coefficients, spectral decomposition of causal inverses and Dyson resolvents, sampled reciprocals, [DMFT examples](docs/gf.md) | Embedded zeros inside continuum bands and automatic inverse mesh refinement |
 | Equilibrium spectra | Complex poles, independent scalar and matrix bands with algebraic thresholds, logarithms and squared logarithms, support and gap analysis, interval moments, occupation and thermal integrals with finite-mass inverse-power tails | Uncertainty from tail models |
 | NRG spectral processing | Native binary, HDF5 v1 and text input, twist averaging, fixed and adaptive broadening, streaming fixed-width binary processing, reproducible parallel batches, benchmarks, cell and interpolant thermal passes, mesh spacing checks, moment-preserving rebinning | Streaming adaptive widths and bounds on binning errors |
 | Dispersion relations | Linear and cubic panels, cached batched Hilbert and KK transforms, weighted transforms through second order, bounded compact-spectrum expansion, inverse-power exterior densities, semicircular, chain and power-law bands, [square-lattice saddle](examples/square-bath/) and [Lieb flat band](examples/lieb-flat/) | Acceleration for large meshes with singular factors |

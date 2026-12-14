@@ -6,6 +6,43 @@
 
 using namespace zeleno;
 
+TEST_CASE("A returned hybridization owns its temporaries and keeps the sign of the pole") {
+  const auto make = [] {
+    const GF local(Spectrum::from_poles({{-1.,.75},{1.,.25}}));
+    const auto z = GF::frequency();
+    return z+.5-local.inverse();
+  };
+  const auto delta = make();
+  const auto d = delta.decompose();
+  REQUIRE(d.spectrum().poles().size() == 1);
+  CHECK(d.spectrum().poles()[0].energy == doctest::Approx(.5));
+  CHECK(d.spectrum().poles()[0].weight.real() == doctest::Approx(.75));
+  CHECK(d.linear() == 0.);
+  CHECK(d.constant() == 0.);
+  // The tail lies below one ulp of z. Pointwise subtraction loses all digits.
+  for (auto v : {Complex(-1.),Complex(.2,-.4),Complex(0.,1e12)}) {
+    CHECK(std::abs((v-.5)*delta(v)-.75) < 3e-15);
+    CHECK(std::abs((v-.5)*d(v)-.75) < 3e-15);
+  }
+  CHECK_THROWS_AS(delta(.5),std::domain_error);
+  CHECK_THROWS_AS(delta.spectrum(),std::domain_error);
+  CHECK(delta.high_frequency(2) == std::vector<Complex>{0.,0.,.75,.375});
+}
+
+TEST_CASE("Dyson resolvent evaluated as a function and sampled on both frequency axes") {
+  const auto z = GF::frequency();
+  const GF g = (z-.25-.5/(z+.5)).inverse();
+  const auto real = g.to_real({-1.,0.,1.},.125);
+  const auto iw = g.to_iw(5,16.);
+  for (auto v : matsubara_grid(5,16.,Statistics::fermion,true))
+    CHECK(std::abs(g(v)-(v+.5)/((v-.25)*(v+.5)-.5)) < 2e-15);
+  CHECK(iw.inverse().beta() == 16.);
+  CHECK(real.inverse().eta() == .125);
+  CHECK(std::abs(real.inverse().values()[1]-Complex(-.25,.125)+.5/Complex(.5,.125)) < 2e-15);
+  CHECK_THROWS_AS((iw+g.to_iw(5,8.)),std::invalid_argument);
+  CHECK_THROWS_AS(GF::frequency().to_iw(2,8.,Statistics::boson).inverse(),std::domain_error);
+}
+
 TEST_CASE("Separate bands preserve a hard gap through projection and exchange") {
   const Spectrum empty({},{});
   const std::vector<double> y{.4,.4};

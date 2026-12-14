@@ -20,6 +20,11 @@ void bind_frequency(nb::class_<G> &cls) {
   bind_values(cls);
   cls.def_prop_ro("omega",[](const G &g) { return array_result(g.omega()); },nb::rv_policy::move)
      .def_prop_ro("cancellation",[](const G &g) { return array_result(g.cancellation()); },nb::rv_policy::move)
+     .def("inverse",&G::inverse,
+          "Return pointwise reciprocals with the same mesh and physical metadata. A zero sample "
+          "raises ValueError with its index. The reciprocal is taken in frequency space.")
+     .def("__add__",[](const G &a, const G &b) { return a+b; },nb::is_operator())
+     .def("__sub__",[](const G &a, const G &b) { return a-b; },nb::is_operator())
      .def("dyson",&G::dyson,"sigma"_a,
           "Return the dressed propagator on the same mesh with pointwise cancellation factors. "
           "Statistics, coordinates and offset or beta must match.")

@@ -1,0 +1,432 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "bath.hpp"
+#include "samples.hpp"
+#include <memory>
+
+namespace zeleno {
+
+namespace detail {
+template<class Measure> struct GFOperations;
+
+template<> struct GFOperations<Spectrum> {
+  using Value = Complex;
+  using BandType = Band;
+  static int dimension(const Spectrum &) { return 1; }
+  static int dimension(Complex) { return 1; }
+  static Complex identity(int) { return 1.; }
+  static Spectrum empty(int) { return Spectrum(); }
+  static Spectrum make(std::vector<Band> b, std::vector<Pole> p, int) {
+    return Spectrum::from_bands(std::move(b),std::move(p));
+  }
+  static void check(Complex v, int) { require(finite(v),"Nonfinite Green function coefficient"); }
+  static Complex invert(Complex v) {
+    if (v == 0.) throw std::domain_error("Cannot invert a zero Green function");
+    return inverse(v);
+  }
+  static Complex difference(Complex a, Complex b) { return self_energy(a,b).value; }
+  static Complex tail(const Spectrum &s, Complex z, Complex a, Complex first) {
+    // A narrow band may be far from zero. Center *before* integration.
+    const double center = (a*first).real();
+    const auto f = s.weighted_about(z,1,center), q = s.weighted_about(z,2,center);
+    const auto g = s(z);
+    if (g == 0.) throw std::domain_error("Cannot invert a zero Green function");
+    return -a*(q-f*(f/g))*a;
+  }
+
+  // The bath search normally returns residues of -M0/G. Here keep the
+  // original normalization and the sign of the reciprocal itself.
+  static std::vector<Pole> poles(const Spectrum &s) {
+    positive_measure(s);
+    const auto levels = gap_levels(s);
+    std::vector<Pole> result;
+    each_gap(s.support(),[&](double l, double r) {
+      if (auto p = gap_pole(s,levels,1.,l,r)) result.push_back({p->energy,-p->weight});
+    });
+    return result;
+  }
+  static Complex density(Complex inv, Complex a) {
+    return checked(-(a*std::abs(inv))*std::abs(inv));
+  }
+  static std::vector<Pole> dyson_poles(Complex c, const Spectrum &s) {
+    require(c.imag() == 0.,"Dyson decomposition requires a real level");
+    const auto bath = s*(-1.);
+    positive_measure(bath);
+    auto support = bath.support();
+    // Bound the arrowhead Hamiltonian by its diagonal plus the norm of
+    // the off-diagonal coupling. This also brackets both exterior poles.
+    double radius = std::abs(c);
+    for (auto [l,r] : support) radius = std::max({radius,std::abs(l),std::abs(r)});
+    radius = 2*std::max(1.,radius+std::sqrt(bath.moment(0).real()));
+    support.emplace_back(-radius,-radius);
+    support.emplace_back(radius,radius);
+    const auto levels = gap_levels(bath);
+    std::vector<Pole> result;
+    each_gap(support,[&](double l, double r) {
+      if (auto p = gap_pole(bath,levels,1.,l,r,-c.real())) result.push_back(*p);
+    });
+    return result;
+  }
+};
+
+// A density table covers only the connected continuum components. Never
+// interpolate across a gap, or infer the weight of a line from its height.
+template<class S, class F>
+auto inverse_bands(const S &s, std::span<const double> grid, F evaluate) {
+  using Ops = GFOperations<S>;
+  using V = typename Ops::Value;
+  std::vector<typename Ops::BandType> bands;
+  if (!grid.empty()) check_grid(grid);
+  for (auto [l,r] : s.continuum_support()) {
+    require(!grid.empty() && grid.front() <= l && grid.back() >= r,
+            "Supply an energy grid covering the inverse continuum");
+    std::vector<double> x{l};
+    auto first = std::upper_bound(grid.begin(),grid.end(),l);
+    auto last = std::lower_bound(first,grid.end(),r);
+    require(first != last,"Need interior samples in each continuum band");
+    x.insert(x.end(),first,last);
+    x.push_back(r);
+    // A user mesh can skip a pseudogap altogether. Include possible scalar
+    // nodes, so evaluation rejects a zero of G instead of silently omitting
+    // a singular contribution. An embedded line gives a zero of 1/G.
+    if constexpr (std::same_as<S,Spectrum>) {
+      for (const auto &b : s.bands()) {
+        for (size_t j = 0; j < b.grid.size(); ++j) {
+          const double e = b.grid[j];
+          if (l < e && e < r && b.window.first <= e && e <= b.window.second &&
+              (b.density[j] == 0. || (j == 0 && b.onset(true) > 0) ||
+               (j+1 == b.grid.size() && b.onset(false) > 0))) x.push_back(e);
+        }
+      }
+      for (auto p : s.poles()) if (l < p.energy && p.energy < r && p.weight != 0.) x.push_back(p.energy);
+      std::sort(x.begin(),x.end());
+      x.erase(std::unique(x.begin(),x.end()),x.end());
+    }
+    std::vector<V> y;
+    y.reserve(x.size());
+    for (double e : x) {
+      // The scalar inverse tends to zero at a divergent density or
+      // logarithmic jump. A zero of G itself is a different singularity.
+      if (e == l || e == r) {
+        if constexpr (std::same_as<S,Spectrum>) {
+          try {
+            if (s.continuum(e) != 0.) { y.emplace_back(0.); continue; }
+          } catch (const std::domain_error &) { y.emplace_back(0.); continue; }
+        } else {
+          const auto edge = s.continuum(e);
+          if (!zero(edge)) {
+            require(edge.fullPivLu().isInvertible(),"Rank-deficient jump at inverse continuum edge");
+            y.emplace_back(0.*edge);
+            continue;
+          }
+        }
+      }
+      const V inv = evaluate(e);
+      y.push_back(Ops::density(inv,s.continuum(e)));
+    }
+    bands.emplace_back(std::move(x),std::move(y));
+  }
+  return bands;
+}
+} // namespace detail
+
+// Immutable value type. An expression owns its operands, including temporaries;
+// copies of a GF share the (possibly very large) spectral tables.
+template<class Measure>
+class GreenFunction {
+  using Ops = detail::GFOperations<Measure>;
+  using Value = typename Ops::Value;
+  using Self = GreenFunction;
+  static constexpr bool scalar = std::same_as<Measure,Spectrum>;
+  enum class Op { spectral, sum, difference, scale, inverse, compose };
+  struct Representation {
+    Measure spectrum;
+    Value constant, linear;
+  };
+  Op op_ = Op::spectral;
+  int dim_;
+  std::shared_ptr<const Representation> rep_;
+  std::shared_ptr<const Self> left_, right_;
+  Complex factor_ = 1.;
+
+  GreenFunction(Op op, const Self &a) : op_(op), dim_(a.dim_), left_(std::make_shared<Self>(a)) {}
+  GreenFunction(Op op, const Self &a, const Self &b) : GreenFunction(op,a) {
+    detail::require(a.dim_ == b.dim_,"Green function dimensions differ");
+    right_ = std::make_shared<Self>(b);
+  }
+  const Representation &representation() const {
+    if (!rep_) throw std::domain_error("Lazy Green function: call decompose() first");
+    return *rep_;
+  }
+  bool proper() const {
+    return rep_ && detail::zero(rep_->linear) && detail::zero(rep_->constant);
+  }
+  Value zero() const { return 0.*Ops::identity(dim_); }
+  Value checked(Value v) const { Ops::check(v,dim_); return v; }
+
+  // Keep the affine terms out of sums at large frequency. With F=zG-M0
+  // and Q=zF-M1, G^-1 = zA - A M1 A - A (Q - F G^-1 F) A, A=M0^-1.
+  // Integrate F and Q directly: even zG-M0 may have rounded to zero.
+  struct Split { Value linear, constant, rest; };
+  Split split(Complex z) const {
+    if (rep_) return {rep_->linear,rep_->constant,rep_->spectrum(z)};
+    if (op_ == Op::sum || op_ == Op::difference) {
+      const auto a = left_->split(z), b = right_->split(z);
+      const double sign = op_ == Op::sum ? 1. : -1.;
+      return {a.linear+sign*b.linear,a.constant+sign*b.constant,a.rest+sign*b.rest};
+    }
+    if (op_ == Op::scale) {
+      const auto a = left_->split(z);
+      return {factor_*a.linear,factor_*a.constant,factor_*a.rest};
+    }
+    if constexpr (scalar) {
+      if (op_ == Op::inverse && left_->op_ == Op::compose && left_->left_->proper()) {
+        // G(q(z))^-1: split the argument too, so both q and the static
+        // shift can cancel before rounding away the bath tail.
+        const auto q = left_->right_->split(z);
+        const auto w = q.linear*z+q.constant+q.rest;
+        if (left_->left_->far(w)) {
+          const auto v = left_->left_->inverse().split(w);
+          return {v.linear*q.linear,v.linear*q.constant+v.constant,v.linear*q.rest+v.rest};
+        }
+      }
+    }
+    if (op_ == Op::inverse && left_->proper()) {
+      const auto &s = left_->rep_->spectrum;
+      const auto m = s.moment(0);
+      if constexpr (!scalar) {
+        if (!m.fullPivLu().isInvertible()) return {zero(),zero(),evaluate(z)};
+      }
+      if (!detail::zero(m)) {
+        const Value a = Ops::invert(m), first = s.moment(1);
+        return {a,-a*first*a,Ops::tail(s,z,a,first)};
+      }
+    }
+    return {zero(),zero(),evaluate(z)};
+  }
+  bool far(Complex z) const {
+    if (rep_) {
+      const auto &s = rep_->spectrum;
+      const double limit = std::abs(z)/2;
+      for (const auto &p : s.poles()) if (std::abs(p.energy) >= limit) return false;
+      for (const auto &b : s.bands())
+        if (std::max(std::abs(b.window.first),std::abs(b.window.second)) >= limit) return false;
+      return true;
+    }
+    return left_->far(z) && (!right_ || right_->far(z));
+  }
+  Value evaluate(Complex z) const {
+    if (rep_) return rep_->linear*z+rep_->constant+rep_->spectrum(z);
+    if (op_ == Op::scale) return factor_*left_->evaluate(z);
+    if (op_ == Op::inverse) {
+      // A genuine line is a removable singularity of the reciprocal
+      // when the residue spans the entire space.
+      if (z.imag() == 0. && left_->rep_) {
+        const auto &lines = left_->rep_->spectrum.poles();
+        if constexpr (scalar) {
+          detail::Sum w;
+          for (auto p : lines) if (p.energy == z.real()) w += p.weight;
+          if (w.value() != 0.) return 0.;
+        } else if (!lines.empty()) {
+          Value w = zero();
+          for (const auto &p : lines) if (p.energy == z.real()) w += p.weight;
+          if (!detail::zero(w) && w.fullPivLu().isInvertible()) return zero();
+        }
+      }
+      return Ops::invert(left_->evaluate(z));
+    }
+    if constexpr (scalar) {
+      if (op_ == Op::compose) return (*left_)((*right_)(z));
+    }
+    if (z != 0. && far(z)) {
+      const auto v = split(z);
+      return v.linear*z+v.constant+v.rest;
+    }
+    if (op_ == Op::difference && left_->op_ == Op::inverse && right_->op_ == Op::inverse &&
+        z.imag() != 0.)
+      return Ops::difference(left_->left_->evaluate(z),right_->left_->evaluate(z));
+    if (op_ == Op::sum) return left_->evaluate(z)+right_->evaluate(z);
+    return left_->evaluate(z)-right_->evaluate(z);
+  }
+
+  // Laurent coefficients in descending powers z, 1, 1/z, ... . The
+  // recurrence multiplies on the left; matrix coefficients need not commute.
+  std::vector<Value> series(unsigned count) const {
+    if (rep_) {
+      std::vector<Value> r{rep_->linear,rep_->constant};
+      if (rep_->spectrum.bands().empty() && rep_->spectrum.poles().empty()) {
+        r.resize(count,zero());
+        return r;
+      }
+      for (unsigned j = 2; j < count; ++j) r.push_back(rep_->spectrum.moment(j-2));
+      return r;
+    }
+    if (op_ == Op::inverse) {
+      const auto a = left_->series(count+2);
+      unsigned k = 0;
+      while (k < 3 && detail::zero(a[k])) ++k;
+      if (k == 3) throw std::domain_error("Inverse grows faster than a linear polynomial");
+      std::vector<Value> r(count,zero());
+      const auto lead = 2-k;
+      if (lead >= count) return r;
+      r[lead] = Ops::invert(a[k]);
+      for (unsigned j = lead+1; j < count; ++j) {
+        Value sum = zero();
+        for (unsigned i = 1; i <= j-lead; ++i) sum += a[k+i]*r[j-i];
+        r[j] = -r[lead]*sum;
+      }
+      return r;
+    }
+    auto a = left_->series(count);
+    if (op_ == Op::scale) {
+      for (auto &v : a) v *= factor_;
+      return a;
+    }
+    const auto b = right_->series(count);
+    if constexpr (scalar) {
+      if (op_ == Op::compose) {
+        detail::require(b[0] != 0.,"Composition requires an argument linear at infinity");
+        const auto inv = right_->inverse().series(count);
+        // Horner evaluation of the proper part in powers of 1/argument.
+        std::vector<Value> r(count);
+        for (unsigned k = count; k > 2; --k) {
+          r[1] = a[k-1];
+          for (unsigned j = count-1; j >= 2; --j) {
+            r[j] = 0.;
+            for (unsigned i = 2; i <= j; ++i) r[j] += inv[i]*r[j+1-i];
+          }
+        }
+        r[1] = a[1];
+        for (unsigned j = 0; j < count; ++j) r[j] += a[0]*b[j];
+        return r;
+      }
+    }
+    for (unsigned j = 0; j < count; ++j) a[j] += (op_ == Op::sum ? 1. : -1.)*b[j];
+    return a;
+  }
+
+public:
+  explicit GreenFunction(Measure spectrum, std::optional<Value> constant = {}, std::optional<Value> linear = {})
+      : dim_(Ops::dimension(spectrum)) {
+    auto c = constant.value_or(zero()), a = linear.value_or(zero());
+    Ops::check(c,dim_);
+    Ops::check(a,dim_);
+    rep_ = std::make_shared<Representation>(std::move(spectrum),std::move(c),std::move(a));
+  }
+  explicit GreenFunction(Value constant, std::optional<Value> linear = {})
+      : GreenFunction(Ops::empty(Ops::dimension(constant)),constant,std::move(linear)) {}
+  static GreenFunction frequency() requires scalar { return Self(Complex{},1.); }
+  static GreenFunction frequency(int dimension) requires (!scalar) {
+    detail::require(dimension > 0,"Expected a positive orbital count");
+    return Self(Ops::empty(dimension),{},Ops::identity(dimension));
+  }
+  int dimension() const { return dim_; }
+  bool is_spectral() const { return bool(rep_); }
+  Value linear() const { return representation().linear; }
+  Value constant() const { return representation().constant; }
+  const Measure &spectrum() const & { return representation().spectrum; }
+  Measure spectrum() && { return representation().spectrum; }
+
+  Value operator()(Complex z) const {
+    detail::require(detail::finite(z),"Nonfinite frequency");
+    return checked(evaluate(z));
+  }
+  std::vector<Value> operator()(std::span<const Complex> points) const {
+    detail::WarningBatch warnings;
+    std::vector<Value> result;
+    result.reserve(points.size());
+    for (auto z : points) {
+      warnings.index = result.size();
+      result.push_back((*this)(z));
+    }
+    warnings.flush();
+    return result;
+  }
+  std::vector<Value> operator()(std::span<const double> points) const {
+    return (*this)(std::vector<Complex>(points.begin(),points.end()));
+  }
+  GreenFunction operator()(const GreenFunction &argument) const requires scalar {
+    return Self(Op::compose,*this,argument);
+  }
+  GreenFunction inverse() const {
+    return op_ == Op::inverse ? *left_ : Self(Op::inverse,*this);
+  }
+  GreenFunction operator+(const Self &g) const { return Self(Op::sum,*this,g); }
+  GreenFunction operator-(const Self &g) const { return Self(Op::difference,*this,g); }
+  GreenFunction operator-() const { return *this*(-1.); }
+  GreenFunction operator+(Complex c) const { return *this+Self(Value(c*Ops::identity(dim_))); }
+  GreenFunction operator-(Complex c) const { return *this+(-c); }
+  GreenFunction operator+(const Value &c) const requires (!scalar) { return *this+Self(c); }
+  GreenFunction operator-(const Value &c) const requires (!scalar) { return *this-Self(c); }
+  GreenFunction operator*(Complex c) const {
+    detail::require(detail::finite(c),"Invalid Green function scale");
+    if (c == 1.) return *this;
+    if (c == 0.) return Self(zero());
+    Self r(Op::scale,*this);
+    r.factor_ = c;
+    return r;
+  }
+  GreenFunction operator/(Complex c) const { return *this*detail::inverse(c); }
+  friend Self operator+(Complex c, const Self &g) { return g+c; }
+  friend Self operator-(Complex c, const Self &g) { return -g+c; }
+  friend Self operator*(Complex c, const Self &g) { return g*c; }
+  friend Self operator/(Complex c, const Self &g) { return g.inverse()*c; }
+  friend Self operator+(const Value &c, const Self &g) requires (!scalar) { return g+c; }
+  friend Self operator-(const Value &c, const Self &g) requires (!scalar) { return -g+c; }
+
+  std::vector<Value> high_frequency(unsigned moments = 2) const {
+    detail::require(moments <= 33,"At most 33 spectral moments");
+    auto a = series(moments+2);
+    for (const auto &v : a) Ops::check(v,dim_);
+    return a;
+  }
+  RealFrequencyGF to_real(std::vector<double> omega, double eta = 0.,
+                          Statistics statistics = Statistics::fermion) const requires scalar {
+    detail::check_grid(omega);
+    detail::require(eta >= 0 && std::isfinite(eta),"Invalid retarded offset");
+    auto v = detail::sample<double>(omega,[&](double w) { return (*this)(Complex(w,eta)); });
+    return RealFrequencyGF(std::move(omega),std::move(v),statistics,eta);
+  }
+  MatsubaraGF to_iw(int count, double beta, Statistics statistics = Statistics::fermion) const requires scalar {
+    const auto iw = matsubara_grid(count,beta,statistics,true);
+    std::vector<double> omega;
+    for (auto z : iw) omega.push_back(z.imag());
+    return MatsubaraGF(omega,(*this)(iw),beta,statistics);
+  }
+
+  GreenFunction decompose(std::span<const double> grid = {}) const {
+    if (rep_) return *this;
+    if (op_ == Op::compose) throw std::domain_error("No spectral decomposition of a general composition");
+    const auto a = left_->decompose(grid);
+    if (op_ == Op::scale)
+      return Self(a.spectrum()*factor_,Value(a.constant()*factor_),Value(a.linear()*factor_));
+    if (op_ == Op::sum || op_ == Op::difference) {
+      const auto b = right_->decompose(grid);
+      const double sign = op_ == Op::sum ? 1. : -1.;
+      return Self((a.spectrum()+b.spectrum()*sign).merge_poles(),
+                  Value(a.constant()+sign*b.constant()),Value(a.linear()+sign*b.linear()));
+    }
+    const auto &s = a.spectrum();
+    if (s.bands().empty() && s.poles().empty()) {
+      if (detail::zero(a.linear())) return Self(Ops::invert(a.constant()));
+      if constexpr (scalar) {
+        const auto root = -a.constant()/a.linear();
+        detail::require(root.imag() == 0.,"Affine inverse has a non-real pole");
+        return Self(Spectrum::from_poles({{root.real(),Ops::invert(a.linear())}}));
+      }
+    }
+    const bool dyson = detail::zero(Value(a.linear()-Ops::identity(dim_)));
+    detail::require(a.proper() || dyson,"Expected a pure spectral input or a Dyson denominator");
+    const Value slope = dyson ? zero() : Ops::invert(s.moment(0));
+    const Value offset = dyson ? zero() : Value(-slope*s.moment(1)*slope);
+    auto poles = dyson ? Ops::dyson_poles(a.constant(),s) : Ops::poles(s);
+    const auto inv = a.inverse();
+    auto bands = detail::inverse_bands(s,grid,[&](double e) { return inv(e); });
+    return Self(Ops::make(std::move(bands),std::move(poles),dim_),offset,slope);
+  }
+};
+
+using GF = GreenFunction<Spectrum>;
+
+} // namespace zeleno
