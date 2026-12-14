@@ -16,7 +16,7 @@
 Take a normalized, per-spin lattice DOS $\rho$ and a momentum-independent self-energy. Let $H$ denote the Hilbert transform of the DOS, $\epsilon_d$ its mean, and $\mathcal G_0$ the Weiss field passed to the impurity solver:
 
 $$
-q=z+\mu-\Sigma(z),\qquad H(q)=\int\frac{\rho(E)\,dE}{q-E},
+q=z+\mu-\Sigma(z),\qquad H(q)=\int\frac{\rho(E)\thinspace dE}{q-E},
 \qquad G_{\rm loc}(z)=H(q).
 $$
 
@@ -116,7 +116,7 @@ Arithmetic is **lazy**: no grid, fit or pole search is needed to evaluate a new 
 
 ## Inverting a spectral representation
 
-For a pure spectrum with moments $M_j=\int E^j\,dA(E)$ and invertible $M_0$, the leading terms follow by multiplying Laurent series:
+For a pure spectrum with moments $M_j=\int E^j\thinspace dA(E)$ and invertible $M_0$, the leading terms follow by multiplying Laurent series:
 
 $$
 G^{-1}(z)=zB-BM_1B+\frac{BM_1BM_1B-BM_2B}{z}+O(z^{-2}),

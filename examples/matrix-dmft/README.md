@@ -27,4 +27,4 @@ The alternative real-space calculation eliminates the second site, giving $\Delt
 
 On each site add an auxiliary orbital at zero energy coupled to orbital zero by $1/2$. Eliminating it gives exactly the prescribed self-energy. `reference.py` inverts this six-level Hamiltonian directly. Deleting only the first site's auxiliary orbital gives the Weiss field. The curves show the Schur-complement solution and the symbols the independent finite-system values.
 
-The input column is positive $\omega$ in $z=i\omega$. The output gives $\omega$, $\mathrm{Im}\,G_{00}$, $\mathrm{Re}\,\Delta_{01}$, $\mathrm{Im}\,\Delta_{01}$ and the imaginary part of the Weiss field in orbital zero. At $\omega=0.125$ these four observables are $-0.431585$, $0.011601$, $0.017155$ and $-1.895273$.
+The input column is positive $\omega$ in $z=i\omega$. The output gives $\omega$, $\mathrm{Im}\thinspace G_{00}$, $\mathrm{Re}\thinspace\Delta_{01}$, $\mathrm{Im}\thinspace\Delta_{01}$ and the imaginary part of the Weiss field in orbital zero. At $\omega=0.125$ these four observables are $-0.431585$, $0.011601$, $0.017155$ and $-1.895273$.
