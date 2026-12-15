@@ -55,13 +55,15 @@ for header, source in public_headers():
         public = body.partition("public:")[2].partition("\nprivate:")[0] if kind == "class" else body
         for m in re.finditer(rf"^  (?:explicit )?{cls}\([^;]*?\)(?=\s*[:{{])", public, re.M):
             register(header, cls, m[0].replace("vector<T>", "vector<double>"))
-        for m in re.finditer(r"^  (?:static )?(?:const )?[\w:<>]+ &?(\w+(?:\(\))?)\([^;]*?\)(?: const)?\s*(?=[{;])",
+        for m in re.finditer(r"^  (?:static )?(?:const )?[\w:<>,]+ &?(\w+(?:\(\))?)\([^;]*?\)(?: const)?\s*(?=[{;])",
                              public, re.M):
             name = "__call__" if m[1] == "operator()" else m[1]
             register(header, cls+"."+name, m[0].replace("vector<T>", "vector<double>"))
 headers.update(MatrixReconstruction="matrix_reconstruction.hpp", MatrixCompletedTransform="matrix_spectrum.hpp")
 prototypes["read_table"][0] = "template<class... Columns> "+prototypes["read_table"][0]
 prototypes["jackknife"][0] = "template<class Estimator> "+prototypes["jackknife"][0]
+for name in ("Spectrum.integrate", "Spectrum.reweight", "MatrixSpectrum.integrate"):
+    prototypes[name][0] = "template<class Kernel> "+prototypes[name][0]
 for name in ("write_spectrum", "read_spectrum"):
     default = " = Spectrum" if name == "read_spectrum" else ""
     prototypes[name] = [f"template<class Measure{default}> "+s for s in prototypes[name]]
@@ -79,6 +81,7 @@ for line in (examples/"operations.md").read_text().splitlines():
 def usage(key, directory):
     explicit = {
         "GF.__call__": "G(1j*np.pi/8)", "MatrixGF.__call__": "G(iw)",
+        "JacobiChain.__call__": "chain(1j)",
         "RealFrequencyGF.inverse": "bare.inverse()", "MatsubaraGF.inverse": "gi.inverse()",
         "read_table": 'zeleno::read_table<double,double,double>("input.dat")',
         "band_root": "zeleno::band_root(z,D)",

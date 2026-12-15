@@ -9,6 +9,7 @@ nav:
       - Scientific motivation and related software: related.md
   - III · Scientific and numerical reference:
       - Spectra and dispersion relations: spectra.md
+      - Spectral operations for impurity solvers: solvers.md
       - Broadening of NRG spectra: nrg.md
       - Time and frequency: time.md
       - Nonequilibrium Dyson equations: contour.md

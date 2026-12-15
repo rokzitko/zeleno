@@ -73,18 +73,19 @@ template<> struct GFOperations<Spectrum> {
 // A density table covers only the connected continuum components. Never
 // interpolate across a gap, or infer the weight of a line from its height.
 template<class S, class F>
-auto inverse_bands(const S &s, std::span<const double> grid, F evaluate) {
+auto inverse_bands(const S &s, std::span<const double> grid, F evaluate,
+                   const std::optional<Accuracy> &adaptive) {
   using Ops = GFOperations<S>;
   using V = typename Ops::Value;
   std::vector<typename Ops::BandType> bands;
   if (!grid.empty()) check_grid(grid);
   for (auto [l,r] : s.continuum_support()) {
-    require(!grid.empty() && grid.front() <= l && grid.back() >= r,
+    require(adaptive || (!grid.empty() && grid.front() <= l && grid.back() >= r),
             "Supply an energy grid covering the inverse continuum");
     std::vector<double> x{l};
     auto first = std::upper_bound(grid.begin(),grid.end(),l);
     auto last = std::lower_bound(first,grid.end(),r);
-    require(first != last,"Need interior samples in each continuum band");
+    require(adaptive || first != last,"Need interior samples in each continuum band");
     x.insert(x.end(),first,last);
     x.push_back(r);
     // A user mesh can skip a pseudogap altogether. Include possible scalar
@@ -103,27 +104,90 @@ auto inverse_bands(const S &s, std::span<const double> grid, F evaluate) {
       std::sort(x.begin(),x.end());
       x.erase(std::unique(x.begin(),x.end()),x.end());
     }
-    std::vector<V> y;
-    y.reserve(x.size());
-    for (double e : x) {
+    auto inverse_at = [&](double e) -> V {
+      try {
+        return evaluate(e);
+      } catch (const std::domain_error &) {
+        if constexpr (std::same_as<S,Spectrum>) {
+          // A jump can also be inside an overlapping continuum. A finite
+          // nonzero density excludes a zero of a scalar causal denominator.
+          for (const auto &b : s.bands()) if (e == b.window.first || e == b.window.second) {
+            try {
+              if (s.continuum(e) != 0.) return 0.;
+            } catch (const std::domain_error &) { return 0.; }
+          }
+        }
+        throw;
+      }
+    };
+    auto sample = [&](double e) -> V {
       // The scalar inverse tends to zero at a divergent density or
       // logarithmic jump. A zero of G itself is a different singularity.
       if (e == l || e == r) {
         if constexpr (std::same_as<S,Spectrum>) {
           try {
-            if (s.continuum(e) != 0.) { y.emplace_back(0.); continue; }
-          } catch (const std::domain_error &) { y.emplace_back(0.); continue; }
+            if (s.continuum(e) != 0.) return 0.;
+          } catch (const std::domain_error &) { return 0.; }
         } else {
           const auto edge = s.continuum(e);
           if (!zero(edge)) {
             require(edge.fullPivLu().isInvertible(),"Rank-deficient jump at inverse continuum edge");
-            y.emplace_back(0.*edge);
-            continue;
+            return 0.*edge;
           }
         }
       }
-      const V inv = evaluate(e);
-      y.push_back(Ops::density(inv,s.continuum(e)));
+      const V inv = inverse_at(e);
+      if constexpr (std::same_as<S,Spectrum>) if (inv == 0.) return 0.;
+      return Ops::density(inv,s.continuum(e));
+    };
+    std::vector<V> y;
+    if (adaptive) {
+      for (const auto &b : s.bands()) {
+        for (auto e : b.grid) if (l < e && e < r) x.push_back(e);
+        for (auto e : {b.window.first,b.window.second}) if (l < e && e < r) x.push_back(e);
+      }
+      for (int j = 1; j < 8; ++j) x.push_back(std::lerp(l,r,j/8.));
+      unique_grid(x);
+      // Narrow resonances may escape any fixed number of density probes.
+      // Seed sign changes of the real part before testing the interpolation.
+      if constexpr (std::same_as<S,Spectrum>) {
+        const size_t n = x.size();
+        // A soft edge is regular, whereas evaluation exactly at a
+        // step or divergent edge is undefined. Probe from inside instead.
+        auto boundary = [&](double e, double next) {
+          try {
+            if (s.continuum(e) == 0.) return e;
+          } catch (const std::domain_error &) {}
+          return std::lerp(e,next,1e-8);
+        };
+        double prev = boundary(l,x[1]);
+        double sign = inverse_at(prev).real();
+        for (size_t j = 1; j < n; ++j) {
+          const double e = j+1 == n ? boundary(r,x[j-1]) : x[j];
+          const double v = inverse_at(e).real();
+          if (sign && v && std::signbit(sign) != std::signbit(v)) {
+            double a = prev, b = e;
+            for (int k = 0; k < 80; ++k) {
+              const double m = std::midpoint(a,b);
+              if (m == a || m == b) break;
+              const double u = inverse_at(m).real();
+              if (u == 0) { a = b = m; break; }
+              if (std::signbit(u) == std::signbit(sign)) a = m;
+              else b = m;
+            }
+            x.push_back(std::midpoint(a,b));
+          }
+          prev = e;
+          sign = v;
+        }
+        unique_grid(x);
+      }
+      auto table = tabulate(x,sample,*adaptive,true);
+      x = std::move(table.first);
+      y = std::move(table.second);
+    } else {
+      y.reserve(x.size());
+      for (double e : x) y.push_back(sample(e));
     }
     bands.emplace_back(std::move(x),std::move(y));
   }
@@ -396,13 +460,23 @@ public:
   }
 
   GreenFunction decompose(std::span<const double> grid = {}) const {
+    return decomposition(grid,{});
+  }
+  GreenFunction decompose_adaptive(std::span<const double> grid = {}, double atol = 1e-8,
+                                   double rtol = 1e-5, size_t max_points = 100000) const {
+    if (!grid.empty()) detail::check_grid(grid);
+    return decomposition(grid,detail::Accuracy(atol,rtol,max_points));
+  }
+
+private:
+  GreenFunction decomposition(std::span<const double> grid, const std::optional<detail::Accuracy> &adaptive) const {
     if (rep_) return *this;
     if (op_ == Op::compose) throw std::domain_error("No spectral decomposition of a general composition");
-    const auto a = left_->decompose(grid);
+    const auto a = left_->decomposition(grid,adaptive);
     if (op_ == Op::scale)
       return Self(a.spectrum()*factor_,Value(a.constant()*factor_),Value(a.linear()*factor_));
     if (op_ == Op::sum || op_ == Op::difference) {
-      const auto b = right_->decompose(grid);
+      const auto b = right_->decomposition(grid,adaptive);
       const double sign = op_ == Op::sum ? 1. : -1.;
       return Self((a.spectrum()+b.spectrum()*sign).merge_poles(),
                   Value(a.constant()+sign*b.constant()),Value(a.linear()+sign*b.linear()));
@@ -422,8 +496,30 @@ public:
     const Value offset = dyson ? zero() : Value(-slope*s.moment(1)*slope);
     auto poles = dyson ? Ops::dyson_poles(a.constant(),s) : Ops::poles(s);
     const auto inv = a.inverse();
-    auto bands = detail::inverse_bands(s,grid,[&](double e) { return inv(e); });
-    return Self(Ops::make(std::move(bands),std::move(poles),dim_),offset,slope);
+    auto bands = detail::inverse_bands(s,grid,[&](double e) { return inv(e); },adaptive);
+    auto measure = Ops::make(std::move(bands),std::move(poles),dim_);
+    if (adaptive && !measure.bands().empty()) {
+      // Local probes can miss a very narrow peak. Check the integrated
+      // weight independently against the Laurent coefficient.
+      Value target = Ops::identity(dim_);
+      if (!dyson) {
+        // The 1/z coefficient is invariant under translation. Form it
+        // about the band center to avoid cancellation of raw O(E^2) terms.
+        const Value mean = s.moment(1)*slope;
+        double center;
+        if constexpr (scalar) center = mean.real();
+        else center = mean.trace().real()/dim_;
+        const Value first = s.moment_about(1,center);
+        target = slope*(first*slope*first-s.moment_about(2,center))*slope;
+      }
+      double width = 0;
+      for (const auto &b : measure.bands()) width += b.window.second-b.window.first;
+      const Value error = measure.moment(0)-target;
+      if (detail::magnitude(error) > 16*(adaptive->atol*width+
+          (adaptive->rtol+detail::resolution)*detail::magnitude(target)))
+        throw std::runtime_error("Unresolved inverse spectral weight; seed the mesh near resonances");
+    }
+    return Self(std::move(measure),offset,slope);
   }
 };
 

@@ -4,7 +4,7 @@
 
 [Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
 [Getting started](docs/index.md) · [Green's function algebra and DMFT](docs/gf.md) · [Worked examples](examples/README.md) ·
-[API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
+[Impurity solver tools](docs/solvers.md) · [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
 Zeleno represents **discrete poles and continuous bands in a single spectral measure**. Poles retain their integrated weights without artificial broadening. Separate energy meshes prevent interpolation across band gaps. Factoring out power-law divergences, pseudogaps and logarithmic van Hove singularities leaves only the regular prefactor to interpolate.
 

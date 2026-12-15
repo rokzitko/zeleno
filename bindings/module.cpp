@@ -18,6 +18,7 @@ using Data = std::vector<Complex>;
 void bind_nrg(nb::module_ &);
 void bind_samples(nb::module_ &);
 void bind_gf(nb::module_ &);
+void bind_solvers(nb::module_ &);
 #ifdef ZELENO_WITH_EIGEN
 void bind_matrix(nb::module_ &);
 #endif
@@ -157,7 +158,30 @@ NB_MODULE(_core, m) {
     .def("moment",&Spectrum::moment,"n"_a,
          "Integrate E**n over the continuum and discrete poles. The zeroth moment is the total spectral weight.")
     .def("moment_about",real_args(&Spectrum::moment_about),"n"_a,"origin"_a,
-         "Integrate (E-origin)**n directly against the continuum and discrete lines.")
+          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
+    .def("integrate",[](const Spectrum &s, nb::callable f, const Grid &cuts, Real tol) {
+      return s.integrate([&](double e) { return nb::cast<Complex>(f(e)); },cuts,tol);
+    },"kernel"_a,"cuts"_a=Grid{},"atol"_a=1e-11,
+         "Integrate a finite complex scalar function of energy against poles and bands. Supply extra "
+         "breakpoints for discontinuities and narrow features. The kernel is evaluated at every nonzero pole.")
+    .def("reweight",[](const Spectrum &s, nb::callable f, const Grid &cuts, Real atol, Real rtol, size_t limit) {
+      return s.reweight([&](double e) { return nb::cast<Complex>(f(e)); },cuts,atol,rtol,limit);
+    },"kernel"_a,"cuts"_a=Grid{},"atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,
+         "Multiply the measure by a continuous energy-dependent factor. Poles are exact. Adapt the "
+         "linear prefactor per band, retaining the original edge factors. Supply cuts to resolve narrow features.")
+    .def("thermal_split",real_args(&Spectrum::thermal_split),"temperature"_a,"atol"_a=1e-8,
+         "rtol"_a=1e-5,"max_points"_a=100000,nb::call_guard<nb::gil_scoped_release>(),
+         "Return occupied and empty measures, weighted by f(E) and f(-E). At zero temperature split "
+         "each zero-energy line equally and restrict bands exactly.")
+    .def("refine",real_args(&Spectrum::refine),"atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,
+         "Linearize each smooth band prefactor adaptively, retaining its active knots and spectral thresholds.")
+    .def("simplify",real_args(&Spectrum::simplify),"atol"_a=1e-8,"rtol"_a=1e-5,
+         "Reduce the number of linear knots using absolute and relative prefactor errors, retaining gaps.")
+    .def("regrid",[](const Spectrum &s, const Grid &x) { return s.regrid(x); },"grid"_a,
+         "Resample prefactors on a covering mesh, adding window ends and original zero knots. Keep isolated lines.")
+    .def("compress_poles",real_args(&Spectrum::compress_poles),"tolerance"_a,
+         "Replace groups of positive lines within a specified energy span by their weighted centroids, "
+         "conserving the zeroth and first moments up to roundoff.")
     .def("occupation",real_args(&Spectrum::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
@@ -571,4 +595,5 @@ NB_MODULE(_core, m) {
   bind_matrix(m);
 #endif
   bind_gf(m);
+  bind_solvers(m);
 }

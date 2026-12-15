@@ -49,7 +49,13 @@ void algebra(nb::class_<G> &cls) {
           "Return an explicit GF with linear, constant and spectrum fields. For inverses of positive "
           "spectra, isolated gap residues carry the sign of the inverse. Also accepts causal Dyson "
           "denominators with unit slope. Supply an increasing real energy grid for linearly "
-          "interpolated continua. Pure lines need no grid.");
+          "interpolated continua. Pure lines need no grid.")
+     .def("decompose_adaptive",[](const G &g, const Grid &grid, Real atol, Real rtol, size_t limit) {
+       return g.decompose_adaptive(grid,atol,rtol,limit);
+     },"grid"_a=Grid{},"atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,
+          nb::call_guard<nb::gil_scoped_release>(),
+          "Decompose supported inverses with adaptive continuum sampling. Optional grid points seed "
+          "narrow features. The tolerances control a local interpolation estimate, not the pole search.");
 }
 
 #ifdef ZELENO_WITH_EIGEN

@@ -156,6 +156,10 @@ public:
     return apply([=](const Spectrum &s) { return s.broadened(energy,width); });
   }
   Matrix moment(unsigned n) const { return moment_about(n,0.); }
+  template<class Kernel>
+  Matrix integrate(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-11) const {
+    return apply([&](const Spectrum &s) { return s.integrate(kernel,cuts,atol); });
+  }
   Matrix moment_about(unsigned n, double origin) const {
     return apply([=](const Spectrum &s) { return s.moment_about(n,origin); });
   }

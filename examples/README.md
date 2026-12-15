@@ -30,6 +30,7 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 |---|---|
 | Invert a Dyson denominator and recover its bath | [Green's function algebra](gf-algebra/) |
 | Extract a Mott pole and check the equal-time jump | [Hubbard atom](hubbard-atom/) |
+| Double occupancy and particle-hole excitations | [Atomic response](atomic-response/) |
 | Update the Weiss field for a semicircle | [Bethe DMFT step](bethe-step/) |
 | Compose the lattice resolvent with a trial self-energy | [General lattice DMFT](lattice-dmft/) |
 | Resolve a pole and continuum of the inverse | [Gapped bands](gapped-bands/) |
@@ -99,6 +100,7 @@ The programs write plain text, which can be redirected to a file, e.g., `python 
 | Resolution of the scattering rate | [Fermi liquid](low-energy/) |
 | Causality before damping correction | [Self-energy estimators](estimator-comparison/) |
 | High-frequency hybridization function | [Asymmetric dimer](hybridization/) |
+| Logarithmic discretization and Gaussian quadrature | [From bath levels to a chain](bath-chain/) |
 | Coincident bath and self-energy poles | [Pole separation](pole-separation/) |
 | Covariance of pole position and residue | [Bath pole from paired bins](bath-pole/) |
 
@@ -125,6 +127,7 @@ The programs write plain text, which can be redirected to a file, e.g., `python 
 | Bath pole at a local excitation energy | [Coincident pole and zero](matrix-coincidence/) (Eigen) |
 | Cancellation in a matrix hybridization function | [Two-orbital dimer](matrix-bath/) (Eigen) |
 | Matrix self-energy from mixed correlators | [Auxiliary level](matrix-dyson/) (Eigen) |
+| Recover a complex hopping from many-body transitions | [Orbital Lehmann representation](matrix-lehmann/) (Eigen) |
 
 ## Nonequilibrium calculations
 

@@ -159,6 +159,8 @@ $$
 
 `decompose(grid)` samples this jump on an increasing **real energy** mesh spanning every band. Include an interior point in each connected continuum interval. Endpoints are added automatically, as are scalar density nodes and embedded line energies. Each interval receives its own piecewise-linear interpolant. Open gaps stay empty except for explicit lines. At a scalar hard cutoff the resolvent diverges logarithmically and its inverse tends to zero.
 
+Alternatively, `decompose_adaptive()` refines the density separately on each interval and checks the total spectral weight against the high-frequency expansion. An optional mesh seeds the search around known narrow features. See [Spectral operations for impurity solvers](solvers.md) for tolerances and limitations.
+
 ```python
 import numpy as np
 from zeleno import GF, Spectrum

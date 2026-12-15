@@ -6,6 +6,7 @@
 #include <nanobind/stl/vector.h>
 #include <nanobind/eigen/dense.h>
 #include <zeleno/matrix_reconstruction.hpp>
+#include <zeleno/matrix_lehmann.hpp>
 #include "arrays.hpp"
 #include "bands.hpp"
 
@@ -48,7 +49,11 @@ void bind_matrix(nb::module_ &m) {
     .def("moment",&MatrixSpectrum::moment,"n"_a,
          "Integrate E**n over the continuum and discrete poles. The zeroth moment is the total spectral weight.")
     .def("moment_about",real_args(&MatrixSpectrum::moment_about),"n"_a,"origin"_a,
-         "Integrate (E-origin)**n directly against the continuum and discrete lines.")
+          "Integrate (E-origin)**n directly against the continuum and discrete lines.")
+    .def("integrate",[](const MatrixSpectrum &s, nb::callable f, const Grid &cuts, Real tol) {
+      return s.integrate([&](double e) { return nb::cast<Complex>(f(e)); },cuts,tol);
+    },"kernel"_a,"cuts"_a=Grid{},"atol"_a=1e-11,
+         "Integrate a scalar kernel times a matrix measure to componentwise absolute tolerance.")
     .def("occupation",real_args(&MatrixSpectrum::occupation),"temperature"_a,"atol"_a=1e-11,
          "Integrate the Fermi factor against the full measure at nonnegative temperature. For a "
          "canonical diagonal element this is occupation per spin.")
@@ -58,6 +63,16 @@ void bind_matrix(nb::module_ &m) {
     .def("boson_time",real_args(&MatrixSpectrum::boson_time),"tau"_a,"beta"_a,"static_weight"_a=nb::none(),"atol"_a=1e-11,
          "Evaluate the bosonic Green's function from the commutator spectrum and subtract static_weight. "
          "A band crossing zero requires a knot of vanishing density there.");
+  nb::class_<MatrixLehmannResult>(m,"MatrixLehmannResult",
+    "Matrix of transition measures and the separate equal-energy bosonic correlation matrix.")
+    .def_ro("spectrum",&MatrixLehmannResult::spectrum)
+    .def_ro("static_weight",&MatrixLehmannResult::static_weight);
+  m.def("matrix_lehmann",[](const Grid &e, const std::vector<Matrix> &ops, Real beta, Statistics st) {
+    return matrix_lehmann(e,ops,beta,st);
+  },"energies"_a,"operators"_a,"beta"_a,"statistics"_a=Statistics::fermion,
+    nb::call_guard<nb::gil_scoped_release>(),
+    "Construct all operator-pair spectra in the energy eigenbasis, conjugating the second amplitude. "
+    "The axes index the supplied operators. Infinite beta gives equal weights within the ground space.");
   m.def("matrix_completed_occupation",[](const MatrixSpectrum &s, Real t, const std::vector<Matrix> &c, Real tol) {
     return matrix_completed_occupation(s,t,c,tol);
   },"spectrum"_a,"temperature"_a,"coefficients"_a,"atol"_a=1e-11,

@@ -88,6 +88,10 @@ GapPoint gap_zero(double lower, double upper, const F &value) {
     if (mid == lo || mid == hi) break;
     point = GapPoint(edge,mid);
     v = value(point);
+    // Once the rounded midpoint coincides with the edge and the root
+    // is still closer, no representable interior energy exists. Continuing
+    // to halve d can overflow the slope before we diagnose this situation.
+    if ((point.energy == lower && v <= 0.) || (point.energy == upper && v >= 0.)) break;
     if (v > 0) lo = mid;
     else hi = mid;
   }

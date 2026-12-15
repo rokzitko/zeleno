@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "bands.hpp"
+#include "adaptive.hpp"
 #include <concepts>
 #include <numeric>
+#include <queue>
 #include <utility>
 
 namespace zeleno {
@@ -37,7 +38,7 @@ inline std::vector<double> tau_cuts(double tau, double beta) {
 
 // Gauss-Kronrod (7,15), using the embedded difference as an error estimate.
 template<class F>
-Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
+std::pair<Complex,double> kronrod(const F &f, double a, double b) {
   constexpr double x[] = {0.9914553711208126, 0.9491079123427585, 0.8648644233597691, 0.7415311855993944,
                           0.5860872354676911, 0.4058451513773972, 0.2077849550078985};
   constexpr double wk[] = {0.02293532201052922, 0.06309209262997855, 0.1047900103222502, 0.1406532597155259,
@@ -51,9 +52,66 @@ Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
     k += wk[j]*pair;
     if (j%2) g += wg[j/2]*pair;
   }
-  if (std::abs(h*(k-g)) <= atol) return checked(h*k);
+  return {checked(h*k),std::abs(checked(h*(k-g)))};
+}
+
+template<class F>
+Complex integrate(const F &f, double a, double b, double atol, int depth = 32) {
+  const auto [v,error] = kronrod(f,a,b);
+  if (error <= atol) return v;
+  const double m = std::midpoint(a,b);
   if (!depth || m == a || m == b) throw std::runtime_error("Thermal integration did not converge");
   return integrate(f,a,m,atol/2,depth-1) + integrate(f,m,b,atol/2,depth-1);
+}
+
+// For a general kernel a single cusp can dominate the panel error.
+// Halving the budget along with the width would demand an increasingly
+// accurate local average where the derivative diverges. Refine the largest
+// error until the sum of the estimates fits the original panel budget.
+template<class F>
+Complex kernel_integral(const F &f, double atol) {
+  struct Part {
+    double l, r;
+    Complex value;
+    double error;
+    bool operator<(const Part &other) const { return error < other.error; }
+  };
+  const auto [v,err] = kronrod(f,0.,1.);
+  if (err <= atol) return v;
+  std::priority_queue<Part> parts;
+  parts.push({0.,1.,v,err});
+  Sum integral, error;
+  integral += v;
+  error += err;
+  while (error.value().real() > atol) {
+    const auto p = parts.top();
+    const double m = std::midpoint(p.l,p.r);
+    if (m == p.l || m == p.r || parts.size() >= 65536)
+      throw std::runtime_error("Kernel integration did not converge; supply cuts at sharp features");
+    parts.pop();
+    integral += -p.value;
+    error += -p.error;
+    auto add = [&](double l, double r) {
+      const auto [value,e] = kronrod(f,l,r);
+      parts.push({l,r,value,e});
+      integral += value;
+      error += e;
+    };
+    add(p.l,m);
+    add(m,p.r);
+  }
+  return integral.value();
+}
+
+// A quadrature point can round to a discontinuity, particularly for a
+// double-exponential rule near a power-law singularity. Use the one-sided
+// value for the continuum only; a pole always samples its exact energy.
+inline double interior(double e, double a, double b) {
+  if (e == a || e == b) {
+    const double x = std::nextafter(e,e == a ? b : a);
+    if (a < x && x < b) return x;
+  }
+  return e;
 }
 } // namespace detail
 
@@ -87,6 +145,7 @@ class Spectrum {
     return r;
   }
 
+  friend double moment_distance(const Spectrum &, const Spectrum &, unsigned, double, double);
   Complex scaled_moment(unsigned n, double unit, double origin = 0) const {
     detail::Sum sum;
     for (const auto &p : poles())
@@ -101,7 +160,7 @@ class Spectrum {
     return sum.value();
   }
 
-  template<class Kernel>
+  template<bool General = false, class Kernel>
   Complex thermal(const Kernel &kernel, std::vector<double> cuts, double atol, double bose_beta = 0.) const {
     detail::require(atol > 0 && std::isfinite(atol), "Invalid absolute tolerance");
     detail::WarningBatch warnings;
@@ -113,24 +172,28 @@ class Spectrum {
       detail::check_spacing(band.grid,false);
       const double budget = atol/bands().size()/(band.grid.size()+cuts.size()+1);
       band.panels([&](size_t j, double l, double r) {
+        if (band.density[j-1] == 0. && band.density[j] == 0.) return;
         const auto p = detail::piece(band,slopes_[i],j,l,r);
         const auto piece = [&](double a, double b) {
+          auto sample = [&](double e) { return kernel(General ? detail::interior(e,a,b) : e); };
           if (!band.regular() && bose_beta && (a == 0 || b == 0)) {
-            return detail::divided_integral(band,p.clip(a,b),a == 0,[&](double distance) {
+            return detail::divided_integral(band,p.clip(a,b),a == 0,[&](double distance) -> Complex {
               const double sign = a == 0 ? 1. : -1.;
               if (bose_beta*distance < std::numeric_limits<double>::epsilon()) return -sign/bose_beta;
               return distance*kernel(sign*distance);
             },budget);
           }
           if (!band.regular()) return detail::band_integral(band,p.clip(a,b),[&](double u, double v) {
-            return kernel(u < v ? a+u : b-v);
+            return sample(u < v ? a+u : b-v);
           },budget);
           // Local coordinates retain the panel area even between adjacent doubles.
           const double width = b-a;
-          return detail::integrate([&](double u) {
+          auto integrand = [&](double u) {
             const double t = std::fma(u,width,a-l)/(r-l), v = std::fma(1-u,width,r-b)/(r-l);
-            return (width*p.at(t,v))*kernel(std::lerp(a,b,u));
-          },0.,1.,budget);
+            return (width*p.at(t,v))*sample(std::lerp(a,b,u));
+          };
+          if constexpr (General) return detail::kernel_integral(integrand,budget);
+          else return detail::integrate(integrand,0.,1.,budget);
         };
         double a = l;
         for (double c : cuts) if (a < c && c < r) {
@@ -210,6 +273,26 @@ public:
   Spectrum shifted(double offset) const { return Spectrum(parts_.shifted(offset,false),empty_method_); }
   Spectrum reflected() const { return Spectrum(parts_.shifted(0,true),empty_method_); }
   Spectrum merge_poles(double tolerance = 0.) const { return Spectrum(parts_.merged(tolerance),empty_method_); }
+  Spectrum compress_poles(double tolerance) const {
+    detail::require(tolerance >= 0 && std::isfinite(tolerance),"Invalid pole tolerance");
+    for (auto p : poles())
+      detail::require(p.weight.imag() == 0 && p.weight.real() >= 0,"Compression requires positive residues");
+    const auto sorted = parts_.merged(0.).poles;
+    std::vector<Pole> out;
+    for (size_t i = 0; i < sorted.size();) {
+      const double e = sorted[i].energy;
+      size_t j = i;
+      detail::Sum mass, first;
+      do {
+        const auto &p = sorted[j++];
+        mass += p.weight;
+        first += (p.energy-e)*p.weight;
+      } while (j < sorted.size() && sorted[j].energy-e <= tolerance);
+      out.push_back({e+first.value().real()/mass.value().real(),mass.value()});
+      i = j;
+    }
+    return from_bands(bands(),std::move(out));
+  }
   Spectrum operator+(const Spectrum &other) const {
     auto out = parts_;
     out.bands.insert(out.bands.end(),other.bands().begin(),other.bands().end());
@@ -320,6 +403,90 @@ public:
   }
 
   Complex moment(unsigned n) const { return moment_about(n,0.); }
+
+  template<class Kernel>
+  Complex integrate(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-11) const {
+    detail::unique_grid(cuts);
+    return thermal<true>([&](double e) { return detail::checked(kernel(e)); },std::move(cuts),atol);
+  }
+
+  template<class Kernel>
+  Spectrum reweight(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-8,
+                    double rtol = 1e-5, size_t max_points = 100000) const {
+    const detail::Accuracy tol(atol,rtol,max_points);
+    detail::unique_grid(cuts);
+    std::vector<Pole> lines;
+    for (auto p : poles()) if (p.weight != 0.) {
+      p.weight *= kernel(p.energy);
+      if (p.weight != 0.) lines.push_back(p);
+    }
+    std::vector<Band> result;
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &b = bands()[i];
+      auto [x,y] = detail::tabulate(detail::band_seeds(b,cuts,true),[&](double e) {
+        const auto v = detail::prefactor(b,slopes_[i],e);
+        return v == 0. ? v : detail::checked(v*Complex(kernel(e)));
+      },tol);
+      result.push_back(detail::replace_table(b,std::move(x),std::move(y)));
+    }
+    return from_bands(std::move(result),std::move(lines));
+  }
+
+  std::pair<Spectrum,Spectrum> thermal_split(double temperature, double atol = 1e-8,
+                                             double rtol = 1e-5, size_t max_points = 100000) const {
+    detail::require(temperature >= 0 && std::isfinite(temperature),"Invalid temperature");
+    const detail::Accuracy tol(atol,rtol,max_points);
+    if (temperature == 0) {
+      const double inf = std::numeric_limits<double>::infinity();
+      auto a = without_poles().restrict(-inf,0), b = without_poles().restrict(0,inf);
+      for (auto p : poles()) {
+        if (p.energy == 0) p.weight *= .5;
+        if (p.energy <= 0) a.parts_.poles.push_back(p);
+        if (p.energy >= 0) b.parts_.poles.push_back(p);
+      }
+      return {std::move(a),std::move(b)};
+    }
+    auto part = [&](double sign) {
+      const double w = std::min(temperature,std::numeric_limits<double>::max()/64)*32;
+      return reweight([=](double e) { return fermi(sign*e,temperature); },{-w,0,w},tol.atol,tol.rtol,tol.limit);
+    };
+    return {part(1.),part(-1.)};
+  }
+
+  Spectrum refine(double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const {
+    return reweight([](double) { return 1.; },{},atol,rtol,max_points);
+  }
+  Spectrum regrid(std::span<const double> grid) const {
+    detail::check_grid(grid);
+    std::vector<Band> result;
+    for (size_t i = 0; i < bands().size(); ++i) {
+      const auto &b = bands()[i];
+      detail::require(grid.front() <= b.window.first && grid.back() >= b.window.second,
+                      "Mesh must cover all active bands");
+      auto x = detail::band_seeds(b,grid,false);
+      std::vector<Complex> y;
+      for (double e : x) y.push_back(detail::prefactor(b,slopes_[i],e));
+      for (size_t j = 1; j < x.size(); ++j) if (y[j-1] == 0. && y[j] == 0.) {
+        auto it = std::upper_bound(b.grid.begin(),b.grid.end(),x[j-1]);
+        for (; it != b.grid.end() && *it < x[j]; ++it)
+          detail::require(b.density[it-b.grid.begin()] == 0.,"Mesh misses an entire band");
+      }
+      result.push_back(detail::replace_table(b,std::move(x),std::move(y)));
+    }
+    return from_bands(std::move(result),poles());
+  }
+  Spectrum simplify(double atol = 1e-8, double rtol = 1e-5) const {
+    const detail::Accuracy tol(atol,rtol,100000);
+    std::vector<Band> result;
+    for (const auto &b : bands()) {
+      if (b.interpolation == Interpolation::linear) result.push_back(detail::simplify_band(b,tol));
+      else {
+        const auto linear = from_bands({b}).refine(atol/2,rtol/2);
+        result.push_back(detail::simplify_band(linear.bands()[0],{atol/2,rtol/2,tol.limit}));
+      }
+    }
+    return from_bands(std::move(result),poles());
+  }
 
   // Finite geometric series for a known compact measure. Bound the total
   // variation componentwise since Steffen acts separately on Re and Im.

@@ -18,6 +18,9 @@ from ._core import (
     SlopeFit, LowEnergyScan, LowEnergySecant, scan_low_energy, low_energy_secant,
     AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
     adaptive_convolve, nrg_broaden, nrg_convolve, thermal_convolve, diagnose_thermal_mesh, z_average,
+    LehmannResult, lehmann, matsubara_sum, matsubara_sum_product, bubble, convolve,
+    gf_distance, moment_distance, wasserstein_distance, discretize, logarithmic_grid,
+    JacobiChain, to_chain, gauss_quadrature,
 )
 from . import _core
 
@@ -46,6 +49,7 @@ if hasattr(_core, "damping"):
         damping, matrix_dyson, project_damping, fit_tail, nambu_rotate,
         diagnose_conditioning, matrix_self_energy, matrix_improved_self_energy,
         matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,
+        MatrixLehmannResult, matrix_lehmann,
         MatrixDysonResult, Projection, TailFit,
     )
 

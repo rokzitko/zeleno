@@ -222,6 +222,18 @@ GF decompose(std::span<const double> grid = {}) const
 
 [Green's function algebra](../examples/gf-algebra/): `G.decompose()`.
 
+### GF.decompose_adaptive
+
+Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. The tolerances control a local interpolation estimate, not the pole search.
+
+```text
+GF.decompose_adaptive(grid: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> GF
+<zeleno/gf.hpp>
+GF decompose_adaptive(std::span<const double> grid = {}, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `delta.decompose_adaptive()`.
+
 ### GF.frequency
 
 The identity function z, in energy units.
@@ -347,6 +359,54 @@ Jackknife.covariance() -> Array
 
 [Bath pole from paired bins](../examples/bath-pole/): `pole.covariance()`.
 
+### JacobiChain
+
+Finite Jacobi continued fraction with positive mass, real onsite energies and positive nearest-neighbor hoppings.
+
+`mass`, `onsite`, `hopping`.
+
+```text
+JacobiChain(mass: float, onsite: Seq[float], hopping: Seq[float])
+<zeleno/discretization.hpp>
+JacobiChain(double mass, std::vector<double> onsite, std::vector<double> hopping)
+```
+
+### JacobiChain evaluation
+
+Evaluate the continued fraction at one frequency, including its mass.
+
+```text
+JacobiChain instance(z: complex) -> complex
+<zeleno/discretization.hpp>
+Complex operator()(Complex z) const
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `chain(1j)`.
+
+### JacobiChain.spectrum
+
+Recover the spectral lines by tridiagonal diagonalization.
+
+```text
+JacobiChain.spectrum() -> Spectrum
+<zeleno/discretization.hpp>
+Spectrum spectrum() const
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `chain.spectrum()`.
+
+### JacobiChain.truncated
+
+Keep a positive number of sites from the coupled end.
+
+```text
+JacobiChain.truncated(sites: int) -> JacobiChain
+<zeleno/discretization.hpp>
+JacobiChain truncated(size_t sites) const
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `chain.truncated(2)`.
+
 ### KKEndpoint
 
 Physical boundary value or endpoint-only subtraction of the full endpoint ordinate.
@@ -438,6 +498,16 @@ std::vector<double> evaluate(std::span<const double> omega, double constant = 0.
 ```
 
 [Batched propagators](../examples/batch/): `signed.evaluate(w[eta == 0])`.
+
+### LehmannResult
+
+Transition spectrum and the separate equal-energy bosonic correlation before the overall minus sign.
+
+`spectrum`, `static_weight`.
+
+```text
+<zeleno/lehmann.hpp>
+```
 
 ### LowEnergy
 
@@ -562,6 +632,18 @@ MatrixGF decompose(std::span<const double> grid = {}) const
 
 [Two-orbital DMFT](../examples/matrix-dmft/): `G.decompose()`.
 
+### MatrixGF.decompose_adaptive
+
+Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. The tolerances control a local interpolation estimate, not the pole search.
+
+```text
+MatrixGF.decompose_adaptive(grid: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF decompose_adaptive(std::span<const double> grid = {}, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const
+```
+
+[Orbital Lehmann representation](../examples/matrix-lehmann/): `z.MatrixGF(s).inverse().decompose_adaptive()`.
+
 ### MatrixGF.frequency
 
 Return z times the identity in the given orbital dimension.
@@ -597,6 +679,16 @@ MatrixGF inverse() const
 ```
 
 [Two-orbital DMFT](../examples/matrix-dmft/): `G.inverse()`.
+
+### MatrixLehmannResult
+
+Matrix of transition measures and the separate equal-energy bosonic correlation matrix.
+
+`spectrum`, `static_weight`.
+
+```text
+<zeleno/matrix_lehmann.hpp>
+```
 
 ### MatrixPole
 
@@ -762,6 +854,18 @@ Matrix imaginary_time(double tau, double beta, double atol = 1e-11) const
 ```
 
 [Matrix completion](../examples/matrix-thermal/): `fermion.imaginary_time(beta, beta)`.
+
+### MatrixSpectrum.integrate
+
+Integrate a scalar kernel times a matrix measure to componentwise absolute tolerance.
+
+```text
+MatrixSpectrum.integrate(kernel: Callable, cuts: Seq[float] = [], atol: float = 1e-11) -> Matrix
+<zeleno/matrix_spectrum.hpp>
+template<class Kernel> Matrix integrate(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-11) const
+```
+
+[Orbital Lehmann representation](../examples/matrix-lehmann/): `s.integrate(lambda e: z.fermi(e, 1 / beta))`.
 
 ### MatrixSpectrum.merge_poles
 
@@ -1368,6 +1472,18 @@ Complex broadened(double energy, double width) const
 
 [Power-law singularities and pseudogaps](../examples/power-law/): `dos.broadened(0, x)`.
 
+### Spectrum.compress_poles
+
+Replace groups of positive lines within a specified energy span by their weighted centroids, conserving the zeroth and first moments up to roundoff.
+
+```text
+Spectrum.compress_poles(tolerance: float) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum compress_poles(double tolerance) const
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `star.compress_poles(d / 2)`.
+
 ### Spectrum.continuum
 
 Evaluate the continuous part of the spectral density, including all threshold factors. Evaluation at a divergent edge raises an exception.
@@ -1491,6 +1607,18 @@ std::vector<Complex> imaginary_time(std::span<const double> tau, double beta, do
 
 [Hubbard atom](../examples/hubbard-atom/): `s.imaginary_time(beta / 2, beta)`.
 
+### Spectrum.integrate
+
+Integrate a finite complex scalar function of energy against poles and bands. Supply extra breakpoints for discontinuities and narrow features. The kernel is evaluated at every nonzero pole.
+
+```text
+Spectrum.integrate(kernel: Callable, cuts: Seq[float] = [], atol: float = 1e-11) -> complex
+<zeleno/spectrum.hpp>
+template<class Kernel> Complex integrate(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-11) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `dos.integrate(lambda e: e * e)`.
+
 ### Spectrum.merge_poles
 
 Sum the residues of levels within an absolute tolerance of the lowest energy in each group. The combined pole lies at that energy.
@@ -1537,7 +1665,7 @@ Spectrum.occupation(temperature: float, atol: float = 1e-11) -> complex
 Complex occupation(double temperature, double atol = 1e-11) const
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `s.occupation(0)`.
+[Atomic response](../examples/atomic-response/): `energy.occupation(1 / beta)`.
 
 ### Spectrum.only_poles
 
@@ -1561,7 +1689,7 @@ Spectrum.pole_weight(lower: float, upper: float) -> complex
 Complex pole_weight(double a, double b) const
 ```
 
-[Yu–Shiba–Rusinov states](../examples/shiba/): `s.pole_weight(-d, d)`.
+[Atomic response](../examples/atomic-response/): `pairs.pole_weight(u / 2, 2 * u)`.
 
 ### Spectrum.poles_in
 
@@ -1575,6 +1703,18 @@ std::vector<Pole> poles_in(double a, double b) const
 
 [Subgap end state](../examples/subgap-state/): `local.poles_in(lo, hi)`.
 
+### Spectrum.refine
+
+Linearize each smooth band prefactor adaptively, retaining its active knots and spectral thresholds.
+
+```text
+Spectrum.refine(atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum refine(double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `adaptive.spectrum.refine()`.
+
 ### Spectrum.reflected
 
 Reflect all energies through zero, leaving residues unchanged.
@@ -1585,7 +1725,19 @@ Spectrum.reflected() -> Spectrum
 Spectrum reflected() const
 ```
 
-[Finite-band resonant level](../examples/bound-level/): `line.reflected()`.
+[Atomic response](../examples/atomic-response/): `occ.reflected()`.
+
+### Spectrum.regrid
+
+Resample prefactors on a covering mesh, adding window ends and original zero knots. Keep isolated lines.
+
+```text
+Spectrum.regrid(grid: Seq[float]) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum regrid(std::span<const double> grid) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `dos.regrid(grid)`.
 
 ### Spectrum.restrict
 
@@ -1599,6 +1751,18 @@ Spectrum restrict(double a, double b) const
 
 [Body-centered cubic lattice](../examples/bcc-peak/): `(positive + positive.reflected()).restrict(-0.01, 0.01)`.
 
+### Spectrum.reweight
+
+Multiply the measure by a continuous energy-dependent factor. Poles are exact. Adapt the linear prefactor per band, retaining the original edge factors. Supply cuts to resolve narrow features.
+
+```text
+Spectrum.reweight(kernel: Callable, cuts: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> Spectrum
+<zeleno/spectrum.hpp>
+template<class Kernel> Spectrum reweight(const Kernel &kernel, std::vector<double> cuts = {}, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const
+```
+
+[Atomic response](../examples/atomic-response/): `s.reweight(lambda e: e + u / 2)`.
+
 ### Spectrum.shifted
 
 Translate all energies by offset.
@@ -1610,6 +1774,18 @@ Spectrum shifted(double offset) const
 ```
 
 [Superconducting heterostructure](../examples/heterostructure/): `layer.shifted(gap)`.
+
+### Spectrum.simplify
+
+Reduce the number of linear knots using absolute and relative prefactor errors, retaining gaps.
+
+```text
+Spectrum.simplify(atol: float = 1e-08, rtol: float = 1e-05) -> Spectrum
+<zeleno/spectrum.hpp>
+Spectrum simplify(double atol = 1e-8, double rtol = 1e-5) const
+```
+
+[Gapped bands](../examples/gapped-bands/): `dos.regrid(grid).simplify()`.
 
 ### Spectrum.support
 
@@ -1634,6 +1810,18 @@ TailEstimate tail(Complex z, unsigned terms) const
 ```
 
 [Cubic band](../examples/weighted-band/): `s.tail(5j, 8)`.
+
+### Spectrum.thermal_split
+
+Return occupied and empty measures, weighted by f(E) and f(-E). At zero temperature split each zero-energy line equally and restrict bands exactly.
+
+```text
+Spectrum.thermal_split(temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> tuple[Spectrum, Spectrum]
+<zeleno/spectrum.hpp>
+std::pair<Spectrum,Spectrum> thermal_split(double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000) const
+```
+
+[Atomic response](../examples/atomic-response/): `s.thermal_split(1 / beta)`.
 
 ### Spectrum.weight
 
@@ -1938,6 +2126,18 @@ std::vector<Complex> broaden(std::span<const Pole> poles, std::span<const double
 
 [Three broadening kernels](../examples/broaden-lines/): `z.broaden(poles, w, width, k)`.
 
+### bubble
+
+Return the negative fermionic sum of a(iw)b(iw+i nu), per spin, with integer bosonic transfer index and tail corrections. Converge count well beyond the transfer and energy scales.
+
+```text
+bubble(a: GF, b: GF, beta: float, transfer: int = 0, count: int = 128, moments: int = 8) -> complex
+<zeleno/sums.hpp>
+Complex bubble(const GF &a, const GF &b, double beta, int transfer = 0, int count = 128, unsigned moments = 8)
+```
+
+[Atomic response](../examples/atomic-response/): `z.bubble(g, g, beta)`.
+
 ### chain
 
 Evaluate the normalized 1D nearest-neighbor resolvent with band edges at +/-D. Exact edges are singular.
@@ -2021,6 +2221,18 @@ Contour contour_dyson(const Contour &bare, const Contour &sigma)
 ```
 
 [Hubbard interaction quench](../examples/contour/): `z.contour_dyson(g, sigma)`.
+
+### convolve
+
+Convolve two scalar measures by adding energies and multiplying weights, without conjugation. Lines and translated bands are explicit. Adaptively interpolate the continuum pairs, optionally seeding additional grid points.
+
+```text
+convolve(a: Spectrum, b: Spectrum, grid: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> Spectrum
+<zeleno/convolution.hpp>
+Spectrum convolve(const Spectrum &a, const Spectrum &b, std::span<const double> grid = {}, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Atomic response](../examples/atomic-response/): `z.convolve(occ.reflected(), empty)`.
 
 ### damping
 
@@ -2170,6 +2382,18 @@ Report diagnose_window(const RelativeTime &trace, std::span<const double> omega,
 
 [Wigner transform after a quench](../examples/wigner/): `z.diagnose_window(trace, [w], shorter, atol=0.01)`.
 
+### discretize
+
+Discretize a positive continuum at its centroids in each bin and connected band. Retain the original poles. The bins must cover the continuum.
+
+```text
+discretize(spectrum: Spectrum, edges: Seq[float]) -> Spectrum
+<zeleno/discretization.hpp>
+Spectrum discretize(const Spectrum &s, std::span<const double> edges)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.discretize(bath, edges)`.
+
 ### dyson
 
 Compute G = 1/(1/g0 - sigma) and cancellation factors pointwise. Supply two scalars or matching nonempty vectors. A singular inversion raises an exception.
@@ -2194,7 +2418,7 @@ fermi(energy: float, temperature: float) -> float
 double fermi(double energy, double temperature)
 ```
 
-[Hubbard interaction quench](../examples/contour/): `z.fermi(ui / 2, 1 / beta)`.
+[Orbital Lehmann representation](../examples/matrix-lehmann/): `z.fermi(e, 1 / beta)`.
 
 ### fit_tail
 
@@ -2229,6 +2453,30 @@ Complex fourier(std::span<const double> t, std::span<const Complex> values, doub
 ```
 
 [Coherent bath](../examples/memory/): `z.fourier(t, column, 0.0)`.
+
+### gauss_quadrature
+
+Construct the positive count-node Gaussian rule from the Jacobi chain. The continuum inner product is numerical. Individual quadrature nodes need not be physical levels.
+
+```text
+gauss_quadrature(spectrum: Spectrum, count: int) -> Spectrum
+<zeleno/discretization.hpp>
+Spectrum gauss_quadrature(const Spectrum &s, size_t count)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.gauss_quadrature(bath, 2)`.
+
+### gf_distance
+
+Return the largest absolute complex discrepancy on a nonempty frequency mesh.
+
+```text
+gf_distance(a: GF, b: GF, mesh: Seq[complex]) -> float
+<zeleno/distance.hpp>
+double gf_distance(const GF &a, const GF &b, std::span<const Complex> mesh)
+```
+
+[Gapped bands](../examples/gapped-bands/): `z.gf_distance(delta, adaptive, [0.5j, 1j])`.
 
 ### hilbert
 
@@ -2363,6 +2611,32 @@ DysonResult lattice_hybridization(const Spectrum &dos, Complex z, double normali
 ```
 
 [Bethe DMFT step](../examples/bethe-step/): `z.lattice_hybridization(dos, q, 0.0003)`.
+
+### lehmann
+
+Use eigenenergies of H-mu N and square operator tables in the same eigenbasis. The second amplitude is conjugated and defaults to the first. Infinite beta gives equal weights within the ground space. Exactly degenerate bosonic transitions contribute to static_weight.
+
+```text
+lehmann(energies: Seq[float], a: Seq[Seq[complex]], beta: float, statistics: Statistics = Statistics.fermion) -> LehmannResult
+lehmann(energies: Seq[float], a: Seq[Seq[complex]], b: Seq[Seq[complex]], beta: float, statistics: Statistics = Statistics.fermion) -> LehmannResult
+<zeleno/lehmann.hpp>
+LehmannResult lehmann(std::span<const double> energies, const OperatorTable &a, const OperatorTable &b, double beta, Statistics statistics = Statistics::fermion)
+LehmannResult lehmann(std::span<const double> energies, const OperatorTable &a, double beta, Statistics statistics = Statistics::fermion)
+```
+
+[Atomic response](../examples/atomic-response/): `z.lehmann([0, -u / 2, -u / 2, 0], d, beta)`.
+
+### logarithmic_grid
+
+Symmetric bin edges including zero and +/-bandwidth. Insert shells interior edges per side at bandwidth times lambda to the power -(j+twist), starting with j=0.
+
+```text
+logarithmic_grid(bandwidth: float, lambda_: float, shells: int, twist: float = 1.0) -> Array[float64]
+<zeleno/discretization.hpp>
+std::vector<double> logarithmic_grid(double bandwidth, double lambda, unsigned shells, double twist = 1.)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.logarithmic_grid(d, lam, int(n))`.
 
 ### low_energy
 
@@ -2508,6 +2782,18 @@ MatrixEstimate matrix_lattice_hybridization(const Matrix &g, const Matrix &left,
 
 [Two-orbital dimer](../examples/matrix-bath/): `z.matrix_lattice_hybridization(g, t @ odd, odd @ t, t @ g @ t)`.
 
+### matrix_lehmann
+
+Construct all operator-pair spectra in the energy eigenbasis, conjugating the second amplitude. The axes index the supplied operators. Infinite beta gives equal weights within the ground space.
+
+```text
+matrix_lehmann(energies: Seq[float], operators: Seq[Matrix], beta: float, statistics: Statistics = Statistics.fermion) -> MatrixLehmannResult
+<zeleno/matrix_lehmann.hpp>
+MatrixLehmannResult matrix_lehmann(std::span<const double> energies, std::span<const Matrix> operators, double beta, Statistics statistics = Statistics::fermion)
+```
+
+[Orbital Lehmann representation](../examples/matrix-lehmann/): `z.matrix_lehmann([0, a, b, a + b], ops, beta)`.
+
 ### matrix_self_energy
 
 Solve for inv(g0) - inv(g) in the given orbital order with conditioning and cancellation diagnostics.
@@ -2544,6 +2830,34 @@ std::vector<Complex> matsubara_grid(int count, double beta, Statistics statistic
 
 [Hubbard atom](../examples/hubbard-atom/): `matsubara_grid(int(count), beta)`.
 
+### matsubara_sum
+
+Evaluate the equal-time 0-minus Matsubara sum including the factor 1/beta and half the leading moment. Supply the full ordered mesh and up to 17 moments starting at 1/z, or a GF with automatic moments. An explicit empty moment list gives the uncorrected symmetric sum.
+
+```text
+matsubara_sum(values: Seq[complex], beta: float, moments: Seq[complex], statistics: Statistics = Statistics.fermion) -> complex
+matsubara_sum(g: MatsubaraGF, moments: Seq[complex]) -> complex
+matsubara_sum(g: GF, beta: float, count: int = 128, moments: int = 8, statistics: Statistics = Statistics.fermion) -> complex
+<zeleno/sums.hpp>
+Complex matsubara_sum(std::span<const Complex> values, double beta, std::span<const Complex> moments, Statistics statistics = Statistics::fermion)
+Complex matsubara_sum(const MatsubaraGF &g, std::span<const Complex> moments)
+Complex matsubara_sum(const GF &g, double beta, int count = 128, unsigned moments = 8, Statistics statistics = Statistics::fermion)
+```
+
+[Atomic response](../examples/atomic-response/): `z.matsubara_sum(g, beta)`.
+
+### matsubara_sum_product
+
+Sum a(z)b(z) at 0-minus with tail coefficients obtained by multiplying the Laurent expansions. The product must decay at infinity.
+
+```text
+matsubara_sum_product(a: GF, b: GF, beta: float, count: int = 128, moments: int = 8, statistics: Statistics = Statistics.fermion) -> complex
+<zeleno/sums.hpp>
+Complex matsubara_sum_product(const GF &a, const GF &b, double beta, int count = 128, unsigned moments = 8, Statistics statistics = Statistics::fermion)
+```
+
+[Atomic response](../examples/atomic-response/): `z.matsubara_sum_product(g, sigma, beta)`.
+
 ### matsubara_values
 
 Validate real omega_n and paired samples against beta and statistics. Return the full mesh values; positive_conjugate requires scalar reflection symmetry and a real Bose zero mode.
@@ -2555,6 +2869,18 @@ std::vector<Complex> matsubara_values(std::span<const double> omega, std::span<c
 ```
 
 [Hubbard atom](../examples/hubbard-atom/): `matsubara_values(np.imag(iw), [s(v) for v in iw], beta, layout=MatsubaraLayout.positive_conjugate)`.
+
+### moment_distance
+
+Maximum absolute discrepancy in moments of (E-origin)/scale starting at order zero.
+
+```text
+moment_distance(a: Spectrum, b: Spectrum, orders: int = 4, scale: float = 1.0, origin: float = 0.0) -> float
+<zeleno/distance.hpp>
+double moment_distance(const Spectrum &a, const Spectrum &b, unsigned orders = 4, double scale = 1., double origin = 0.)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.moment_distance(bath, gauss, 4)`.
 
 ### nambu_rotate
 
@@ -2904,6 +3230,18 @@ std::vector<Complex> thermal_convolve(std::span<const double> omega, std::span<c
 
 [Triangular density](../examples/thermal-mesh/): `z.thermal_convolve(w, a, width)`.
 
+### to_chain
+
+Lanczos tridiagonalization with two reorthogonalization passes. Specify sites for a continuum; zero selects all distinct positive-weight levels of a pure pole spectrum.
+
+```text
+to_chain(spectrum: Spectrum, sites: int = 0) -> JacobiChain
+<zeleno/discretization.hpp>
+JacobiChain to_chain(const Spectrum &s, size_t sites = 0)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.to_chain(star)`.
+
 ### truncate_memory
 
 Zero the real-time self-energy beyond a nonnegative lag cutoff, retaining initial correlations.
@@ -2927,6 +3265,18 @@ TwoTime volterra(const TwoTime &source, const TwoTime &kernel)
 ```
 
 [Coherent bath](../examples/memory/): `z.volterra(retarded(g.real), retarded(kernel.real))`.
+
+### wasserstein_distance
+
+Integrate the absolute difference of cumulative weights, including jumps. Inputs must be nonnegative with unit mass within mass_tolerance and are normalized separately.
+
+```text
+wasserstein_distance(a: Spectrum, b: Spectrum, atol: float = 1e-10, mass_tolerance: float = 1e-10) -> float
+<zeleno/distance.hpp>
+double wasserstein_distance(const Spectrum &a, const Spectrum &b, double atol = 1e-10, double mass_tolerance = 1e-10)
+```
+
+[From bath levels to a chain](../examples/bath-chain/): `z.wasserstein_distance(star, bath)`.
 
 ### write_gf
 

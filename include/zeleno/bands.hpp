@@ -224,12 +224,14 @@ inline double edge_factor(const Band &band, double e) {
 template<class B, class F>
 Complex edge_integral(const B &band, double a, double b, F f, double atol = 0.,
                       double left_divisor = 0., double right_divisor = 0., double distance = 1.,
-                      double log_scale = 0.) {
+                      double log_scale = 0., double target_step = .125,
+                      std::vector<std::pair<double,double>> *nodes = nullptr) {
   const double h = b-a, p = band.left_power, q = band.right_power;
   const double l = a-band.grid.front(), r = band.grid.back()-b;
   const double logh = std::log(h);
   Complex prev = 0;
   for (double step = .5; step >= 1./4096; step *= .5) {
+    if (nodes) nodes->clear();
     Sum sum;
     double amplitude = 0;
     // Sum reflected halves in their own local order. A symmetric pair
@@ -276,13 +278,14 @@ Complex edge_integral(const B &band, double a, double b, F f, double atol = 0.,
         }
         const double weight = jac*std::exp(exponent);
         const Complex value = f(dl,dr,weight,arg < -700 ? jac*small : jac*h*t);
+        if (nodes && value != 0.) nodes->emplace_back(dl < dr ? a+dl : b-dr,value.real());
         amplitude += std::abs(value);
         half += value;
       }
       sum += half.value();
     }
     const auto result = sum.value();
-    if (step <= .125 && std::abs(result-prev) <= atol+3e-14*amplitude) return result;
+    if (step <= target_step && std::abs(result-prev) <= atol+3e-14*amplitude) return result;
     prev = result;
   }
   throw std::runtime_error("Band quadrature did not converge; refine the prefactor mesh");

@@ -45,6 +45,8 @@ int main() {
 
 `Sigma` is a callable function. `decompose()` finds the pole from the zero of $G$ and its derivative, without choosing a width. `Sigma.to_iw(64,8)` instead evaluates the same function on a fermionic Matsubara mesh. See the [Hubbard atom](../examples/hubbard-atom/) for the imaginary-time result and the [DMFT guide](gf.md) for the corresponding Weiss-field update.
 
+The [impurity solver tools](solvers.md) construct the same spectrum from many-body eigenstates, evaluate thermal sums and convolutions, and map a continuous bath to a finite chain. The scalar C++ routines are header-only and use the standard library. The Python functions call those routines directly.
+
 ## Impurity bound state in a semiconductor
 
 Consider a host with a constant density of states of $0.5$ states per eV per spin in the intervals $[-2,-1]$ and $[1,2]$ eV. A noninteracting impurity level at $\epsilon_d=0$ hybridizes with the host with matrix element $V=1$ eV. Within the gap the hybridization function is real. The impurity state thus has zero intrinsic width, although its weight on the impurity is reduced by the admixture of host states.

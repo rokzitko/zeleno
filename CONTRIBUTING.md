@@ -76,6 +76,7 @@ With CPython 3.12 or later, the Eigen-enabled bindings and h5py, `python tools/e
 python -m pip install matplotlib "mkdocs>=1.6,<2" pymdown-extensions
 python tools/plot_spectra.py
 python tools/plot_gf.py
+python tools/plot_solvers.py
 python tools/plot_essentials.py
 python tools/plot_bands.py
 python tools/plot_impurity.py

@@ -57,7 +57,7 @@ def cpp_operations():
             if kind == "class":
                 body = body.partition("public:")[2]
             body = body.partition("\nprivate:")[0]
-            for name in re.findall(r"^  (?:static )?(?:const )?[\w:<>]+ &?(\w+)\(", body, re.M):
+            for name in re.findall(r"^  (?:static )?(?:const )?[\w:<>,]+ &?(\w+)\(", body, re.M):
                 if name == cls or isinstance(getattr(getattr(z, cls, None), name, None), property):
                     continue
                 methods.add(cls+"."+("__call__" if name == "operator" else name))
