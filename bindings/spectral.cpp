@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <nanobind/nanobind.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
+#include <zeleno/causality.hpp>
+#include <zeleno/compression.hpp>
+#include <zeleno/diagrams.hpp>
+#include "arrays.hpp"
+#ifdef ZELENO_WITH_EIGEN
+#include <nanobind/eigen/dense.h>
+#include <zeleno/matrix_causality.hpp>
+#include <zeleno/matrix_chain.hpp>
+#include <zeleno/matrix_diagrams.hpp>
+#endif
+
+using namespace nb::literals;
+using namespace zeleno;
+using Data = std::vector<Complex>;
+using Support = std::optional<std::pair<Real,Real>>;
+
+namespace {
+template<class V, class G>
+void checks(nb::module_ &m, const char *pick, const char *moments, const char *samples) {
+  const nb::call_guard<nb::gil_scoped_release> release;
+  m.def(pick,[](const Data &z, const std::vector<V> &v, const Grid &err, Real atol) {
+    return detail::pick_test<V>(z,v,err,atol);
+  },"points"_a,"values"_a,"errors"_a=Grid{},"atol"_a=0.,release,
+    "Minimum Pick eigenvalue for upper-half-plane samples. Optional absolute errors are norm bounds "
+    "per sample. Inconclusive means that perturbations can affect the decision.");
+  m.def(moments,[](const std::vector<V> &v, Support support, const Grid &err, Real atol) {
+    return detail::moment_tests<V>(v,support,err,atol);
+  },"moments"_a,"support"_a=nb::none(),"errors"_a=Grid{},"atol"_a=0.,release,
+    "Check Hermiticity and Hankel positivity from M0 onward. A finite support interval adds "
+    "localizing matrices. Use consistent energy scaling for the moments and the interval.");
+  m.def(samples,[](const G &g, const Data &z, const std::vector<V> &v, const Grid &err, Real atol) {
+    return detail::sample_tests<G,V>(g,z,v,err,atol);
+  },"g"_a,"points"_a,"values"_a,"errors"_a=Grid{},"atol"_a=1e-10,release,
+    "Compare real and complex samples to one supplied GF. Test the absolute or Frobenius residual "
+    "at each point against atol plus its absolute measurement error.");
+}
+} // namespace
+
+void bind_spectral(nb::module_ &m) {
+  const nb::call_guard<nb::gil_scoped_release> release;
+  checks<Complex,GF>(m,"check_causality","check_moments","check_samples");
+  nb::class_<InverseZero>(m,"InverseZero","Soft zero with one-sided input exponents, coefficients and positive inverse pole weight.")
+    .def_ro("energy",&InverseZero::energy)
+    .def_ro("weight",&InverseZero::weight)
+    .def_ro("left_power",&InverseZero::left_power)
+    .def_ro("right_power",&InverseZero::right_power)
+    .def_ro("left_coefficient",&InverseZero::left_coefficient)
+    .def_ro("right_coefficient",&InverseZero::right_coefficient);
+  m.def("embedded_zeros",real_args(&embedded_zeros),"spectrum"_a,"level"_a=nb::none(),release,
+        "Classify scalar zeros at soft density knots and band edges. Weight refers to -1/G, or "
+        "to 1/(z-level-Delta) if a level is supplied. Open gaps are excluded.");
+  nb::class_<Compression>(m,"Compression","Centroid measure and absolute compression bounds, excluding integration and rounding errors.")
+    .def_ro("spectrum",&Compression::spectrum)
+    .def_ro("bounds",&Compression::bounds)
+    .def_ro("occupation_bound",&Compression::occupation_bound);
+  m.def("compress",[](const Spectrum &s, const Data &z, Real atol, std::optional<Real> t, size_t limit, bool keep) {
+    return compress(s,z,atol,t,limit,keep);
+  },"spectrum"_a,"mesh"_a,"atol"_a,"temperature"_a=nb::none(),"max_poles"_a=100000,"preserve_poles"_a=true,release,
+    "Adaptively replace a positive measure by centroids until every off-axis resolvent and optional "
+    "positive-temperature occupation bound is at most atol. Retain all input lines by default.");
+  m.def("particle_hole",real_args(&particle_hole),"a"_a,"b"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Retarded particle-hole commutator at F-E with weight f(E)-f(F). Equal energies contribute "
+        "to static_weight. Its bosonic Matsubara transform has the opposite sign to bubble.");
+  m.def("particle_pair",real_args(&particle_pair),"a"_a,"b"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Ordered particle-particle commutator at E+F with weight 1-f(E)-f(F) and separate static_weight.");
+  m.def("second_order",real_args(&second_order),"a"_a,"b"_a,"c"_a,"interaction"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Dynamic second-order self-energy spectrum with transfer E+F-H. Includes interaction squared, "
+        "both occupation channels and no static Hartree term.");
+  m.def("fermion_boson",real_args(&fermion_boson),"a"_a,"b"_a,"temperature"_a,"static_weight"_a=0.,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Fermion and boson commutator measures at E+F with weight 1+nB(F)-f(E). A static bosonic "
+        "correlation contributes static_weight times the fermion spectrum.");
+#ifdef ZELENO_WITH_EIGEN
+  checks<Matrix,MatrixGF>(m,"matrix_check_causality","matrix_check_moments","matrix_check_samples");
+  m.def("matrix_discretize",[](const MatrixSpectrum &s, const Grid &edges) { return matrix_discretize(s,edges); },
+        "spectrum"_a,"edges"_a,release,"Match matrix mass and first moment in each connected bin. Retain explicit poles.");
+  nb::class_<MatrixStar>(m,"MatrixStar","Independent real bath levels, one complex coupling row per level.")
+    .def(nb::init<Grid,Matrix>(),"energies"_a,"coupling"_a)
+    .def_prop_ro("energies",[](const MatrixStar &s) { return array_result(s.energies()); },nb::rv_policy::move)
+    .def_prop_ro("coupling",[](const MatrixStar &s) { return s.coupling(); })
+    .def("__call__",&MatrixStar::operator(),"z"_a,release,"Evaluate V dagger (z-E)^-1 V.")
+    .def("spectrum",&MatrixStar::spectrum,release,"Combine the residues of exactly degenerate levels.");
+  m.def("matrix_star",&matrix_star,"spectrum"_a,release,"Factor each positive matrix residue on its numerical range.");
+  nb::class_<BlockChain>(m,"BlockChain","Finite block continued fraction. Hopping maps a block to the following block.")
+    .def(nb::init<Matrix,std::vector<Matrix>,std::vector<Matrix>>(),"coupling"_a,"onsite"_a,"hopping"_a)
+    .def_prop_ro("coupling",[](const BlockChain &c) { return c.coupling(); })
+    .def_prop_ro("onsite",[](const BlockChain &c) { return c.onsite(); })
+    .def_prop_ro("hopping",[](const BlockChain &c) { return c.hopping(); })
+    .def("__call__",&BlockChain::operator(),"z"_a,release,"Evaluate the matrix continued fraction including the initial coupling.")
+    .def("spectrum",&BlockChain::spectrum,release,"Recover matrix residues from the eigenstates of the finite chain.")
+    .def("truncated",&BlockChain::truncated,"sites"_a,"Keep the specified number of blocks from the coupled end.");
+  auto chain = [&]<class S>() {
+    m.def("matrix_to_chain",[](const S &s, size_t sites, Real tol) { return matrix_to_chain(s,sites,tol); },
+          "spectrum"_a,"sites"_a=0,"rank_tol"_a=1e-13,release,
+          "Block Lanczos with two orthogonalization passes and relative SVD deflation. Supply a star or "
+          "matrix spectrum; specify the number of blocks for a continuum.");
+  };
+  chain.operator()<MatrixSpectrum>();
+  chain.operator()<MatrixStar>();
+  m.def("matrix_particle_hole",real_args(&matrix_particle_hole),"a"_a,"b"_a,"vertex"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Particle-hole correlation with V (A transpose tensor B) V dagger; last orbital index fastest.");
+  m.def("matrix_particle_pair",real_args(&matrix_particle_pair),"a"_a,"b"_a,"vertex"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Ordered particle-particle correlation with V (A tensor B) V dagger. Include exchange in V.");
+  m.def("matrix_second_order",real_args(&matrix_second_order),"a"_a,"b"_a,"c"_a,"vertex"_a,"temperature"_a,
+        "atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Dynamic diagram with V (A tensor B tensor C transpose) V dagger. Include interaction amplitudes in V.");
+  m.def("matrix_fermion_boson",real_args(&matrix_fermion_boson),"a"_a,"b"_a,"vertex"_a,"temperature"_a,
+        "static_weight"_a=nb::none(),"atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,release,
+        "Contract the fermion-boson diagram with V and its adjoint. The static matrix uses the boson basis.");
+#endif
+}

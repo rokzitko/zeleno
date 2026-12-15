@@ -75,3 +75,37 @@ TEST_CASE("Gauss quadrature and adaptive Dyson reconstruction") {
   CHECK(std::abs(inv.spectrum().poles()[0].weight+1/(2*std::log(2.)-1)) < 2e-14);
   CHECK(gf_distance(inv,g.inverse(),std::vector<Complex>{{0.,.5},{.6,.3}}) < 2e-6);
 }
+
+TEST_CASE("Threshold atom, marginal continuum and derivative at a removable zero") {
+  const auto edge = Spectrum::from_bands({{{0.,1.},{3.,3.},2.}});
+  const auto roots = embedded_zeros(edge,1.5);
+  REQUIRE(roots.size() == 1);
+  CHECK(roots.front().weight == doctest::Approx(.25));
+  const auto linear = Spectrum({-1.,0.,1.},{1.,0.,1.});
+  const auto inv = GF(linear).inverse().decompose_adaptive();
+  CHECK(inv.spectrum().poles().empty());
+  CHECK(std::abs(inv.spectrum().moment(0)+.5) < 1e-5);
+  CHECK(std::abs(1e-9*inv(Complex(0,1e-9)).imag()-1/std::log1p(1e18)) < 1e-6);
+  const GF g(Spectrum::from_poles({{0,.5},{1,.5}}));
+  CHECK(g.inverse().derivative(0.) == 2.);
+}
+
+TEST_CASE("Consistency constraints and observable errors for a mixed bath") {
+  const std::vector<Complex> z{{0.,1.},{0.,3.}}, y{{0.,-.5},{0.,-.1}};
+  CHECK(check_causality(z,y).status == Status::fail);
+  CHECK(check_causality(z,y,std::vector<double>{.03,.03}).status == Status::inconclusive);
+  CHECK(check_moments(std::vector<Complex>{1.,0.,2.},Interval{-1,1}).back().status == Status::fail);
+  const Spectrum s({-1.,1.},{.25,.25},{{0.,.5}});
+  const auto c = compress(s,z,1e-3,.5);
+  for (size_t j = 0; j < z.size(); ++j) {
+    CHECK(std::abs(c.spectrum(z[j])-s(z[j])) <= c.bounds[j]);
+    CHECK(c.bounds[j] <= 1e-3);
+  }
+  CHECK(c.spectrum.pole_weight(0.,1e-6) == .5);
+  CHECK(std::abs(c.spectrum.occupation(.5)-.5) <= c.occupation_bound);
+  const auto p = Spectrum::from_poles({{0.,1.}});
+  CHECK(particle_hole(p,p,1.).static_weight == .25);
+  CHECK(particle_pair(p,p,1.).spectrum.poles().empty());
+  CHECK(second_order(p,p,p,2.,1.).moment(0) == 1.);
+  CHECK(fermion_boson(p,Spectrum(),1.,.5).moment(0) == .5);
+}

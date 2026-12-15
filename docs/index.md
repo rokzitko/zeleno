@@ -47,6 +47,8 @@ int main() {
 
 The [impurity solver tools](solvers.md) construct the same spectrum from many-body eigenstates, evaluate thermal sums and convolutions, and map a continuous bath to a finite chain. The scalar C++ routines are header-only and use the standard library. The Python functions call those routines directly.
 
+To invert a propagator with a zero inside a band, start with the [pseudogap example](../examples/soft-zero/). The [local diagrams](diagrams.md) chapter derives the signs of particle-hole and pair propagators and the second-order self-energy. [Finite baths and error bounds](baths.md) covers complex orbital couplings, block chains and controlled scalar compression. Use the [consistency tests](diagnostics.md) to compare spectral moments, support and samples on different axes.
+
 ## Impurity bound state in a semiconductor
 
 Consider a host with a constant density of states of $0.5$ states per eV per spin in the intervals $[-2,-1]$ and $[1,2]$ eV. A noninteracting impurity level at $\epsilon_d=0$ hybridizes with the host with matrix element $V=1$ eV. Within the gap the hybridization function is real. The impurity state thus has zero intrinsic width, although its weight on the impurity is reduced by the admixture of host states.
@@ -301,7 +303,7 @@ find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED COMPONENTS matrix)
 target_link_libraries(my_solver PRIVATE zeleno::matrix)
 ```
 
-The headers `<zeleno/matrix.hpp>`, `<zeleno/matrix_spectrum.hpp>` and `<zeleno/matrix_reconstruction.hpp>` provide matrix operations, matrix spectral measures and constrained matrix fits, respectively. All routines independent of Eigen are available through `<zeleno/zeleno.hpp>`.
+The headers `<zeleno/matrix.hpp>`, `<zeleno/matrix_spectrum.hpp>` and `<zeleno/matrix_reconstruction.hpp>` provide matrix operations, matrix spectral measures and constrained matrix fits, respectively. The [block chain](baths.md), [orbital diagrams](diagrams.md) and [consistency tests](diagnostics.md) use `<zeleno/matrix_chain.hpp>`, `<zeleno/matrix_diagrams.hpp>` and `<zeleno/matrix_causality.hpp>`. The matrix routines remain header-only and can be built with the MPL-2.0 subset of Eigen 3.4 (`-DEIGEN_MPL2_ONLY`). All routines independent of Eigen are available through `<zeleno/zeleno.hpp>`.
 
 ## Python interface
 

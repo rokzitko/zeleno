@@ -77,6 +77,7 @@ python -m pip install matplotlib "mkdocs>=1.6,<2" pymdown-extensions
 python tools/plot_spectra.py
 python tools/plot_gf.py
 python tools/plot_solvers.py
+python tools/plot_spectral.py
 python tools/plot_essentials.py
 python tools/plot_bands.py
 python tools/plot_impurity.py

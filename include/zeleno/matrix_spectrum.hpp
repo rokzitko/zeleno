@@ -14,7 +14,7 @@ struct MatrixPole {
 
 struct MatrixBand : detail::BandData<Matrix> {
   MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0.,
-             std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
+             std::optional<Interval> window = {}, int left_log = 0, int right_log = 0)
       : BandData(std::move(energy),std::move(density),left_power,right_power,Interpolation::linear,window,left_log,right_log) {}
 };
 

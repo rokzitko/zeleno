@@ -37,6 +37,18 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 | Invert noncommuting orbital matrices | [Two-orbital DMFT](matrix-dmft/) (Eigen) |
 | Work directly with complex solver tables | [Sampled functions](sampled/) |
 
+## Singular inverses, diagrams and finite baths
+
+| Question | Calculation |
+|---|---|
+| Does a zero in a pseudogap give a delta function? | [Inverse of a pseudogap](soft-zero/) |
+| Which bath levels couple to the impurity? | [Rank loss in a block chain](matrix-block-chain/) (Eigen) |
+| Where does the zero-transfer weight go? | [Diagrams for a single level](local-diagrams/) |
+| Which orbital indices refer to holes? | [Interference at a complex vertex](matrix-vertex/) (Eigen) |
+| Can two causal samples belong to one spectrum? | [Pick and moment tests](causal-samples/) |
+| How does eliminating an orbital affect a derivative? | [Downfolding a dimer](matrix-downfold/) (Eigen) |
+| How many lines give a prescribed accuracy? | [Controlled bath compression](controlled-bath/) |
+
 ## Bound states, gaps and lattice spectra
 
 | Physical problem | Example |

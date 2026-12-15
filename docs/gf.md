@@ -9,6 +9,8 @@
 | Lattice DOS and trial self-energy | `G = H(z + mu - Sigma)` | [General lattice DMFT](../examples/lattice-dmft/) |
 | Local propagator and self-energy | `G0 = (G.inverse() + Sigma).inverse()` | [Bethe lattice](../examples/bethe-step/) |
 | Orbital Hamiltonians | `Gk = (z + mu - hk - Sigma).inverse()` | [Two-orbital DMFT](../examples/matrix-dmft/) |
+| A zero at a soft band edge or inside a band | `G.inverse().decompose_adaptive()` | [Inverse of a pseudogap](../examples/soft-zero/) |
+| Orbitals to retain | `D.schur_complement(keep).inverse()` | [Downfolding a dimer](../examples/matrix-downfold/) |
 | Complex samples from a solver | `G0.self_energy(G)` | [Frequency meshes](../examples/sampled/) |
 
 ## One lattice update
@@ -114,6 +116,61 @@ Addition, subtraction, unary minus, complex scaling and division by a nonzero sc
 
 Arithmetic is **lazy**: no grid, fit or pole search is needed to evaluate a new expression. `is_spectral()` in C++ or `is_spectral` in Python indicates whether the representation is already explicit. Use `decompose()` to request one. The result is itself a GF and its `spectrum` can be passed to the spectral integration and exchange routines. Save the two polynomial coefficients separately if saving only the measure.
 
+## Products and frequency derivatives
+
+`A*B` means $A(z)B(z)$ in the written order. For `MatrixGF` this is matrix multiplication, including multiplication by a constant orbital matrix on either side. It differs from both a convolution of two spectra and a Matsubara sum over a product. For example, $(z-E)^{-2}$ is a well-defined function off the pole but has no ordinary finite spectral measure. Both decomposition methods reject general products. `high_frequency` multiplies Laurent series in order and requires every intermediate result to grow at most linearly.
+
+`G.derivative(z)` gives $dG/dz$ at one point. `G.divided_difference(z,w)` gives $D_{zw}G=[G(z)-G(w)]/(z-w)$, with the derivative at coincidence. For a spectral representation,
+
+$$
+D_{zw}G=a-\int\frac{dA(E)}{(z-E)(w-E)}.
+$$
+
+This formula applies away from the support and explains the minus sign of a line's contribution. On the smooth part of the cut the derivative is the derivative of the retarded boundary value. Integration by parts transfers the derivative to the density and adds boundary terms. For singular bands one first multiplies by $(E-E_{\min})(E_{\max}-E)$ to keep the differentiated weight integrable. Near a soft algebraic edge the derivative is already integrable there, so only the factor at the opposite edge is needed. This avoids dividing a small difference by the distance to the soft edge. At an endpoint or a kink use limits from the complex plane.
+
+For nearby arguments on the same analytic branch, the code integrates the derivative along their connecting segment using four-point Gauss quadrature. Points on opposite rims can have a finite jump; replacing their difference by a derivative would be incorrect. The algebra uses
+
+$$
+\begin{aligned}
+D_{zw}(AB)&=(D_{zw}A)B(w)+A(z)D_{zw}B,\\
+D_{zw}(A^{-1})&=-A(z)^{-1}(D_{zw}A)A(w)^{-1}.
+\end{aligned}
+$$
+
+For scalar composition multiply $D_{q(z),q(w)}H$ by $D_{zw}q$. At a full-rank pole of an explicit operand the inverse has a removable zero with derivative equal to the inverse residue. The [dimer calculation](../examples/matrix-downfold/) checks the divided difference at frequencies just one floating-point spacing apart.
+
+```python
+import zeleno as z
+
+x = z.GF.frequency()
+g = x*(x-1).inverse()*(x+1).inverse()
+print(g.derivative(.5j))                      # -0.48
+print(g.divided_difference(.5j,.5000000000000001j))
+```
+
+### Adjoint, reflection and orbital basis
+
+For complex $z$ off the real axis, the conventions are
+
+| Expression | Result |
+|---|---|
+| `G.adjoint()` | $G(\bar z)^\dagger$ |
+| `G.transpose()` (matrix) | $G(z)^T$ |
+| `G.reflected()` | $G(-z)$ |
+| `G.project(U)` (matrix) | $U^\dagger G(z)U$ |
+
+The analytic adjoint conjugates scalar coefficients and takes matrix adjoints, reversing products. A Hermitian spectral measure with Hermitian polynomial coefficients is invariant. Reflection changes the sign of the linear coefficient and gives **minus** the reflected measure: $1/(-z-E)=-1/(z+E)$. Thus `G.reflected()` and `GF(G.spectrum.reflected())` have opposite signs for a pure scalar transform. A real argument selects the upper rim of the new function, corresponding to the lower rim at the reflected frequency. A Nambu particle-hole transformation can also require a permutation of indices.
+
+The $d\times k$ matrix `U` has orthonormal columns in the original basis. For $k=d$ it rotates the orbitals. For $k<d$ projection generally does not commute with inversion. Partition the denominator $D=G^{-1}$ in the order of the retained and discarded orbitals:
+
+$$
+D=\begin{pmatrix}A&B\\
+C&F\end{pmatrix},\qquad
+G_{\rm kept}=(A-BF^{-1}C)^{-1}.
+$$
+
+`D.schur_complement(keep)` returns the denominator in parentheses, in the specified order of distinct zero-based indices. Only $F$ must be invertible to form it; evaluating its inverse also requires an invertible Schur complement. Use `G.project(U)` instead when the full propagator is already available.
+
 ## Inverting a spectral representation
 
 For a pure spectrum with moments $M_j=\int E^j\thinspace dA(E)$ and invertible $M_0$, the leading terms follow by multiplying Laurent series:
@@ -177,7 +234,82 @@ The [gap pole](../examples/gapped-bands/) has weight $1/(2\log 2-1)$ at every re
 
 **Scope of decomposition.** The inverse search supports nonnegative scalar measures of nonzero mass and positive semidefinite matrix measures with positive definite mass. The reverse operation supports a Dyson denominator $zI-h-D(z)$ with Hermitian $h$ and a positive spectral measure for $D$. It includes exterior bound states. Scalar affine inverses with real poles are also supported. A signed or complex correlator may have non-real zeros; a general composition has no automatic decomposition. Evaluate these expressions lazily.
 
-The gap search does not find embedded zero modes within a connected continuum or classify threshold zeros. Use the continuum reconstruction only when the inverse density is regular on the chosen mesh and all isolated inverse poles lie in resolved gaps or at isolated matrix levels. In particular a pseudogap at one knot need not split the support. A rank-deficient matrix jump requires a separate limiting analysis. Singular evaluations and unresolved gap roots raise exceptions. At a pole of a directly supplied scalar measure the reciprocal has the limiting value zero; individual terms of a more general expression can still be undefined at a common singularity.
+### Embedded and threshold zeros
+
+A zero of the density need not be a zero of the propagator. Even when $G^R(e)=0$, the inverse need not have an atom at $e$. For a nonnegative scalar measure define
+
+$$
+J_e=\int\frac{dA(E)}{(E-e)^2}.
+$$
+
+`embedded_zeros(s)` looks for zeros of $G^R$ at soft knots and thresholds of `s`. Each `InverseZero` gives the `energy` and the **positive** `weight` $1/J_e$ of the pole in $-1/G$, with zero weight for divergent $J_e$. The residue of $1/G$ has the opposite sign. With `embedded_zeros(s,level)` the input instead represents $\Delta$ and the zero condition is $e-\mathrm{level}-\Delta^R(e)=0$. The residue of the impurity propagator is then $1/(1+J_e)$. No unit-mass normalization is applied. These rules follow by taking the limit of $i\eta$ times the reciprocal at $e+i\eta$. The open-gap search remains separate.
+
+Write $A(e\pm d)\sim c_\pm d^{p_\pm}$ for $d>0$. The fields `left_power`, `right_power`, `left_coefficient` and `right_coefficient` describe the **input** density, including zeros of the interpolating polynomial. An absent side has power $+\infty$ and coefficient zero. Let $r=\min(p_-,p_+)$. The leading behaviors for the inverse continuum on a side with power $p$ are:
+
+| Local behavior | Inverse continuum, up to a constant | Atom |
+|---|---|---|
+| $0<r<1$ | $d^{p-2r}$ | absent |
+| $r=1$ | $d^{p-2}/\log^2(W/d)$ | absent |
+| $r>1$ | $d^{p-2}$ | present |
+
+Here $W$ is a fixed energy scale. For $r<1$ the nonanalytic Hilbert transform dominates the linear term in the denominator. At $r=1$ the two powers coincide and the real part acquires a logarithm. For $r>1$ the slope is finite. Thus for $1<r<2$ a genuine line and a divergent but integrable density coexist at the same energy.
+
+```python
+import zeleno as z
+
+edge = z.Spectrum.from_bands([z.Band([0,1],[3,3],left_power=2)])
+root, = z.embedded_zeros(edge,level=1.5)
+print(root.energy,root.weight)                # 0, 1/4
+den = z.GF.frequency()-1.5-z.GF(edge)
+impurity = den.inverse().decompose_adaptive()
+print(impurity.spectrum.moment(0))            # approximately 1
+```
+
+Here $\Delta(0)=-3/2$ and $J_0=3$. The [symmetric pseudogap](../examples/soft-zero/) illustrates the complementary case of a zero inside a connected band.
+
+Use `decompose_adaptive()` to retain these contributions. The output separates each line from bands with the appropriate edge factors. Near a soft knot, cancellation between the two sides can obscure even the sign of the real part. The identity
+
+$$
+G(z)=G(e)+(z-e)\int\frac{dA(E)}{(E-e)(z-E)}
+$$
+
+isolates the constant term. On adjoining panels Zeleno divides the interpolating polynomial or the factored power by $E-e$ before integration. The same separation keeps the small variation of a Dyson denominator when its static terms cancel.
+
+#### Resolving the crossover near $r=1$
+
+For $p=r$ close to one, set $\delta=|r-1|$ and denote the distance to the node by $x$. The inverse density in magnitude is $x^{\delta-1}f(x)$. Although integrable for $\delta>0$, a constant prefactor would put a fraction $2^{-\delta}$ of the weight of $[0,h]$ below $h/2$. Merely refining a linear mesh towards the node can miss appreciable weight.
+
+For $0<\delta\ll1$ retain the terms proportional to $x^r$ and $x$ in the denominator on the innermost interval. After factoring out $x^{\min(1,r)}$ the remaining complex amplitude $D$ is linear in $t=(x/h)^\delta$. Since $x^{\delta-1}\thinspace dx=h^\delta\thinspace dt/\delta$, integrating the inverse squared magnitude along this straight segment gives the weighted mean
+
+$$
+\bar f=\sqrt{f(0)f(h)}\frac{\theta}{\sin\theta},
+$$
+
+where $\theta$ is the absolute change of phase of $D$, with ratio one at $\theta=0$. The continuum weight on this side up to $h$ is therefore $h^\delta\bar f/\delta$ in magnitude.
+
+To resolve the distribution of this weight, write $D(t)/D(0)=1-q e^{i\phi}t$. For $q<1$, expansion of $1/|1-q e^{i\phi}t|^2$ and termwise integration give
+
+$$
+\frac{1}{f(0)}\int_0^t f(hv^{1/\delta})\thinspace dv
+=\sum_{n=0}^\infty q^n
+\frac{\mathrm{sinc}[(n+1)\phi]}{\mathrm{sinc}(\phi)}t^{n+1},
+\qquad \mathrm{sinc}(x)=\frac{\sin x}{x}.
+$$
+
+The $n=0$ term fixes the leading edge power and coefficient. As $q$ approaches one, many more terms are needed. Zeleno approximates the sum over $n\ge1$ by eight-point Gaussian quadrature for the geometric weight $q^n$ (Meixner polynomials). It omits nodes beyond the first zero of the sine factor and rescales the remaining weights and exponents to match the integral and its derivative at $t=1$. The result is a sum of power-law bands of the same sign, with no artificial pole. At $r=1$ the denominator instead contains $x\log x$ and $x$. An integrable inverse logarithm matches the asymptotic integral and the density at $h$.
+
+These are local approximations, not pointwise error bounds below $h$. For $\delta>0$ the matching is used for $\delta<0.05$ at the origin and $\delta<0.2$ elsewhere. If the nearest other knot, pole or boundary is one energy unit away, the matching distance is normally $10^{-120}$ at the origin but about $10^{-12}$ at $e=0.25$, where floating-point spacing limits the available range.
+
+For example, shift the normalized [symmetric pseudogap](../examples/soft-zero/) with $r=0.99$ to $e=0.25$. An independent reference in half-bandwidth units follows by substituting $u=(E-e)^2$ in the spectral integral:
+
+$$
+-\mathrm{Im}\thinspace G(e+i\eta)=
+\frac{1}{\eta}{}_2F_1(1,a;a+1;-\eta^{-2}),\qquad a=(1+r)/2.
+$$
+
+With default tolerances the reconstructed inverse has relative errors below $10^{-9}$ at $\eta=10^{-16}$ and about $2\times10^{-7}$ at $\eta=10^{-25}$ in this example. At $\eta=10^{-55}$ the error reaches $1.2\times10^{-3}$, despite a total weight accurate to a few parts per million. Center the input at the node when probing many decades below $h$. Compare with the original lazy inverse, tighten the absolute tolerance on the prefactor as well as `rtol`, and check the integrated weight against the Laurent coefficient.
+
+The test uses the supplied interpolation, with no fitted power or detuning tolerance. It requires a vanishing density and an exact zero of the evaluated denominator. A nonzero residual indistinguishable from roundoff raises an error. Verify that the node is physical, especially for noisy or rounded input. Logarithmically modified input onsets at the zero, embedded matrix zeros and rank-deficient matrix jumps require separate analysis. The fixed-grid `decompose` cannot represent a singular scalar node and rejects a zero even if the grid skips it.
 
 ## Matrix Green's functions
 

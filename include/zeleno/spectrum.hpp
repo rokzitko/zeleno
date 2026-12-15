@@ -113,6 +113,77 @@ inline double interior(double e, double a, double b) {
   }
   return e;
 }
+
+// Near a soft knot the two O(1) parts of the transform can cancel,
+// leaving only the variation on a scale much smaller than a panel.
+// The divided transform below requires the knot to be a zero of every
+// incident density, with no other knot or pole in the local interval.
+inline std::optional<double> nearby_node(std::span<const Band> bands, std::span<const Pole> poles, Complex z) {
+  const auto soft = [](const Band &b, size_t j) {
+    // At a very weak onset, splitting off G(e) would instead introduce
+    // cancellation between two large terms proportional to 1/p.
+    const bool endpoint = !j || j+1 == b.grid.size();
+    const double power = endpoint ? (!j ? b.left_power : b.right_power) : 0.;
+    return power+(b.density[j] == 0. ? 1. : 0.) >= .01;
+  };
+  for (const auto &band : bands) {
+    const auto &x = band.grid;
+    if (std::abs(z.imag()) >= 1e-4*(x.back()-x.front())) continue;
+    size_t i = std::lower_bound(x.begin(),x.end(),z.real())-x.begin();
+    if (i && (i == x.size() || z.real()-x[i-1] < x[i]-z.real())) --i;
+    const double e = x[i], d = std::abs(z-e);
+    if (!d || e < band.window.first || e > band.window.second ||
+        (i && d >= 1e-4*(e-x[i-1])) || (i+1 < x.size() && d >= 1e-4*(x[i+1]-e))) continue;
+    if (!soft(band,i) || (band.density[i] == 0. && (!i || band.density[i-1] == 0.) &&
+        (i+1 == x.size() || band.density[i+1] == 0.))) continue;
+    for (const auto &p : poles) if (p.weight != 0. && std::abs(p.energy-e) < 4*d) return {};
+    for (const auto &b : bands) {
+      const auto [l,r] = b.window;
+      if (e < l-4*d || e > r+4*d) continue;
+      const auto &grid = b.grid;
+      const size_t j = std::lower_bound(grid.begin(),grid.end(),e)-grid.begin();
+      if (e < l || e > r || j == grid.size() || grid[j] != e || b.marginal()) return {};
+      if ((j && l < e && e-std::max(l,grid[j-1]) < 4*d) ||
+          (j+1 < grid.size() && e < r && std::min(r,grid[j+1])-e < 4*d)) return {};
+      if (!soft(b,j)) return {};
+    }
+    return e;
+  }
+  return {};
+}
+
+// [G(z)-G(e)]/(z-e) without subtracting nearly equal numbers. Divide
+// the polynomial or the power-law weight by E-e on incident panels.
+inline Complex deflated(std::span<const Band> bands, std::span<const Pole> poles, double e, Complex z) {
+  Sum total;
+  for (auto p : poles) if (p.weight != 0.) total += p.weight/(p.energy-e)/(z-p.energy);
+  for (const auto &b : bands) {
+    const auto d = slopes(b.grid,b.density,b.interpolation);
+    b.panels([&](size_t j, double l, double u) {
+      if (b.density[j-1] == 0. && b.density[j] == 0.) return;
+      auto p = piece(b,d,j,l,u);
+      if (l != e && u != e) {
+        total += band_integral(b,p,[&](double t, double v) {
+          return t < v ? 1./((l-e)+t)/((z-l)-t) : 1./((u-e)-v)/((z-u)+v);
+        });
+      } else if ((l == e ? p.l : p.r) == 0.) {
+        const auto h = u-l;
+        const auto c = (p.s.r-p.s.l)/h;
+        if (l == e) p = {l,u,(p.r+p.s.l)/h,p.r/h,{c,c}};
+        else p = {l,u,-p.l/h,-(p.l+p.s.r)/h,{c,c}};
+        total += band_transform(b,p,z,0,0.);
+      } else {
+        Band t({b.grid.front(),b.grid.back()},{1.,1.},b.left_power,b.right_power,
+               Interpolation::linear,{},b.left_log,b.right_log);
+        if (l == e) --t.left_power;
+        else --t.right_power;
+        require(t.onset(l == e) > -1,"Unresolved soft onset exponent");
+        total += (l == e ? 1. : -1.)*band_transform(t,p,z,0,0.);
+      }
+    });
+  }
+  return total.value();
+}
 } // namespace detail
 
 // A sum of independently interpolated bands and discrete masses.
@@ -349,7 +420,10 @@ public:
     if (order == 1 && std::abs(z-origin)/2 > radius(origin))
       return detail::checked((moment_about(1,origin)+weighted_about(z,2,origin))/(z-origin));
     if (z.imag() == 0) z.imag(0.);
+    if (!order) if (auto e = detail::nearby_node(bands(),poles(),z))
+      return detail::checked((*this)(*e)+(z-*e)*detail::deflated(bands(),poles(),*e,z));
     detail::Sum sum, jump;
+    double factored_start = 0., factored_end = 0.;
     double distance = std::numeric_limits<double>::infinity();
     for (size_t i = 0; i < bands().size(); ++i) {
       const auto &b = bands()[i];
@@ -362,13 +436,24 @@ public:
         distance = std::min(distance,std::max({0.,l-z.real(),z.real()-r}));
         const auto p = detail::piece(b,slopes_[i],j,l,r);
         if (!order || z != origin) {
-          if (z == l && p.l != 0.) jump += p.l*detail::edge_factor(b,l);
-          if (z == r && p.r != 0.) jump += -p.r*detail::edge_factor(b,r);
+          if (z == l && p.l != 0.) {
+            const auto v = p.l*detail::edge_factor(b,l);
+            jump += v;
+            if (!b.regular() && l == b.window.first) factored_start += std::abs(v);
+          }
+          if (z == r && p.r != 0.) {
+            const auto v = p.r*detail::edge_factor(b,r);
+            jump += -v;
+            if (!b.regular() && r == b.window.second) factored_end += std::abs(v);
+          }
         }
         detail::add_band_transform(sum,b,p,z,order,origin);
       });
     }
-    if (jump.value() != 0.) throw std::domain_error("Logarithmic divergence at a spectral jump");
+    // Adjacent inverse bands can use different powers or log scales.
+    // Their physical endpoint densities then agree only up to rounding.
+    if (std::abs(jump.value()) > 32*std::numeric_limits<double>::epsilon()*std::min(factored_start,factored_end))
+      throw std::domain_error("Logarithmic divergence at a spectral jump");
     for (auto [e,w] : poles()) {
       if (w == 0.0 || (e == origin && order > 0)) continue;
       if (z == e) throw std::domain_error("Evaluation at a discrete pole");

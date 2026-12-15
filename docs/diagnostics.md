@@ -10,6 +10,63 @@ A sum rule provides an independent test only if it has not already been imposed.
 
 For example, in the [resolution calculation](../examples/resolution/) two discrete poles give $-\mathrm{Im}\thinspace G(0.5i)=0.78049$. Gaussian broadening followed by tabulation gives $0.91216$. Increasing the width from $0.5$ to $0.65$ changes the latter by only $0.00558$. The local dependence on the broadening parameter thus underestimates the difference of $0.13167$ from the unbroadened result by more than an order of magnitude.
 
+## Can the data come from one positive measure?
+
+The following checks address different questions. The first uses only off-axis samples, the second only moments, and the third a specified reference function. They return a `Finding` or a list of findings (`Report` in C++). The scalar functions are in `<zeleno/causality.hpp>`. The `matrix_check_causality`, `matrix_check_moments` and `matrix_check_samples` counterparts use `<zeleno/matrix_causality.hpp>` and the same orbital basis at every frequency.
+
+### Causality at several frequencies
+
+For upper-half-plane points $z_i$ and $G_i=G(z_i)$, `check_causality(points,values)` forms the Pick matrix
+
+$$
+P_{ij}=\frac{G_j^\dagger-G_i}{z_i-\bar z_j}
+=\int\frac{d\mu(E)}{(z_i-E)(\bar z_j-E)}.
+$$
+
+The integral identity holds for a Cauchy transform of a positive measure, also with an added Hermitian constant. Hence $P$ is positive semidefinite: its quadratic form is the integral of a squared norm. For $n$ samples of $d$ orbitals it has size $nd\times nd$. Each diagonal block is $-\mathrm{Im}\thinspace G_i/\mathrm{Im}\thinspace z_i$, with the matrix imaginary part $(G-G^\dagger)/(2i)$. A pointwise sign check tests only these diagonal blocks. The full matrix can have a negative eigenvalue even if all diagonal blocks are positive.
+
+```python
+import zeleno as z
+
+points, values = [1j,3j], [-.5j,-.1j]
+p = z.check_causality(points,values)
+print(p.value,p.status)                     # -0.01072195, failed
+print(z.check_causality(points,values,[.03,.03]).status)  # inconclusive
+```
+
+In this [two-sample test](../examples/causal-samples/) the determinant is $-7/1200$. A failed test rules out an exact positive-measure representation within the stated tolerances. A pass alone does not impose the mass, high-frequency behavior, support or agreement with independent data. In particular a real constant passes. Remove growing polynomial terms before testing a decaying propagator. Do not apply this positivity criterion to a generic signed commutator or to an individual off-diagonal matrix element.
+
+### Moments and support
+
+Pass $M_0,M_1,\ldots,M_m$ in ascending order to `check_moments`. The code checks Hermiticity and tests the largest Hankel matrix $H_{ij}=M_{i+j}$, $0\le i,j\le\lfloor m/2\rfloor$. For any polynomial $p(E)$ of admissible degree, the associated quadratic form is $\int p^\dagger d\mu\thinspace p\ge0$. For scalar data this includes $M_0M_2\ge M_1^2$.
+
+For `support=(l,r)` each polynomial nonnegative on $[l,r]$ supplies a further necessary test. Multiply the measure by the indicated polynomial and test its Hankel matrix using all available orders:
+
+| Highest order $m$ | Additional blocks with $k=i+j$ | Index range |
+|---|---|---|
+| $2s+1$ | $M_{k+1}-lM_k$ and $rM_k-M_{k+1}$ | $0\le i,j\le s$ |
+| $2s$, $s\ge1$ | $-M_{k+2}+(l+r)M_{k+1}-lrM_k$ | $0\le i,j<s$ |
+
+For instance `check_moments([1,0,2],(-1,1))` passes the Hankel test but violates $M_2\le M_0$. With only $M_0$ no support information is available. The tests do not solve the inverse moment problem or recover a unique spectrum. For ill-conditioned data it is preferable to form moments of $(E-c)/D$ directly, transforming the support and uncertainties consistently. Large raw powers can hide violations in low orders.
+
+### Measurement errors and cross-axis consistency
+
+The optional `errors` array contains a nonnegative **absolute bound** per sample or moment. For matrices a Frobenius bound suffices. For example, if $\lVert\delta G_i\rVert\le e_i$, the perturbation of a Pick block is bounded by $(e_i+e_j)/|z_i-\bar z_j|$. For moment blocks the code uses the sum of errors weighted by the absolute polynomial coefficients. The maximum row sum of these block bounds gives a bound $B$ on the perturbation of every eigenvalue. No independence assumption is needed. A standard deviation is not automatically such a bound.
+
+For a positivity matrix $P$ of dimension $N$, the numerical tolerance is $\tau=\mathrm{atol}+32N\epsilon\lVert P\rVert_\infty$. The smallest eigenvalue is reported in `value`; `note` gives the perturbation bound and numerical tolerance. Values below $-B-\tau$ fail. Values at least $B-\tau$ pass. The interval between is inconclusive: the bound alone cannot decide. For non-Hermitian moments the largest entry of the anti-Hermitian part is checked separately before the Hermitian parts enter the positivity tests. The dense cyclic Jacobi eigenvalue calculation takes $O(N^2)$ memory and $O(N^3)$ work per sweep. Use representative subsets for large grids; a failing subset already disproves consistency.
+
+`check_samples(g,points,values,errors,atol)` instead evaluates a supplied `GF` at each point. Mix real frequencies, finite retarded offsets and Matsubara points in the same list. Each finding reports the absolute or Frobenius discrepancy in `value` and the allowed `atol` plus input bound in `expected`. Real arguments select the retarded boundary. Compare a broadened measurement at its actual $\omega+i\eta$, and exclude singular evaluation points.
+
+```python
+import zeleno as z
+
+s = z.Spectrum.from_poles([z.Pole(-1,.5),z.Pole(1,.5)])
+report = z.check_samples(z.GF(s),[0,1j,3j],[0,-.5j,-.25j])
+print([p.value for p in report])             # 0, 0, 0.05 (up to rounding)
+```
+
+Here both imaginary samples pass the Pick test together, but the second is inconsistent with the proposed two-line spectrum. Comparing with a specified function avoids an analytic continuation of noisy data.
+
 ## Numerical warnings
 
 Exceptionally disparate energy or time scales can make a result sensitive to the precision of the supplied coordinates. Numerical warnings indicate when the units and precision of the original data merit examination. They do not modify the mesh, the weights or the physical width. With double-precision machine epsilon $\epsilon=2^{-52}$ the criteria are:

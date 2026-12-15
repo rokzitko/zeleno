@@ -21,6 +21,8 @@ from ._core import (
     LehmannResult, lehmann, matsubara_sum, matsubara_sum_product, bubble, convolve,
     gf_distance, moment_distance, wasserstein_distance, discretize, logarithmic_grid,
     JacobiChain, to_chain, gauss_quadrature,
+    Compression, compress, check_causality, check_moments, check_samples, InverseZero, embedded_zeros,
+    particle_hole, particle_pair, second_order, fermion_boson,
 )
 from . import _core
 
@@ -50,6 +52,9 @@ if hasattr(_core, "damping"):
         diagnose_conditioning, matrix_self_energy, matrix_improved_self_energy,
         matrix_hybridization, matrix_lattice_hybridization, MatrixEstimate,
         MatrixLehmannResult, matrix_lehmann,
+        MatrixStar, BlockChain, matrix_star, matrix_discretize, matrix_to_chain,
+        matrix_check_causality, matrix_check_moments, matrix_check_samples,
+        matrix_particle_hole, matrix_particle_pair, matrix_second_order, matrix_fermion_boson,
         MatrixDysonResult, Projection, TailFit,
     )
 

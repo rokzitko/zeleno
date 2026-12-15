@@ -117,11 +117,22 @@ $$
 
 The entries of `density` are finite samples of the prefactor $f$, including its endpoint values. For a normalized fermionic spectrum $f$ has dimensions of energy to the power $-1-p-q$. The exponents satisfy $p,q>-1$ and the logarithm orders $m,n$ are independently 0, 1 or 2. All four default to zero. For `MatrixBand` the same nonnegative scalar factors multiply a matrix-valued prefactor.
 
+There is one additional integrable case, used for the [inverse of a linear pseudogap](../examples/soft-zero/). Set `left_power=-1, left_log=-2` or `right_power=-1, right_log=-2`, leaving both opposite-edge parameters zero. At distance $d$ from the indicated edge of a band of original width $W$, this special pair means
+
+$$
+A(E)=\frac{f(E)}{d[1+\log(W/d)]^2},\qquad
+\int_0^h\frac{dx}{x[1+\log(W/x)]^2}=\frac{1}{1+\log(W/h)}.
+$$
+
+The shift by one keeps the opposite endpoint finite. The substitution $u=1/[1+\log(W/d)]$ gives a regular integration measure $du$, even when the inverse map rounds $d$ to zero. Simply ending a mesh at the smallest positive floating-point number misses finite weight. This factor supports integration, Cauchy transforms and their derivatives inside smooth panels, restriction, reweighting and exchange. Continuum–continuum convolution with such a band is unsupported.
+
 For the [BCS chain](../examples/bcs-chain/) both exponents are $-1/2$. For a flat normal-state DOS $\rho_0$, the positive-energy BCS continuum on a finite interval instead has $p=-1/2$, $q=0$ and $f(E)=\rho_0 E/\sqrt{E+\Delta}$. The outer cutoff or the contribution of the omitted high-energy states must be specified separately.
 
-Each logarithm vanishes linearly at the opposite edge. The effective algebraic exponents at the left and right edges are therefore $p+n$ and $q+m$. For a positive effective exponent the density vanishes even in the presence of a logarithmic factor. A zero of the prefactor at an endpoint also removes the divergence, since the interpolant then vanishes at least linearly. Evaluation at a divergent edge raises an exception. Logarithmic divergences at both ends of a band can be represented by a sum of contributions or by subdividing the band.
+For nonnegative orders each logarithm vanishes linearly at the opposite edge. The effective algebraic exponents at the left and right edges are therefore $p+n$ and $q+m$. For a positive effective exponent the density vanishes even in the presence of a logarithmic factor. A zero of the prefactor at an endpoint also removes the divergence, since the interpolant then vanishes at least linearly. Evaluation at a divergent edge raises an exception. Logarithmic divergences at both ends of a band can be represented by a sum of contributions or by subdividing the band.
 
-For nonzero exponents or logarithm orders, double-exponential quadrature retains the distances to the two endpoints separately. Near an interior real frequency, local subtraction of the edge factor separates a polynomial Cauchy integral, evaluated analytically, from a regular remainder, integrated numerically. Near a pure inverse-square-root threshold the analytic term includes the singular factor itself. This preserves the finite principal value even when the imaginary part is much larger. A nonzero net jump in density produces a logarithmic divergence. Mesh convergence is particularly important for roots close to a threshold, where the interpolation error in $f$ can dominate quadrature and roundoff errors.
+For nonzero exponents or logarithm orders, double-exponential quadrature retains the distances to the two endpoints separately. Near an interior real frequency, local subtraction of the edge factor separates a polynomial Cauchy integral, evaluated analytically, from a regular remainder, integrated numerically. Near a pure inverse-square-root threshold the analytic term includes the singular factor itself. This preserves the finite principal value even when the imaginary part is much larger. Mesh convergence is particularly important for roots close to a threshold, where the interpolation error in $f$ can dominate quadrature and roundoff errors.
+
+A nonzero net jump in density produces a logarithmic divergence. At a join between bands with different edge factors, the same density may round differently on the two sides. The jump test allows $32\epsilon$ times the smaller of the two sums of absolute endpoint densities of factored bands, with $\epsilon$ the double-precision machine epsilon. The tolerance is zero when either side has only ordinary polynomial panels.
 
 ### Power-law singularities and pseudogaps
 

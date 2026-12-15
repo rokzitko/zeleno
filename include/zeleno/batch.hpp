@@ -176,6 +176,7 @@ public:
       return spectrum_.tail(z,terms).value;
     }
     if (direct_) return spectrum_(z);
+    if (detail::nearby_node(spectrum_.bands(),spectrum_.poles(),z)) return spectrum_(z);
     if (!children_.empty()) {
       for (const auto &b : spectrum_.bands()) {
         const auto [l,r] = b.window;

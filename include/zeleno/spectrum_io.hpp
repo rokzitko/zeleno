@@ -133,7 +133,7 @@ inline Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = n
     detail::require(method == "linear" || (scalar && method == "steffen"),"Invalid band interpolation");
     const double p = in.number(), q = in.number();
     const Interval window{in.number(),in.number()};
-    const unsigned left_log = logs ? in.number<unsigned>() : 0, right_log = logs ? in.number<unsigned>() : 0;
+    const int left_log = logs ? in.number<int>() : 0, right_log = logs ? in.number<int>() : 0;
     in.end();
     std::vector<double> x;
     std::vector<Value> y;

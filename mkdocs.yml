@@ -10,6 +10,8 @@ nav:
   - III · Scientific and numerical reference:
       - Spectra and dispersion relations: spectra.md
       - Spectral operations for impurity solvers: solvers.md
+      - Local diagrams from spectra: diagrams.md
+      - Finite baths and error bounds: baths.md
       - Broadening of NRG spectra: nrg.md
       - Time and frequency: time.md
       - Nonequilibrium Dyson equations: contour.md

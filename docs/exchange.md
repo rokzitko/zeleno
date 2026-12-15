@@ -24,6 +24,8 @@ The first line gives the format version, `scalar` or `matrix`, dimension, number
 
 Each knot row gives energy followed by the real and imaginary parts of the prefactor, in row-major order for matrices. The `poles` line precedes rows with energy and integrated residues in the same layout. Decimal precision is sufficient to recover binary64 values.
 
+Logarithm orders are signed integers. The special order `-2` paired with power `-1` denotes the marginal factor $1/\lbrace d[1+\log(W/d)]^2\rbrace$ at distance $d$ from one edge. Both parameters at the other edge must be zero. Preserve the full knot range when exchanging an active subinterval: it sets the scale $W$ even if most of the band lies outside the window.
+
 In Python, `.h5` and `.hdf5` select HDF5 with the optional `h5py` dependency. The root attributes give `format`, `kind`, `dimension` and JSON `metadata`. Numbered groups under `bands` hold `energy` and `density` datasets plus interpolation, powers and window attributes. Version 2 also stores `left_log` and `right_log` attributes. `poles` holds `energy` and `weight`. Neither format samples discrete lines onto a frequency grid. A sampled Green's function alone, including a TRIQS mesh, does not retain the decomposition.
 
 ## Text tables in C++

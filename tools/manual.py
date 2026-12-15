@@ -54,7 +54,8 @@ for _, name in calculations():
     sections.append(text)
 
 sections.append(r"\part{Scientific and numerical reference}"+"\n\n"+chapter("spectra"))
-sections.extend(chapter(name) for name in ("solvers", "nrg", "time", "contour", "dyson", "diagnostics", "exchange"))
+sections.extend(chapter(name) for name in ("solvers", "diagrams", "baths", "nrg", "time", "contour", "dyson",
+                                            "diagnostics", "exchange"))
 sections.append(r"\part{API reference}"+"\n\n"+chapter("api"))
 sections.append(index("operations","operations"))
 
@@ -78,6 +79,9 @@ document = document.replace("(../examples/README.md)", "(#worked)").replace("(op
 document = document.replace("(../examples/operations.md)", "(#operations)")
 document = document.replace("(gf.md)", "(#greens-function-algebra-and-dmft)")
 document = document.replace("(solvers.md)", "(#spectral-operations-for-impurity-solvers)")
+document = document.replace("(diagrams.md)", "(#local-diagrams-from-spectra)")
+document = document.replace("(baths.md)", "(#finite-baths-and-error-bounds)")
+document = document.replace("(diagnostics.md)", "(#diagnostics-and-numerical-reliability)")
 document = document.replace("(related.md)", "(#scientific-motivation-and-related-software)")
 document = document.replace("(dyson.md)", "(#dyson-equations-and-hybridization)")
 document = document.replace("(exchange.md)", "(#data-exchange)")

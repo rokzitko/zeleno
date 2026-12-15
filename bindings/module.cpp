@@ -19,6 +19,7 @@ void bind_nrg(nb::module_ &);
 void bind_samples(nb::module_ &);
 void bind_gf(nb::module_ &);
 void bind_solvers(nb::module_ &);
+void bind_spectral(nb::module_ &);
 #ifdef ZELENO_WITH_EIGEN
 void bind_matrix(nb::module_ &);
 #endif
@@ -110,7 +111,7 @@ NB_MODULE(_core, m) {
     "Moment expansion value and absolute truncation bound, excluding roundoff and data errors.")
     .def_ro("value",&TailEstimate::value).def_ro("truncation_bound",&TailEstimate::truncation_bound);
   band_type<Band>(m,"Band")
-    .def(nb::init<Grid,Data,Real,Real,Interpolation,Window,unsigned,unsigned>(),"energy"_a,"density"_a,
+    .def(nb::init<Grid,Data,Real,Real,Interpolation,Window,int,int>(),"energy"_a,"density"_a,
          "left_power"_a=0.,"right_power"_a=0.,"interpolation"_a=Interpolation::linear,"window"_a=nb::none(),
          "left_log"_a=0,"right_log"_a=0);
   spectrum_type<Spectrum>(m,"Spectrum",
@@ -596,4 +597,5 @@ NB_MODULE(_core, m) {
 #endif
   bind_gf(m);
   bind_solvers(m);
+  bind_spectral(m);
 }

@@ -1,0 +1,13 @@
+import numpy as np
+import zeleno as z
+
+s = z.Spectrum.from_poles([z.Pole(-1,.5),z.Pole(1,.5)])
+moments = [s.moment(k) for k in range(3)]
+assert all(p.status == z.Status.passed for p in z.check_moments(moments,(-1,1)))
+assert z.check_moments(moments,(-.9,.9))[-1].status == z.Status.failed
+for y, error in np.loadtxt("input.dat"):
+    points, values = [1j,3j], [-.5j,1j*y]
+    p = z.check_causality(points,values,[error,error])
+    obs = z.check_samples(z.GF(s),[0,*points],[0,*values])
+    print(y,p.value,obs[-1].value,int(p.status == z.Status.failed),
+          int(p.status == z.Status.inconclusive))

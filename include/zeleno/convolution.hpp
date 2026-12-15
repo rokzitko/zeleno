@@ -35,13 +35,14 @@ struct Onset {
 };
 
 inline Onset onset(const Band &b, const Piece &p, bool left) {
+  require(!b.marginal(),"Marginal inverse logarithms require separate continuum convolution");
   const double e = left ? p.a : p.b;
   const auto v = left ? p.l : p.r;
   if (v == 0.) return {0.,1+(e == (left ? b.grid.front() : b.grid.back()) ? b.onset(left) : 0.),0};
   if (e != (left ? b.grid.front() : b.grid.back())) return {v*edge_factor(b,e),0,0};
   const double width = b.grid.back()-b.grid.front();
   return {v*std::pow(width,left ? b.right_power-b.right_log : b.left_power-b.left_log),
-          b.onset(left),left ? b.left_log : b.right_log};
+          b.onset(left),unsigned(left ? b.left_log : b.right_log)};
 }
 
 // Evaluate the panel with specified endpoint powers divided out. Distances

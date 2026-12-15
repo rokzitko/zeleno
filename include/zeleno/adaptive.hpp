@@ -32,7 +32,8 @@ struct Accuracy {
 // Each input interval is independent. Check the quarters as well as the
 // midpoint: an odd distortion of a chord is invisible at its midpoint.
 template<class F>
-auto tabulate(const std::vector<double> &seeds, F evaluate, Accuracy tol, bool edge_layer = false) {
+auto tabulate(const std::vector<double> &seeds, F evaluate, Accuracy tol, bool edge_layer = false,
+              std::optional<double> singular_edge = {}, double edge_rate = 0.) {
   using V = decltype(evaluate(0.));
   check_grid(seeds);
   std::vector<double> x{seeds.front()};
@@ -50,8 +51,10 @@ auto tabulate(const std::vector<double> &seeds, F evaluate, Accuracy tol, bool e
         const V residual = v-((1-t)*l+t*r);
         // A hard cutoff can give an inverse vanishing only as 1/log².
         // Resolve its integrated contribution even in the last few ulps.
-        const double absolute = edge_layer ?
-          tol.atol*std::sqrt((seeds.back()-seeds.front())/(b-a)) : tol.atol;
+        const double width = seeds.back()-seeds.front();
+        const bool inner = singular_edge && std::abs(e-*singular_edge) <= width/2;
+        const double absolute = !edge_layer ? tol.atol : tol.atol*
+          (inner ? std::pow(width/(b-a),edge_rate) : std::sqrt(width/(b-a)));
         return magnitude(residual) <= absolute+tol.rtol*std::max(scale,magnitude(v));
       };
       auto check = [&](double e) { return resolved(e,evaluate(e)); };

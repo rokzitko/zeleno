@@ -102,13 +102,17 @@ $$
 
 where `transfer` is the integer $m$. Use $|m|<N$ and converge `count` well beyond both the transfer and the physical excitation energies in frequency units. A finite-order tail is an approximation, even with exact moments.
 
+For the full transfer spectrum use [local diagrams from spectra](diagrams.md). The particle-hole commutator and `bubble` have opposite signs in the conventions above. The static term must be included separately at $m=0$.
+
 ## Adaptive decomposition and compression
 
 `GF.decompose_adaptive` and `MatrixGF.decompose_adaptive` use the isolated-pole search of `decompose` and refine the jump of each inverse on its continuum. Input knots and optional real `grid` points seed the interpolation. Scalar sign changes of the real part are bisected to find narrow resonances. The integrated spectral weight is checked against the $1/z$ coefficient; a mismatch raises an error. Verify the resulting propagator independently at frequencies of interest, especially for small satellite peaks. An isolated root closer to a band edge than the representable energy spacing can remain unresolved. See the [gapped bands](../examples/gapped-bands/).
 
 For scalar measures `refine` adaptively converts smooth prefactors to linear tables. `regrid` uses a supplied covering mesh, keeping window ends and zero knots. `simplify` removes redundant knots by testing the largest discrepancy from each proposed chord. `compress_poles(tolerance)` groups nonnegative residues within an energy span measured from the first line of each group. Their weighted centroid preserves the zeroth and first moments up to roundoff. Signed or complex lines need a different compression criterion.
 
-Adaptive interpolation tests the midpoint and both quarter points of a chord with `atol` and `rtol` applied to the prefactor (matrix Frobenius norm for orbital inverses). For inverse bands and continuum convolutions the absolute tolerance is multiplied by $\sqrt{W/h}$ on a subinterval of width $h$ in an output interval of width $W$, allowing for slow logarithmic convergence near a threshold. `max_points` limits each adaptive table. These are local estimates; test convergence against tighter tolerances, additional seed points and sum rules.
+Adaptive interpolation tests the midpoint and both quarter points of a chord with `atol` and `rtol` applied to the prefactor (matrix Frobenius norm for orbital inverses). For inverse bands and continuum convolutions the absolute tolerance is multiplied by $\sqrt{W/h}$ on a subinterval of width $h$ in an output interval of width $W$, allowing for slow logarithmic convergence near a threshold. The half-interval next to a classified [soft zero](gf.md) normally uses the unscaled tolerance. If only the opposite side is linear, a residual inverse logarithm remains on the side of power $p>1$; the multiplier there is $(W/h)^{\min(1,p-1)/2}$. `max_points` limits each adaptive table. These are local estimates; test convergence against tighter tolerances, additional seed points and sum rules.
+
+For a prescribed error on a set of complex frequencies or an occupation, use `compress`. The [finite bath construction](baths.md) derives its bounds and extends discretization and Lanczos tridiagonalization to positive matrix measures.
 
 ## Comparing measures
 

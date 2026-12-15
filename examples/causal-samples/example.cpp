@@ -1,0 +1,23 @@
+#include <zeleno/zeleno.hpp>
+#include <iomanip>
+#include <iostream>
+
+int main() {
+  const auto s = zeleno::Spectrum::from_poles({{-1,.5},{1,.5}});
+  const std::vector<zeleno::Complex> m{s.moment(0),s.moment(1),s.moment(2)};
+  using zeleno::Status;
+  for (auto p : zeleno::check_moments(m,zeleno::Interval{-1,1}))
+    if (p.status != Status::pass) return 1;
+  if (zeleno::check_moments(m,zeleno::Interval{-.9,.9}).back().status != Status::fail)
+    return 1;
+  for (auto [y,error] : zeleno::read_table<double,double>("input.dat")) {
+    std::vector<zeleno::Complex> z{{0,1},{0,3}}, g{{0,-.5},{0,y}};
+    const auto p = zeleno::check_causality(z,g,std::vector<double>{error,error});
+    z.insert(z.begin(),0.);
+    g.insert(g.begin(),0.);
+    const auto obs = zeleno::check_samples(zeleno::GF(s),z,g);
+    std::cout << std::setprecision(16) << y << ' ' << *p.value << ' '
+              << *obs.back().value << ' ' << (p.status == Status::fail) << ' '
+              << (p.status == Status::inconclusive) << '\n';
+  }
+}

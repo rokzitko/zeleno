@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "diagnostics.hpp"
+#include "gf.hpp"
+
+namespace zeleno {
+namespace detail {
+
+// Cyclic Hermitian Jacobi for the small dense consistency tests. Phase
+// the first column of each pair before applying a real plane rotation.
+inline double minimum_eigenvalue(std::vector<Complex> a, size_t n) {
+  double scale = 0.;
+  for (auto v : a) scale = std::max(scale,magnitude(v));
+  if (!scale) return 0.;
+  for (auto &v : a) v /= scale;
+  for (int sweep = 0; sweep < 64; ++sweep) {
+    bool done = true;
+    for (size_t p = 0; p < n; ++p) for (size_t q = p+1; q < n; ++q) {
+      const auto z = a[p*n+q];
+      const double r = std::abs(z);
+      if (r <= std::numeric_limits<double>::epsilon()) continue;
+      done = false;
+      const auto phase = z/r;
+      const double d = (a[q*n+q]-a[p*n+p]).real()/2;
+      const double t = r/(d+std::copysign(std::hypot(d,r),d));
+      const double c = 1/std::hypot(1.,t), s = t*c;
+      for (size_t k = 0; k < n; ++k) if (k != p && k != q) {
+        const auto x = a[k*n+p]*phase, y = a[k*n+q];
+        a[k*n+p] = c*x-s*y;
+        a[k*n+q] = s*x+c*y;
+        a[p*n+k] = std::conj(a[k*n+p]);
+        a[q*n+k] = std::conj(a[k*n+q]);
+      }
+      a[p*n+p] -= t*r;
+      a[q*n+q] += t*r;
+      a[p*n+q] = a[q*n+p] = 0.;
+    }
+    if (done) {
+      double v = a[0].real();
+      for (size_t k = 1; k < n; ++k) v = std::min(v,a[k*n+k].real());
+      return checked(v*scale).real();
+    }
+  }
+  throw std::runtime_error("Causality eigensystem did not converge");
+}
+
+template<class V>
+size_t check_data(std::span<const V> values, std::span<const double> errors, double atol) {
+  require(!values.empty() && (errors.empty() || errors.size() == values.size()) &&
+          atol >= 0 && std::isfinite(atol),"Invalid consistency data, errors or tolerance");
+  for (double e : errors) require(e >= 0 && std::isfinite(e),"Expected finite nonnegative absolute errors");
+  size_t d = 1;
+  if constexpr (!std::same_as<V,Complex>) d = values.front().rows();
+  for (const auto &v : values) {
+    if constexpr (std::same_as<V,Complex>) require(finite(v),"Nonfinite consistency data");
+    else require(d && size_t(v.rows()) == d && size_t(v.cols()) == d && v.allFinite(),
+                 "Expected finite square blocks of equal dimension");
+  }
+  return d;
+}
+
+template<class V>
+Complex entry(const V &v, size_t i, size_t j) {
+  if constexpr (std::same_as<V,Complex>) return v;
+  else return v(i,j);
+}
+
+// A row-sum perturbation bound on the matrix of block norms bounds the
+// spectral norm of the entire perturbation, including correlated errors.
+template<class F, class E>
+Finding positivity(std::string name, size_t count, size_t d, F value, E error, double atol) {
+  const size_t n = count*d;
+  require(n && n <= std::vector<Complex>().max_size()/n,"Consistency matrix too large");
+  std::vector<Complex> a(n*n);
+  double bound = 0., norm = 0.;
+  for (size_t i = 0; i < count; ++i) {
+    double row = 0.;
+    for (size_t j = 0; j < count; ++j) {
+      row += error(i,j);
+      for (size_t p = 0; p < d; ++p) for (size_t q = 0; q < d; ++q)
+        a[(i*d+p)*n+j*d+q] = value(i,j,p,q);
+    }
+    bound = std::max(bound,checked(row).real());
+  }
+  for (size_t i = 0; i < n; ++i) {
+    double row = 0.;
+    for (size_t j = 0; j < n; ++j) row += std::abs(a[i*n+j]);
+    norm = std::max(norm,checked(row).real());
+  }
+  const double v = minimum_eigenvalue(std::move(a),n);
+  const double tol = atol+32*n*std::numeric_limits<double>::epsilon()*norm;
+  const auto status = v < -bound-tol ? Status::fail : bound && v < bound-tol ? Status::inconclusive : Status::pass;
+  std::ostringstream note;
+  note << "Minimum eigenvalue; input perturbation bound " << bound << ", numerical tolerance " << tol;
+  return {std::move(name),status,v,0.,{},note.str()};
+}
+
+template<class V>
+Finding pick_test(std::span<const Complex> z, std::span<const V> g, std::span<const double> errors, double atol) {
+  const auto d = check_data(g,errors,atol);
+  require(g.size() == z.size(),"Frequency and sample counts differ");
+  for (auto w : z) require(finite(w) && w.imag() > 0,"Pick points must be in the upper half-plane");
+  return positivity("Pick matrix",g.size(),d,[&](size_t i, size_t j, size_t p, size_t q) {
+    return (std::conj(entry(g[j],q,p))-entry(g[i],p,q))/(z[i]-std::conj(z[j]));
+  },[&](size_t i, size_t j) {
+    return errors.empty() ? 0. : (errors[i]+errors[j])/std::abs(z[i]-std::conj(z[j]));
+  },atol);
+}
+
+template<class V>
+Report moment_tests(std::span<const V> m, std::optional<Interval> support, std::span<const double> errors, double atol) {
+  const auto d = check_data(m,errors,atol), n = m.size();
+  auto err = [&](size_t i) { return errors.empty() ? 0. : errors[i]; };
+  Report out;
+  for (size_t i = 0; i < n; ++i) {
+    double defect = 0.;
+    for (size_t p = 0; p < d; ++p) for (size_t q = 0; q < d; ++q)
+      defect = std::max(defect,std::abs(entry(m[i],p,q)-std::conj(entry(m[i],q,p)))/2);
+    if (defect > atol)
+      out.push_back({"Hermitian M"+std::to_string(i),defect > atol+err(i) ? Status::fail : Status::inconclusive,
+                     defect,0.,{},"Largest anti-Hermitian entry"});
+  }
+  auto test = [&](std::string name, std::vector<double> poly) {
+    out.push_back(positivity(name,(n+2-poly.size())/2,d,[&](size_t i, size_t j, size_t p, size_t q) {
+      Sum v;
+      for (size_t k = 0; k < poly.size(); ++k) {
+        const auto &a = m[i+j+k];
+        v += poly[k]*(.5*entry(a,p,q)+.5*std::conj(entry(a,q,p)));
+      }
+      return v.value();
+    },[&](size_t i, size_t j) {
+      double v = 0.;
+      for (size_t k = 0; k < poly.size(); ++k) v += std::abs(poly[k])*err(i+j+k);
+      return v;
+    },atol));
+  };
+  test("Hankel",{1.});
+  if (support) {
+    const auto [l,r] = *support;
+    require(l < r && std::isfinite(r-l),"Expected a finite support interval");
+    if (n%2 == 0) {
+      test("Lower support",{-l,1.});
+      test("Upper support",{r,-1.});
+    } else if (n >= 3) test("Bounded support",{-l*r,l+r,-1.});
+  }
+  return out;
+}
+
+template<class G, class V>
+Report sample_tests(const G &g, std::span<const Complex> z, std::span<const V> values,
+                    std::span<const double> errors, double atol) {
+  const auto d = check_data(values,errors,atol);
+  require(values.size() == z.size() && size_t(g.dimension()) == d,"Mismatched reference and samples");
+  Report out;
+  for (size_t i = 0; i < z.size(); ++i) {
+    const V delta = g(z[i])-values[i];
+    const double v = magnitude(delta), bound = atol+(errors.empty() ? 0. : errors[i]);
+    out.push_back({"Sample "+std::to_string(i),v <= bound ? Status::pass : Status::fail,v,bound,
+                   z[i].imag() ? z[i].imag() : z[i].real(),"Absolute discrepancy from supplied GF"});
+  }
+  return out;
+}
+} // namespace detail
+
+inline Finding check_causality(std::span<const Complex> points, std::span<const Complex> values,
+                               std::span<const double> errors = {}, double atol = 0.) {
+  return detail::pick_test(points,values,errors,atol);
+}
+inline Report check_moments(std::span<const Complex> moments, std::optional<Interval> support = {},
+                            std::span<const double> errors = {}, double atol = 0.) {
+  return detail::moment_tests(moments,support,errors,atol);
+}
+inline Report check_samples(const GF &g, std::span<const Complex> points, std::span<const Complex> values,
+                            std::span<const double> errors = {}, double atol = 1e-10) {
+  return detail::sample_tests(g,points,values,errors,atol);
+}
+} // namespace zeleno

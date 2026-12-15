@@ -33,6 +33,7 @@ auto band_type(nb::module_ &m, const char *name) {
     "Continuum on an increasing energy mesh from a to b. The array density tabulates the finite "
     "prefactor of (E-a)**left_power and (b-E)**right_power. The logarithms log((b-a)/(E-a)) "
     "and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). "
+    "The special pair power=-1, log=-2 on one edge denotes 1/[d (1+log((b-a)/d))^2] at distance d. "
     "The window restricts the support without changing the threshold energies or logarithmic scales.");
   type.def_prop_ro("grid",[](const B &b) { return array_result(b.grid); },nb::rv_policy::move)
     .def_prop_ro("density",[](const B &b) { return b.density; })

@@ -2,7 +2,9 @@
 #pragma once
 
 #include "bath.hpp"
+#include "differentiation.hpp"
 #include "samples.hpp"
+#include "zeros.hpp"
 #include <memory>
 
 namespace zeleno {
@@ -37,11 +39,12 @@ template<> struct GFOperations<Spectrum> {
 
   // The bath search normally returns residues of -M0/G. Here keep the
   // original normalization and the sign of the reciprocal itself.
-  static std::vector<Pole> poles(const Spectrum &s) {
+  static std::vector<Pole> poles(const Spectrum &s, std::span<const InverseZero> roots) {
     positive_measure(s);
     const auto levels = gap_levels(s);
     std::vector<Pole> result;
     each_gap(s.support(),[&](double l, double r) {
+      if (zero_at(roots,l) || zero_at(roots,r)) return;
       if (auto p = gap_pole(s,levels,1.,l,r)) result.push_back({p->energy,-p->weight});
     });
     return result;
@@ -49,7 +52,7 @@ template<> struct GFOperations<Spectrum> {
   static Complex density(Complex inv, Complex a) {
     return checked(-(a*std::abs(inv))*std::abs(inv));
   }
-  static std::vector<Pole> dyson_poles(Complex c, const Spectrum &s) {
+  static std::vector<Pole> dyson_poles(Complex c, const Spectrum &s, std::span<const InverseZero> roots) {
     require(c.imag() == 0.,"Dyson decomposition requires a real level");
     const auto bath = s*(-1.);
     positive_measure(bath);
@@ -64,6 +67,7 @@ template<> struct GFOperations<Spectrum> {
     const auto levels = gap_levels(bath);
     std::vector<Pole> result;
     each_gap(support,[&](double l, double r) {
+      if (zero_at(roots,l) || zero_at(roots,r)) return;
       if (auto p = gap_pole(bath,levels,1.,l,r,-c.real())) result.push_back(*p);
     });
     return result;
@@ -74,7 +78,7 @@ template<> struct GFOperations<Spectrum> {
 // interpolate across a gap, or infer the weight of a line from its height.
 template<class S, class F>
 auto inverse_bands(const S &s, std::span<const double> grid, F evaluate,
-                   const std::optional<Accuracy> &adaptive) {
+                   const std::optional<Accuracy> &adaptive, std::span<const InverseZero> roots, bool dyson) {
   using Ops = GFOperations<S>;
   using V = typename Ops::Value;
   std::vector<typename Ops::BandType> bands;
@@ -105,6 +109,7 @@ auto inverse_bands(const S &s, std::span<const double> grid, F evaluate,
       x.erase(std::unique(x.begin(),x.end()),x.end());
     }
     auto inverse_at = [&](double e) -> V {
+      if constexpr (std::same_as<S,Spectrum>) if (zero_at(roots,e)) return 0.;
       try {
         return evaluate(e);
       } catch (const std::domain_error &) {
@@ -181,6 +186,27 @@ auto inverse_bands(const S &s, std::span<const double> grid, F evaluate,
           sign = v;
         }
         unique_grid(x);
+        std::vector<double> split{l,r};
+        for (const auto &q : roots) if (l < q.energy && q.energy < r) split.push_back(q.energy);
+        unique_grid(split);
+        if (split.size() > 2 || zero_at(roots,l) || zero_at(roots,r)) {
+          for (size_t j = 1; j < split.size(); ++j) {
+            const double a = split[j-1], b = split[j];
+            const auto left = zero_at(roots,a), right = zero_at(roots,b);
+            auto segment = [&](double lo, double hi, const InverseZero *root) {
+              std::vector<double> seeds{lo,hi};
+              for (double v : x) if (lo < v && v < hi) seeds.push_back(v);
+              unique_grid(seeds);
+              singular_band(bands,s,*root,dyson,std::move(seeds),sample,*adaptive);
+            };
+            if (left && right) {
+              const double m = std::midpoint(a,b);
+              segment(a,m,left);
+              segment(m,b,right);
+            } else segment(a,b,left ? left : right);
+          }
+          continue;
+        }
       }
       auto table = tabulate(x,sample,*adaptive,true);
       x = std::move(table.first);
@@ -203,7 +229,7 @@ class GreenFunction {
   using Value = typename Ops::Value;
   using Self = GreenFunction;
   static constexpr bool scalar = std::same_as<Measure,Spectrum>;
-  enum class Op { spectral, sum, difference, scale, inverse, compose };
+  enum class Op { spectral, sum, difference, scale, inverse, compose, product, projection };
   struct Representation {
     Measure spectrum;
     Value constant, linear;
@@ -212,6 +238,7 @@ class GreenFunction {
   int dim_;
   std::shared_ptr<const Representation> rep_;
   std::shared_ptr<const Self> left_, right_;
+  std::shared_ptr<const Value> basis_;
   Complex factor_ = 1.;
 
   GreenFunction(Op op, const Self &a) : op_(op), dim_(a.dim_), left_(std::make_shared<Self>(a)) {}
@@ -228,6 +255,88 @@ class GreenFunction {
   }
   Value zero() const { return 0.*Ops::identity(dim_); }
   Value checked(Value v) const { Ops::check(v,dim_); return v; }
+
+  Value projected(const Value &a) const {
+    if constexpr (!scalar) return basis_->adjoint()*a*(*basis_);
+    else return a;
+  }
+
+  enum class Map { transpose, adjoint, reflect };
+  Self mapped(Map map) const {
+    const bool adj = map == Map::adjoint, reflect = map == Map::reflect;
+    if (rep_) {
+      auto apply = [&](const Value &v) -> Value {
+        if (reflect) return v;
+        if constexpr (scalar) return adj ? std::conj(v) : v;
+        else if (adj) return v.adjoint();
+        else return v.transpose();
+      };
+      auto s = reflect ? rep_->spectrum.reflected()*(-1.) : rep_->spectrum;
+      if (!reflect) {
+        auto bands = s.bands();
+        auto poles = s.poles();
+        for (auto &b : bands) for (auto &v : b.density) v = apply(v);
+        for (auto &p : poles) p.weight = apply(p.weight);
+        s = Ops::make(std::move(bands),std::move(poles),dim_);
+      }
+      return Self(std::move(s),apply(rep_->constant),Value((reflect ? -1. : 1.)*apply(rep_->linear)));
+    }
+    if constexpr (scalar) {
+      if (reflect && op_ == Op::compose) return (*left_)(right_->mapped(map));
+    }
+    auto a = left_->mapped(map);
+    if (op_ == Op::scale) return a*(adj ? std::conj(factor_) : factor_);
+    if (op_ == Op::inverse) return a.inverse();
+    if constexpr (!scalar) if (op_ == Op::projection)
+      return a.project(map == Map::transpose ? Value(basis_->conjugate()) : *basis_);
+    auto b = right_->mapped(map);
+    if (op_ == Op::product && !reflect) return b*a;
+    return Self(op_,a,b);
+  }
+
+  // A full-rank pole W/(z-e) of the operand gives a removable zero of
+  // its inverse. At coincidence the derivative there is W^{-1}.
+  std::optional<Value> invertible_residue(Complex z) const {
+    if (z.imag() != 0. || !rep_ || rep_->spectrum.poles().empty()) return {};
+    if constexpr (scalar) {
+      detail::Sum w;
+      for (auto p : rep_->spectrum.poles()) if (p.energy == z.real()) w += p.weight;
+      if (w.value() != 0.) return w.value();
+    } else {
+      Value w = zero();
+      for (const auto &p : rep_->spectrum.poles()) if (p.energy == z.real()) w += p.weight;
+      if (!detail::zero(w) && w.fullPivLu().isInvertible()) return w;
+    }
+    return {};
+  }
+
+  Value divided(Complex z, Complex w) const {
+    if (rep_) {
+      if constexpr (scalar) return rep_->linear+detail::spectral_difference(rep_->spectrum,z,w);
+      else {
+        Value v = rep_->linear;
+        for (int i = 0; i < dim_; ++i) for (int j = 0; j < dim_; ++j)
+          v(i,j) += detail::spectral_difference(rep_->spectrum.element(i,j),z,w);
+        return v;
+      }
+    }
+    if constexpr (scalar) if (op_ == Op::compose)
+      return left_->divided((*right_)(z),(*right_)(w))*right_->divided(z,w);
+    if (op_ == Op::inverse) {
+      if (auto v = left_->invertible_residue(z)) {
+        if (z == w) return Ops::invert(*v);
+        return evaluate(w)/(w-z);
+      }
+      if (left_->invertible_residue(w)) return evaluate(z)/(z-w);
+    }
+    const Value a = left_->divided(z,w);
+    if (op_ == Op::scale) return factor_*a;
+    if (op_ == Op::projection) return projected(a);
+    if (op_ == Op::inverse) return -evaluate(z)*a*evaluate(w);
+    const Value b = right_->divided(z,w);
+    if (op_ == Op::product) return a*(*right_)(w)+(*left_)(z)*b;
+    return a+(op_ == Op::sum ? 1. : -1.)*b;
+  }
 
   // Keep the affine terms out of sums at large frequency. With F=zG-M0
   // and Q=zF-M1, G^-1 = zA - A M1 A - A (Q - F G^-1 F) A, A=M0^-1.
@@ -280,24 +389,39 @@ class GreenFunction {
     }
     return left_->far(z) && (!right_ || right_->far(z));
   }
+  // At a threshold the constant parts of z-level and Delta can cancel
+  // exactly. Keep the two small variations separate until after summing
+  // those constants, even for a lazy linear combination of spectra.
+  bool local_sum(Complex z, Complex scale, detail::Sum &sum) const requires scalar {
+    if (rep_) {
+      const auto &s = rep_->spectrum;
+      if (!s.bands().empty() || !s.poles().empty()) {
+        const auto e = detail::nearby_node(s.bands(),s.poles(),z);
+        if (!e) return false;
+        sum += scale*s(*e);
+        sum += scale*(z-*e)*detail::deflated(s.bands(),s.poles(),*e,z);
+      }
+      sum += scale*rep_->constant;
+      sum += scale*rep_->linear*z;
+      return true;
+    }
+    if (op_ == Op::scale) return left_->local_sum(z,scale*factor_,sum);
+    if (op_ != Op::sum && op_ != Op::difference) return false;
+    return left_->local_sum(z,scale,sum) && right_->local_sum(z,op_ == Op::sum ? scale : -scale,sum);
+  }
   Value evaluate(Complex z) const {
+    if constexpr (scalar) {
+      if ((rep_ && !proper()) || op_ == Op::sum || op_ == Op::difference) {
+        detail::Sum sum;
+        if (local_sum(z,1.,sum)) return sum.value();
+      }
+    }
     if (rep_) return rep_->linear*z+rep_->constant+rep_->spectrum(z);
+    if (op_ == Op::product) return left_->evaluate(z)*right_->evaluate(z);
+    if (op_ == Op::projection) return projected(left_->evaluate(z));
     if (op_ == Op::scale) return factor_*left_->evaluate(z);
     if (op_ == Op::inverse) {
-      // A genuine line is a removable singularity of the reciprocal
-      // when the residue spans the entire space.
-      if (z.imag() == 0. && left_->rep_) {
-        const auto &lines = left_->rep_->spectrum.poles();
-        if constexpr (scalar) {
-          detail::Sum w;
-          for (auto p : lines) if (p.energy == z.real()) w += p.weight;
-          if (w.value() != 0.) return 0.;
-        } else if (!lines.empty()) {
-          Value w = zero();
-          for (const auto &p : lines) if (p.energy == z.real()) w += p.weight;
-          if (!detail::zero(w) && w.fullPivLu().isInvertible()) return zero();
-        }
-      }
+      if (left_->invertible_residue(z)) return zero();
       return Ops::invert(left_->evaluate(z));
     }
     if constexpr (scalar) {
@@ -342,7 +466,19 @@ class GreenFunction {
       }
       return r;
     }
+    if (op_ == Op::product) {
+      const auto a = left_->series(count+1), b = right_->series(count+1);
+      detail::require(detail::zero(Value(a[0]*b[0])),"Product grows faster than a linear polynomial");
+      std::vector<Value> r(count,zero());
+      for (unsigned j = 0; j < count; ++j)
+        for (unsigned k = 0; k <= j+1; ++k) r[j] += a[k]*b[j+1-k];
+      return r;
+    }
     auto a = left_->series(count);
+    if (op_ == Op::projection) {
+      for (auto &v : a) v = projected(v);
+      return a;
+    }
     if (op_ == Op::scale) {
       for (auto &v : a) v *= factor_;
       return a;
@@ -416,6 +552,47 @@ public:
   GreenFunction inverse() const {
     return op_ == Op::inverse ? *left_ : Self(Op::inverse,*this);
   }
+  Value divided_difference(Complex z, Complex w) const {
+    detail::require(detail::finite(z) && detail::finite(w),"Nonfinite divided difference argument");
+    if (z.imag() == 0.) z.imag(0.);
+    if (w.imag() == 0.) w.imag(0.);
+    return checked(divided(z,w));
+  }
+  Value derivative(Complex z) const { return divided_difference(z,z); }
+  GreenFunction adjoint() const { return mapped(Map::adjoint); }
+  GreenFunction transpose() const requires (!scalar) { return mapped(Map::transpose); }
+  GreenFunction reflected() const { return mapped(Map::reflect); }
+  GreenFunction project(const Value &u) const requires (!scalar) {
+    detail::require(u.rows() == dim_ && u.cols() && u.cols() <= dim_ && u.allFinite() &&
+                    (u.adjoint()*u-Ops::identity(int(u.cols()))).stableNorm() <= 1e-12*dim_,
+                    "Projection requires orthonormal columns");
+    Self r(Op::projection,*this);
+    r.dim_ = int(u.cols());
+    r.basis_ = std::make_shared<Value>(u);
+    if (!rep_) return r;
+    auto bands = spectrum().bands();
+    auto poles = spectrum().poles();
+    for (auto &b : bands) for (auto &a : b.density) a = r.projected(a);
+    for (auto &p : poles) p.weight = r.projected(p.weight);
+    return Self(Ops::make(std::move(bands),std::move(poles),r.dim_),r.projected(constant()),r.projected(linear()));
+  }
+  GreenFunction schur_complement(std::span<const int> keep) const requires (!scalar) {
+    // Pad the discarded block by I on the retained subspace. This requires
+    // only D to be invertible, even at a zero of A-B D^{-1} C.
+    detail::require(!keep.empty() && keep.size() <= size_t(dim_),"Invalid retained block size");
+    Value u = Value::Zero(dim_,keep.size()), q = Ops::identity(dim_);
+    for (size_t j = 0; j < keep.size(); ++j) {
+      const int i = keep[j];
+      detail::require(i >= 0 && i < dim_ && q(i,i) != 0.,"Invalid or duplicate orbital");
+      u(i,j) = 1.;
+      q(i,i) = 0.;
+    }
+    const Self a(q), p(Value(Ops::identity(dim_)-q));
+    return (*this-(*this)*a*(a*(*this)*a+p).inverse()*a*(*this)).project(u);
+  }
+  GreenFunction operator*(const Self &g) const { return Self(Op::product,*this,g); }
+  GreenFunction operator*(const Value &c) const requires (!scalar) { return *this*Self(c); }
+  friend Self operator*(const Value &c, const Self &g) requires (!scalar) { return Self(c)*g; }
   GreenFunction operator+(const Self &g) const { return Self(Op::sum,*this,g); }
   GreenFunction operator-(const Self &g) const { return Self(Op::difference,*this,g); }
   GreenFunction operator-() const { return *this*(-1.); }
@@ -471,8 +648,10 @@ public:
 private:
   GreenFunction decomposition(std::span<const double> grid, const std::optional<detail::Accuracy> &adaptive) const {
     if (rep_) return *this;
+    if (op_ == Op::product) throw std::domain_error("Products may contain higher-order poles");
     if (op_ == Op::compose) throw std::domain_error("No spectral decomposition of a general composition");
     const auto a = left_->decomposition(grid,adaptive);
+    if constexpr (!scalar) if (op_ == Op::projection) return a.project(*basis_);
     if (op_ == Op::scale)
       return Self(a.spectrum()*factor_,Value(a.constant()*factor_),Value(a.linear()*factor_));
     if (op_ == Op::sum || op_ == Op::difference) {
@@ -494,9 +673,18 @@ private:
     detail::require(a.proper() || dyson,"Expected a pure spectral input or a Dyson denominator");
     const Value slope = dyson ? zero() : Ops::invert(s.moment(0));
     const Value offset = dyson ? zero() : Value(-slope*s.moment(1)*slope);
-    auto poles = dyson ? Ops::dyson_poles(a.constant(),s) : Ops::poles(s);
+    std::vector<InverseZero> roots;
+    auto poles = [&] {
+      if constexpr (scalar) {
+        if (adaptive) roots = dyson ? embedded_zeros(s*(-1.),-a.constant().real()) : embedded_zeros(s);
+        auto p = dyson ? Ops::dyson_poles(a.constant(),s,roots) : Ops::poles(s,roots);
+        for (const auto &q : roots) if (q.weight) p.push_back({q.energy,dyson ? q.weight : -q.weight});
+        std::sort(p.begin(),p.end(),[](auto p, auto q) { return p.energy < q.energy; });
+        return p;
+      } else return dyson ? Ops::dyson_poles(a.constant(),s) : Ops::poles(s);
+    }();
     const auto inv = a.inverse();
-    auto bands = detail::inverse_bands(s,grid,[&](double e) { return inv(e); },adaptive);
+    auto bands = detail::inverse_bands(s,grid,[&](double e) { return inv(e); },adaptive,roots,dyson);
     auto measure = Ops::make(std::move(bands),std::move(poles),dim_);
     if (adaptive && !measure.bands().empty()) {
       // Local probes can miss a very narrow peak. Check the integrated

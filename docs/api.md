@@ -66,15 +66,15 @@ void validate() const
 
 ### Band
 
-Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The window restricts the support without changing the threshold energies or logarithmic scales.
+Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The special pair power=-1, log=-2 on one edge denotes 1/[d (1+log((b-a)/d))^2] at distance d. The window restricts the support without changing the threshold energies or logarithmic scales.
 
 `grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
 ```text
 Band(energy: Seq[float], density: Seq[complex], left_power: float = 0.0, right_power: float = 0.0, interpolation: Interpolation = Interpolation.linear, window: tuple[float, float] | None = None, left_log: int = 0, right_log: int = 0)
 <zeleno/bands.hpp>
-Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
-Band(std::vector<double> energy, const std::vector<double> &density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
+Band(std::vector<double> energy, std::vector<Complex> density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, int left_log = 0, int right_log = 0)
+Band(std::vector<double> energy, const std::vector<double> &density, double left_power = 0., double right_power = 0., Interpolation interpolation = Interpolation::linear, std::optional<Interval> window = {}, int left_log = 0, int right_log = 0)
 ```
 
 ### BathSeparation
@@ -86,6 +86,54 @@ Matched inverse and self-energy poles, signed residue difference, status and opt
 ```text
 <zeleno/bath.hpp>
 ```
+
+### BlockChain
+
+Finite block continued fraction. Hopping maps a block to the following block.
+
+`coupling`, `onsite`, `hopping`.
+
+```text
+BlockChain(coupling: Matrix, onsite: Seq[Matrix], hopping: Seq[Matrix])
+<zeleno/matrix_chain.hpp>
+BlockChain(Matrix coupling, std::vector<Matrix> onsite, std::vector<Matrix> hopping)
+```
+
+### BlockChain evaluation
+
+Evaluate the matrix continued fraction including the initial coupling.
+
+```text
+BlockChain instance(z: complex) -> Matrix
+<zeleno/matrix_chain.hpp>
+Matrix operator()(Complex z) const
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `chain(w)`.
+
+### BlockChain.spectrum
+
+Recover matrix residues from the eigenstates of the finite chain.
+
+```text
+BlockChain.spectrum() -> MatrixSpectrum
+<zeleno/matrix_chain.hpp>
+MatrixSpectrum spectrum() const
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `chain.spectrum()`.
+
+### BlockChain.truncated
+
+Keep the specified number of blocks from the coupled end.
+
+```text
+BlockChain.truncated(sites: int) -> BlockChain
+<zeleno/matrix_chain.hpp>
+BlockChain truncated(size_t sites) const
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `chain.truncated(1)`.
 
 ### CompletedTransform
 
@@ -105,6 +153,16 @@ Real-time component derived from the two independent lesser and greater tables.
 
 ```text
 <zeleno/wigner.hpp>
+```
+
+### Compression
+
+Centroid measure and absolute compression bounds, excluding integration and rounding errors.
+
+`spectrum`, `bounds`, `occupation_bound`.
+
+```text
+<zeleno/compression.hpp>
 ```
 
 ### Contour
@@ -210,6 +268,18 @@ GF operator()(const GF &argument) const
 
 [Green's function algebra](../examples/gf-algebra/): `G(1j*np.pi/8)`.
 
+### GF.adjoint
+
+Analytic adjoint G(conj(z)) dagger. Adjoint each spectral coefficient.
+
+```text
+GF.adjoint() -> GF
+<zeleno/gf.hpp>
+GF adjoint() const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `d.adjoint()`.
+
 ### GF.decompose
 
 Return an explicit GF with linear, constant and spectrum fields. For inverses of positive spectra, isolated gap residues carry the sign of the inverse. Also accepts causal Dyson denominators with unit slope. Supply an increasing real energy grid for linearly interpolated continua. Pure lines need no grid.
@@ -224,7 +294,7 @@ GF decompose(std::span<const double> grid = {}) const
 
 ### GF.decompose_adaptive
 
-Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. The tolerances control a local interpolation estimate, not the pole search.
+Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. Scalar soft zeros are classified by their one-sided powers, with inverse lines stored separately. Tolerances control the interpolation estimate, not the pole search.
 
 ```text
 GF.decompose_adaptive(grid: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> GF
@@ -233,6 +303,30 @@ GF decompose_adaptive(std::span<const double> grid = {}, double atol = 1e-8, dou
 ```
 
 [Gapped bands](../examples/gapped-bands/): `delta.decompose_adaptive()`.
+
+### GF.derivative
+
+Analytical frequency derivative, including the retarded boundary on smooth panels.
+
+```text
+GF.derivative(z: complex) -> complex
+<zeleno/gf.hpp>
+Complex derivative(Complex z) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `d.derivative(w)`.
+
+### GF.divided_difference
+
+Return (G(z)-G(w))/(z-w), using the derivative at coincidence and ordered product and inverse rules.
+
+```text
+GF.divided_difference(z: complex, w: complex) -> complex
+<zeleno/gf.hpp>
+Complex divided_difference(Complex z, Complex w) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `d.divided_difference(w, v)`.
 
 ### GF.frequency
 
@@ -269,6 +363,18 @@ GF inverse() const
 ```
 
 [Green's function algebra](../examples/gf-algebra/): `local.inverse()`.
+
+### GF.reflected
+
+Return G(-z) off axis. Real input selects the upper rim of the new function.
+
+```text
+GF.reflected() -> GF
+<zeleno/gf.hpp>
+GF reflected() const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `d.reflected()`.
 
 ### GF.to_iw
 
@@ -337,6 +443,16 @@ Linear segments or shape-preserving Steffen cubics for scalar densities.
 
 ```text
 <zeleno/interpolation.hpp>
+```
+
+### InverseZero
+
+Soft zero with one-sided input exponents, coefficients and positive inverse pole weight.
+
+`energy`, `weight`, `left_power`, `right_power`, `left_coefficient`, `right_coefficient`.
+
+```text
+<zeleno/zeros.hpp>
 ```
 
 ### Jackknife
@@ -541,14 +657,14 @@ Bracketing frequencies, secant residue and measured or interpolated damping at z
 
 ### MatrixBand
 
-Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The window restricts the support without changing the threshold energies or logarithmic scales.
+Continuum on an increasing energy mesh from a to b. The array density tabulates the finite prefactor of `(E-a)**left_power` and `(b-E)**right_power`. The logarithms log((b-a)/(E-a)) and log((b-a)/(b-E)) enter with powers left_log and right_log, respectively (0, 1 or 2). The special pair power=-1, log=-2 on one edge denotes 1/[d (1+log((b-a)/d))^2] at distance d. The window restricts the support without changing the threshold energies or logarithmic scales.
 
 `grid`, `density`, `left_power`, `right_power`, `left_log`, `right_log`, `window`, `interpolation`.
 
 ```text
 MatrixBand(energy: Seq[float], density: Seq[Matrix], left_power: float = 0.0, right_power: float = 0.0, window: tuple[float, float] | None = None, left_log: int = 0, right_log: int = 0)
 <zeleno/matrix_spectrum.hpp>
-MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0., std::optional<Interval> window = {}, unsigned left_log = 0, unsigned right_log = 0)
+MatrixBand(std::vector<double> energy, std::vector<Matrix> density, double left_power = 0., double right_power = 0., std::optional<Interval> window = {}, int left_log = 0, int right_log = 0)
 ```
 
 ### MatrixBathSeparation
@@ -620,6 +736,18 @@ std::vector<Matrix> operator()(std::span<const double> points) const
 
 [Two-orbital DMFT](../examples/matrix-dmft/): `G(iw)`.
 
+### MatrixGF.adjoint
+
+Analytic adjoint G(conj(z)) dagger. Adjoint each spectral coefficient.
+
+```text
+MatrixGF.adjoint() -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF adjoint() const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.adjoint()`.
+
 ### MatrixGF.decompose
 
 Return an explicit GF with linear, constant and spectrum fields. For inverses of positive spectra, isolated gap residues carry the sign of the inverse. Also accepts causal Dyson denominators with unit slope. Supply an increasing real energy grid for linearly interpolated continua. Pure lines need no grid.
@@ -634,7 +762,7 @@ MatrixGF decompose(std::span<const double> grid = {}) const
 
 ### MatrixGF.decompose_adaptive
 
-Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. The tolerances control a local interpolation estimate, not the pole search.
+Decompose supported inverses with adaptive continuum sampling. Optional grid points seed narrow features. Scalar soft zeros are classified by their one-sided powers, with inverse lines stored separately. Tolerances control the interpolation estimate, not the pole search.
 
 ```text
 MatrixGF.decompose_adaptive(grid: Seq[float] = [], atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixGF
@@ -643,6 +771,30 @@ MatrixGF decompose_adaptive(std::span<const double> grid = {}, double atol = 1e-
 ```
 
 [Orbital Lehmann representation](../examples/matrix-lehmann/): `z.MatrixGF(s).inverse().decompose_adaptive()`.
+
+### MatrixGF.derivative
+
+Analytical frequency derivative, including the retarded boundary on smooth panels.
+
+```text
+MatrixGF.derivative(z: complex) -> Matrix
+<zeleno/matrix_gf.hpp>
+Matrix derivative(Complex z) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.derivative(w)`.
+
+### MatrixGF.divided_difference
+
+Return (G(z)-G(w))/(z-w), using the derivative at coincidence and ordered product and inverse rules.
+
+```text
+MatrixGF.divided_difference(z: complex, w: complex) -> Matrix
+<zeleno/matrix_gf.hpp>
+Matrix divided_difference(Complex z, Complex w) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.divided_difference(w,v)`.
 
 ### MatrixGF.frequency
 
@@ -679,6 +831,54 @@ MatrixGF inverse() const
 ```
 
 [Two-orbital DMFT](../examples/matrix-dmft/): `G.inverse()`.
+
+### MatrixGF.project
+
+Return U dagger G U. Orthogonal columns of unit norm select or rotate orbitals.
+
+```text
+MatrixGF.project(basis: Matrix) -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF project(const Matrix &u) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.project(np.array([[1.0], [0.0]]))`.
+
+### MatrixGF.reflected
+
+Return G(-z) off axis. Real input selects the upper rim of the new function.
+
+```text
+MatrixGF.reflected() -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF reflected() const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.reflected()`.
+
+### MatrixGF.schur_complement
+
+Eliminate complementary orbitals D to obtain A - B D^-1 C in the given zero-based order.
+
+```text
+MatrixGF.schur_complement(keep: Seq[int]) -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF schur_complement(std::span<const int> keep) const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `den.schur_complement([0])`.
+
+### MatrixGF.transpose
+
+Transpose in orbital space without conjugating frequency or coefficients.
+
+```text
+MatrixGF.transpose() -> MatrixGF
+<zeleno/matrix_gf.hpp>
+MatrixGF transpose() const
+```
+
+[Downfolding a dimer](../examples/matrix-downfold/): `g.transpose()`.
 
 ### MatrixLehmannResult
 
@@ -733,7 +933,7 @@ MatrixSpectrum instance(z: complex) -> Matrix
 Matrix operator()(Complex z) const
 ```
 
-[Matrix completion](../examples/matrix-thermal/): `fermion(1j)`.
+[Rank loss in a block chain](../examples/matrix-block-chain/): `d(w)`.
 
 ### MatrixSpectrum.boson_time
 
@@ -889,7 +1089,7 @@ MatrixSpectrum.moment(n: int) -> Matrix
 Matrix moment(unsigned n) const
 ```
 
-[Nambu sum rules](../examples/matrix-subgap/): `s.moment(0)`.
+[Rank loss in a block chain](../examples/matrix-block-chain/): `s.moment(k)`.
 
 ### MatrixSpectrum.moment_about
 
@@ -1046,6 +1246,42 @@ MatrixSpectrum without_poles() const
 ```
 
 [Nambu sum rules](../examples/matrix-subgap/): `s.without_poles()`.
+
+### MatrixStar
+
+Independent real bath levels, one complex coupling row per level.
+
+`energies`, `coupling`.
+
+```text
+MatrixStar(energies: Seq[float], coupling: Matrix)
+<zeleno/matrix_chain.hpp>
+MatrixStar(std::vector<double> energies, Matrix coupling)
+```
+
+### MatrixStar evaluation
+
+Evaluate V dagger (z-E)^-1 V.
+
+```text
+MatrixStar instance(z: complex) -> Matrix
+<zeleno/matrix_chain.hpp>
+Matrix operator()(Complex z) const
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `star(w)`.
+
+### MatrixStar.spectrum
+
+Combine the residues of exactly degenerate levels.
+
+```text
+MatrixStar.spectrum() -> MatrixSpectrum
+<zeleno/matrix_chain.hpp>
+MatrixSpectrum spectrum() const
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `star.spectrum()`.
 
 ### MatsubaraGF
 
@@ -1579,7 +1815,7 @@ Spectrum.from_poles(poles: Seq[Pole]) -> Spectrum
 static Spectrum from_poles(std::vector<Pole> poles)
 ```
 
-[Finite-band resonant level](../examples/bound-level/): `z.Spectrum.from_poles([p])`.
+[Diagrams for a single level](../examples/local-diagrams/): `z.Spectrum.from_poles([z.Pole(e, 1)])`.
 
 ### Spectrum.gaps
 
@@ -2150,6 +2386,42 @@ Complex chain(Complex z, double D = 1)
 
 [Chain, square and Lieb DOS](../examples/lattice-dos/): `z.chain(w)`.
 
+### check_causality
+
+Minimum Pick eigenvalue for upper-half-plane samples. Optional absolute errors are norm bounds per sample. Inconclusive means that perturbations can affect the decision.
+
+```text
+check_causality(points: Seq[complex], values: Seq[complex], errors: Seq[float] = [], atol: float = 0.0) -> Finding
+<zeleno/causality.hpp>
+Finding check_causality(std::span<const Complex> points, std::span<const Complex> values, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.check_causality(points, values, [error, error])`.
+
+### check_moments
+
+Check Hermiticity and Hankel positivity from M0 onward. A finite support interval adds localizing matrices. Use consistent energy scaling for the moments and the interval.
+
+```text
+check_moments(moments: Seq[complex], support: tuple[float, float] | None = None, errors: Seq[float] = [], atol: float = 0.0) -> list[Finding]
+<zeleno/causality.hpp>
+Report check_moments(std::span<const Complex> moments, std::optional<Interval> support = {}, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.check_moments(moments, (-1, 1))`.
+
+### check_samples
+
+Compare real and complex samples to one supplied GF. Test the absolute or Frobenius residual at each point against atol plus its absolute measurement error.
+
+```text
+check_samples(g: GF, points: Seq[complex], values: Seq[complex], errors: Seq[float] = [], atol: float = 1e-10) -> list[Finding]
+<zeleno/causality.hpp>
+Report check_samples(const GF &g, std::span<const Complex> points, std::span<const Complex> values, std::span<const double> errors = {}, double atol = 1e-10)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.check_samples(z.GF(s), [0, *points], [0, *values])`.
+
 ### compare_self_energy
 
 Compare ratio and symmetric estimators from aligned propagator and composite samples. Report the largest disagreement before damping correction.
@@ -2209,6 +2481,18 @@ CompletedTransform<Complex> completed_transform(const Spectrum &s, Complex z, st
 ```
 
 [Inverse-square tails](../examples/spectral-tail/): `z.completed_transform(s, q, [0.0, 0.0, 0.25])`.
+
+### compress
+
+Adaptively replace a positive measure by centroids until every off-axis resolvent and optional positive-temperature occupation bound is at most atol. Retain all input lines by default.
+
+```text
+compress(spectrum: Spectrum, mesh: Seq[complex], atol: float, temperature: float | None = None, max_poles: int = 100000, preserve_poles: bool = True) -> Compression
+<zeleno/compression.hpp>
+Compression compress(const Spectrum &s, std::span<const Complex> mesh, double atol, std::optional<double> temperature = {}, size_t max_poles = 100000, bool preserve_poles = true)
+```
+
+[Controlled bath compression](../examples/controlled-bath/): `z.compress(s, [1j], tol, temperature=0.5)`.
 
 ### contour_dyson
 
@@ -2408,6 +2692,18 @@ DysonSeries dyson(std::span<const Complex> g0, std::span<const Complex> sigma)
 
 [Bethe DMFT step](../examples/bethe-step/): `z.dyson(weiss, sigma)`.
 
+### embedded_zeros
+
+Classify scalar zeros at soft density knots and band edges. Weight refers to -1/G, or to 1/(z-level-Delta) if a level is supplied. Open gaps are excluded.
+
+```text
+embedded_zeros(spectrum: Spectrum, level: float | None = None) -> list[InverseZero]
+<zeleno/zeros.hpp>
+std::vector<InverseZero> embedded_zeros(const Spectrum &s, std::optional<double> level = {})
+```
+
+[Inverse of a pseudogap](../examples/soft-zero/): `z.embedded_zeros(s)`.
+
 ### fermi
 
 Return the Fermi factor at energy relative to mu. Temperature is nonnegative; at T=0 the value at zero is one half.
@@ -2419,6 +2715,18 @@ double fermi(double energy, double temperature)
 ```
 
 [Orbital Lehmann representation](../examples/matrix-lehmann/): `z.fermi(e, 1 / beta)`.
+
+### fermion_boson
+
+Fermion and boson commutator measures at E+F with weight 1+nB(F)-f(E). A static bosonic correlation contributes static_weight times the fermion spectrum.
+
+```text
+fermion_boson(a: Spectrum, b: Spectrum, temperature: float, static_weight: complex = 0.0, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> Spectrum
+<zeleno/diagrams.hpp>
+Spectrum fermion_boson(const Spectrum &a, const Spectrum &b, double temperature, Complex static_weight = 0., double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Diagrams for a single level](../examples/local-diagrams/): `z.fermion_boson(a, b, t)`.
 
 ### fit_tail
 
@@ -2686,6 +2994,42 @@ std::vector<MatrixPole> matrix_bound_states(const Matrix &level, const MatrixSpe
 
 [Andreev bound states](../examples/matrix-andreev/): `z.matrix_bound_states(h, bath, -d, d)`.
 
+### matrix_check_causality
+
+Minimum Pick eigenvalue for upper-half-plane samples. Optional absolute errors are norm bounds per sample. Inconclusive means that perturbations can affect the decision.
+
+```text
+matrix_check_causality(points: Seq[complex], values: Seq[Matrix], errors: Seq[float] = [], atol: float = 0.0) -> Finding
+<zeleno/matrix_causality.hpp>
+Finding matrix_check_causality(std::span<const Complex> points, std::span<const Matrix> values, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_causality(points, values)`.
+
+### matrix_check_moments
+
+Check Hermiticity and Hankel positivity from M0 onward. A finite support interval adds localizing matrices. Use consistent energy scaling for the moments and the interval.
+
+```text
+matrix_check_moments(moments: Seq[Matrix], support: tuple[float, float] | None = None, errors: Seq[float] = [], atol: float = 0.0) -> list[Finding]
+<zeleno/matrix_causality.hpp>
+Report matrix_check_moments(std::span<const Matrix> moments, std::optional<Interval> support = {}, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_moments(m, (-1, 2))`.
+
+### matrix_check_samples
+
+Compare real and complex samples to one supplied GF. Test the absolute or Frobenius residual at each point against atol plus its absolute measurement error.
+
+```text
+matrix_check_samples(g: MatrixGF, points: Seq[complex], values: Seq[Matrix], errors: Seq[float] = [], atol: float = 1e-10) -> list[Finding]
+<zeleno/matrix_causality.hpp>
+Report matrix_check_samples(const MatrixGF &g, std::span<const Complex> points, std::span<const Matrix> values, std::span<const double> errors = {}, double atol = 1e-10)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_samples(z.MatrixGF(d), points, values)`.
+
 ### matrix_completed_boson_time
 
 Include matrix commutator tails and subtract an optional static correlation matrix of matching dimension.
@@ -2734,6 +3078,18 @@ CompletedTransform<Matrix> matrix_completed_transform(const MatrixSpectrum &s, C
 
 [Matrix completion](../examples/matrix-thermal/): `z.matrix_completed_transform(fermion, 1j, c)`.
 
+### matrix_discretize
+
+Match matrix mass and first moment in each connected bin. Retain explicit poles.
+
+```text
+matrix_discretize(spectrum: MatrixSpectrum, edges: Seq[float]) -> MatrixSpectrum
+<zeleno/matrix_chain.hpp>
+MatrixSpectrum matrix_discretize(const MatrixSpectrum &s, std::span<const double> edges)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_discretize(s, [-1, 1])`.
+
 ### matrix_dyson
 
 Solve (I - g0 sigma) G = g0 in a common orbital basis. The result includes the reciprocal condition estimate, residual and cancellation factor for I - g0 sigma. A singular system raises an exception.
@@ -2745,6 +3101,18 @@ MatrixDysonResult matrix_dyson(const Matrix &g0, const Matrix &sigma)
 ```
 
 [Coupled orbitals](../examples/matrix-orbitals/): `z.matrix_dyson(g0, hopping)`.
+
+### matrix_fermion_boson
+
+Contract the fermion-boson diagram with V and its adjoint. The static matrix uses the boson basis.
+
+```text
+matrix_fermion_boson(a: MatrixSpectrum, b: MatrixSpectrum, vertex: Matrix, temperature: float, static_weight: Matrix | None = None, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixSpectrum
+<zeleno/matrix_diagrams.hpp>
+MatrixSpectrum matrix_fermion_boson(const MatrixSpectrum &a, const MatrixSpectrum &b, const Matrix &vertex, double temperature, const std::optional<Matrix> &static_weight = {}, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Interference at a complex vertex](../examples/matrix-vertex/): `z.matrix_fermion_boson(y, y, v, 0)`.
 
 ### matrix_hybridization
 
@@ -2794,6 +3162,42 @@ MatrixLehmannResult matrix_lehmann(std::span<const double> energies, std::span<c
 
 [Orbital Lehmann representation](../examples/matrix-lehmann/): `z.matrix_lehmann([0, a, b, a + b], ops, beta)`.
 
+### matrix_particle_hole
+
+Particle-hole correlation with V (A transpose tensor B) V dagger; last orbital index fastest.
+
+```text
+matrix_particle_hole(a: MatrixSpectrum, b: MatrixSpectrum, vertex: Matrix, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixLehmannResult
+<zeleno/matrix_diagrams.hpp>
+MatrixLehmannResult matrix_particle_hole(const MatrixSpectrum &a, const MatrixSpectrum &b, const Matrix &vertex, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Interference at a complex vertex](../examples/matrix-vertex/): `z.matrix_particle_hole(x, y, v, 0)`.
+
+### matrix_particle_pair
+
+Ordered particle-particle correlation with V (A tensor B) V dagger. Include exchange in V.
+
+```text
+matrix_particle_pair(a: MatrixSpectrum, b: MatrixSpectrum, vertex: Matrix, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixLehmannResult
+<zeleno/matrix_diagrams.hpp>
+MatrixLehmannResult matrix_particle_pair(const MatrixSpectrum &a, const MatrixSpectrum &b, const Matrix &vertex, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Interference at a complex vertex](../examples/matrix-vertex/): `z.matrix_particle_pair(y, y, v, 0)`.
+
+### matrix_second_order
+
+Dynamic diagram with V (A tensor B tensor C transpose) V dagger. Include interaction amplitudes in V.
+
+```text
+matrix_second_order(a: MatrixSpectrum, b: MatrixSpectrum, c: MatrixSpectrum, vertex: Matrix, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> MatrixSpectrum
+<zeleno/matrix_diagrams.hpp>
+MatrixSpectrum matrix_second_order(const MatrixSpectrum &a, const MatrixSpectrum &b, const MatrixSpectrum &c, const Matrix &vertex, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Interference at a complex vertex](../examples/matrix-vertex/): `z.matrix_second_order(y, y, x, u, 0)`.
+
 ### matrix_self_energy
 
 Solve for inv(g0) - inv(g) in the given orbital order with conditioning and cancellation diagnostics.
@@ -2805,6 +3209,32 @@ MatrixEstimate matrix_self_energy(const Matrix &g0, const Matrix &g)
 ```
 
 [Auxiliary level](../examples/matrix-dyson/): `z.matrix_self_energy(g0, g)`.
+
+### matrix_star
+
+Factor each positive matrix residue on its numerical range.
+
+```text
+matrix_star(spectrum: MatrixSpectrum) -> MatrixStar
+<zeleno/matrix_chain.hpp>
+MatrixStar matrix_star(const MatrixSpectrum &s)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_star(d)`.
+
+### matrix_to_chain
+
+Block Lanczos with two orthogonalization passes and relative SVD deflation. Supply a star or matrix spectrum; specify the number of blocks for a continuum.
+
+```text
+matrix_to_chain(spectrum: MatrixSpectrum, sites: int = 0, rank_tol: float = 1e-13) -> BlockChain
+matrix_to_chain(spectrum: MatrixStar, sites: int = 0, rank_tol: float = 1e-13) -> BlockChain
+<zeleno/matrix_chain.hpp>
+BlockChain matrix_to_chain(const MatrixStar &star, size_t sites = 0, double rank_tol = 1e-13)
+BlockChain matrix_to_chain(const MatrixSpectrum &s, size_t sites = 0, double rank_tol = 1e-13)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_to_chain(star)`.
 
 ### matsubara
 
@@ -2929,6 +3359,30 @@ std::vector<Complex> nrg_convolve(std::span<const double> omega, std::span<const
 ```
 
 [Triangular density](../examples/thermal-mesh/): `z.nrg_convolve(w, a, width, z.Convolution.fermi_derivative)`.
+
+### particle_hole
+
+Retarded particle-hole commutator at F-E with weight f(E)-f(F). Equal energies contribute to static_weight. Its bosonic Matsubara transform has the opposite sign to bubble.
+
+```text
+particle_hole(a: Spectrum, b: Spectrum, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> LehmannResult
+<zeleno/diagrams.hpp>
+LehmannResult particle_hole(const Spectrum &a, const Spectrum &b, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Diagrams for a single level](../examples/local-diagrams/): `z.particle_hole(a, a, t)`.
+
+### particle_pair
+
+Ordered particle-particle commutator at E+F with weight 1-f(E)-f(F) and separate static_weight.
+
+```text
+particle_pair(a: Spectrum, b: Spectrum, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> LehmannResult
+<zeleno/diagrams.hpp>
+LehmannResult particle_pair(const Spectrum &a, const Spectrum &b, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Diagrams for a single level](../examples/local-diagrams/): `z.particle_pair(a, a, t)`.
 
 ### project_damping
 
@@ -3115,6 +3569,18 @@ SelfEnergyScan scan_self_energy(std::span<const double> omega, std::span<const C
 ```
 
 [Self-energy estimators](../examples/estimator-comparison/): `z.scan_self_energy(w, f / g)`.
+
+### second_order
+
+Dynamic second-order self-energy spectrum with transfer E+F-H. Includes interaction squared, both occupation channels and no static Hartree term.
+
+```text
+second_order(a: Spectrum, b: Spectrum, c: Spectrum, interaction: float, temperature: float, atol: float = 1e-08, rtol: float = 1e-05, max_points: int = 100000) -> Spectrum
+<zeleno/diagrams.hpp>
+Spectrum second_order(const Spectrum &a, const Spectrum &b, const Spectrum &c, double interaction, double temperature, double atol = 1e-8, double rtol = 1e-5, size_t max_points = 100000)
+```
+
+[Diagrams for a single level](../examples/local-diagrams/): `z.second_order(a, a, a, u, t)`.
 
 ### self_energy
 

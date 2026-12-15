@@ -4,7 +4,8 @@
 
 [Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
 [Getting started](docs/index.md) · [Green's function algebra and DMFT](docs/gf.md) · [Worked examples](examples/README.md) ·
-[Impurity solver tools](docs/solvers.md) · [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
+[Impurity solver tools](docs/solvers.md) · [Local diagrams](docs/diagrams.md) · [Finite baths](docs/baths.md) ·
+[Diagnostics](docs/diagnostics.md) · [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
 Zeleno represents **discrete poles and continuous bands in a single spectral measure**. Poles retain their integrated weights without artificial broadening. Separate energy meshes prevent interpolation across band gaps. Factoring out power-law divergences, pseudogaps and logarithmic van Hove singularities leaves only the regular prefactor to interpolate.
 
@@ -105,6 +106,8 @@ for r in (-0.5, 0, 0.5):
 
 The interval contains 10%, 1% and 0.1% of the respective spectral weights. In all three cases the weight within $h$ of zero is $(h/D)^{1+r}$ for $0<h\le D$. The [worked example](examples/power-law/) shows how the exponent determines the low-frequency Green's function and the dependence of the central DOS on the Lorentzian half-width $\eta$.
 
+For $r>0$ the propagator vanishes at zero by symmetry. Does its inverse have a pole? The [pseudogap inversion](examples/soft-zero/) shows why a line appears only for $r>1$ and how `decompose_adaptive()` separates it from the singular continuum. At $r=1$ the apparent residue falls only logarithmically with resolution.
+
 ## Van Hove singularities and flat bands
 
 ![Chain, square and Lieb lattices with their dispersions and densities of states at two resolutions](docs/figures/lattice-dos.png)
@@ -173,6 +176,8 @@ int main() {
 | Disconnected bands and discrete poles | [Insulating chain](examples/ionic-chain/), [surface state](examples/subgap-state/), [BCS coherence peaks](examples/bcs-chain/), [Andreev levels](examples/matrix-andreev/), [magnetic impurity bands](examples/impurity-band/) |
 | An equilibrium density | [Sum rules and occupation](examples/read-spectrum/), [retarded propagator](examples/retarded/), [Matsubara values](examples/density-iw/), [imaginary time](examples/density-tau/) |
 | Transition energies and weights | [Broadening](examples/broaden-lines/), [NRG twist averaging](examples/nrg-observables/), [thermal convolution](examples/thermal-mesh/) |
+| Local correlation functions | [Static and dynamic diagrams](examples/local-diagrams/), [complex orbital vertices](examples/matrix-vertex/), [causality across frequencies](examples/causal-samples/) |
+| Finite impurity baths | [Controlled compression](examples/controlled-bath/), [matrix star and block chain](examples/matrix-block-chain/), [orbital elimination and derivatives](examples/matrix-downfold/) |
 | A solver table | [Sampled functions](examples/sampled/), [Fourier round trip](examples/iw-roundtrip/), [self-energy extraction](examples/dyson-grid/), [quasiparticle weight](examples/measured-sigma/) |
 | A lattice or impurity model | [Resonant level](examples/resonant-level/), [DMFT update](examples/bethe-step/), [coupled orbitals](examples/matrix-orbitals/), [Nambu symmetry](examples/matrix-nambu/) |
 | Correlations and uncertainties | [Bose zero mode](examples/oscillator/), [two-time dynamics](examples/wigner/), [paired error propagation](examples/fit-errors/) |

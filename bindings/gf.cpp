@@ -34,12 +34,20 @@ void algebra(nb::class_<G> &cls) {
      .def("__sub__",[](const G &a, Complex c) { return a-c; },nb::is_operator())
      .def("__rsub__",[](const G &a, Complex c) { return c-a; },nb::is_operator())
      .def("__mul__",[](const G &a, Complex c) { return a*c; },nb::is_operator())
+     .def("__mul__",[](const G &a, const G &b) { return a*b; },nb::is_operator())
      .def("__rmul__",[](const G &a, Complex c) { return c*a; },nb::is_operator())
      .def("__truediv__",[](const G &a, Complex c) { return a/c; },nb::is_operator())
      .def("__rtruediv__",[](const G &a, Complex c) { return c/a; },nb::is_operator())
      .def("inverse",&G::inverse,
           "Return a lazy frequency-domain inverse. Singular arguments fail at evaluation. "
           "Matrix inversion solves for the full inverse in the original basis.")
+     .def("derivative",&G::derivative,"z"_a,nb::call_guard<nb::gil_scoped_release>(),
+          "Analytical frequency derivative, including the retarded boundary on smooth panels.")
+     .def("divided_difference",&G::divided_difference,"z"_a,"w"_a,
+          nb::call_guard<nb::gil_scoped_release>(),
+          "Return (G(z)-G(w))/(z-w), using the derivative at coincidence and ordered product and inverse rules.")
+     .def("adjoint",&G::adjoint,"Analytic adjoint G(conj(z)) dagger. Adjoint each spectral coefficient.")
+     .def("reflected",&G::reflected,"Return G(-z) off axis. Real input selects the upper rim of the new function.")
      .def("high_frequency",&G::high_frequency,"moments"_a=2,nb::call_guard<nb::gil_scoped_release>(),
           "Return the coefficients of z and 1 followed by the requested number of inverse powers starting at 1/z. "
           "Uses spectral moments and Laurent algebra. An inverse requires a nonsingular leading "
@@ -55,7 +63,8 @@ void algebra(nb::class_<G> &cls) {
      },"grid"_a=Grid{},"atol"_a=1e-8,"rtol"_a=1e-5,"max_points"_a=100000,
           nb::call_guard<nb::gil_scoped_release>(),
           "Decompose supported inverses with adaptive continuum sampling. Optional grid points seed "
-          "narrow features. The tolerances control a local interpolation estimate, not the pole search.");
+          "narrow features. Scalar soft zeros are classified by their one-sided powers, with inverse "
+          "lines stored separately. Tolerances control the interpolation estimate, not the pole search.");
 }
 
 #ifdef ZELENO_WITH_EIGEN
@@ -107,6 +116,12 @@ void bind_gf(nb::module_ &m) {
                     "Return z times the identity in the given orbital dimension.")
         .def("__add__",[](const G &a, const Matrix &b) { return a+b; },nb::is_operator())
         .def("__sub__",[](const G &a, const Matrix &b) { return a-b; },nb::is_operator())
+        .def("__mul__",[](const G &a, const Matrix &b) { return a*b; },nb::is_operator())
+        .def("__rmul__",[](const G &a, const Matrix &b) { return b*a; },nb::is_operator())
+        .def("transpose",&G::transpose,"Transpose in orbital space without conjugating frequency or coefficients.")
+        .def("project",&G::project,"basis"_a,"Return U dagger G U. Orthogonal columns of unit norm select or rotate orbitals.")
+        .def("schur_complement",[](const G &g, const std::vector<int> &keep) { return g.schur_complement(keep); },
+             "keep"_a,"Eliminate complementary orbitals D to obtain A - B D^-1 C in the given zero-based order.")
         .def("__radd__",[](const G &a, const Matrix &b) { return b+a; },nb::is_operator())
         .def("__rsub__",[](const G &a, const Matrix &b) { return b-a; },nb::is_operator())
         .def("__call__",[](const G &g, const Data &z) { return stack(g(z),g.dimension()); },

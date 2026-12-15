@@ -20,7 +20,7 @@ void bind_matrix(nb::module_ &m) {
     .def(nb::init<Real,Matrix>(),"energy"_a,"weight"_a)
     .def_ro("energy",&MatrixPole::energy).def_ro("weight",&MatrixPole::weight);
   band_type<MatrixBand>(m,"MatrixBand")
-    .def(nb::init<Grid,std::vector<Matrix>,Real,Real,Window,unsigned,unsigned>(),"energy"_a,"density"_a,
+    .def(nb::init<Grid,std::vector<Matrix>,Real,Real,Window,int,int>(),"energy"_a,"density"_a,
          "left_power"_a=0.,"right_power"_a=0.,"window"_a=nb::none(),"left_log"_a=0,"right_log"_a=0);
   spectrum_type<MatrixSpectrum>(m,"MatrixSpectrum",
     "Matrix-valued spectral density and pole residues in a common orbital basis. Linear interpolation "
