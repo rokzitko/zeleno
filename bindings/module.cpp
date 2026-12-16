@@ -597,6 +597,15 @@ NB_MODULE(_core, m) {
         "energy"_a,"density"_a,"cutoff"_a,
         "Find the connected interval around zero where a nonnegative real density is at or below "
         "cutoff. Missing crossings are None, not evidence for a gap.");
+  nb::class_<PeakInterval>(m,"PeakInterval",
+    "Density at zero and optional left and right crossing energies of its central peak.")
+    .def_ro("height",&PeakInterval::height).def_ro("left",&PeakInterval::left)
+    .def_ro("right",&PeakInterval::right);
+  m.def("central_peak",[](const Grid &x, const Grid &a, Real f) { return central_peak(x,a,f); },
+        "energy"_a,"density"_a,"fraction"_a=.5,
+        "Find the connected interval about zero where the linear interpolant of a nonnegative "
+        "density is at least fraction times its positive value at zero. Use 0 < fraction < 1. "
+        "Unbracketed sides are None. The center need not be the global maximum.");
 #ifdef ZELENO_WITH_EIGEN
   bind_matrix(m);
 #endif

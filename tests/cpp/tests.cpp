@@ -123,6 +123,11 @@ TEST_CASE("Real densities compose with diagnostics and grid transforms") {
   CHECK(spectral_distance(e,s.density(),s.density()) == 0.);
   CHECK_FALSE(suppression(e,s.density(),.1).suppressed);
   CHECK_THROWS(suppression(e,std::vector<Complex>{0.,Complex(1.,.1),0.},.1));
+  const auto p = central_peak(e,s.density(),.25);
+  CHECK(p.height == 1.);
+  CHECK(p.left == -.75);
+  CHECK(p.right == .75);
+  CHECK_THROWS(central_peak(e,std::vector<Complex>{0.,Complex(1.,.1),0.}));
   const auto iw = matsubara_grid(4,8.);
   const auto g = s(iw);
   const auto r = self_energy(g,g);

@@ -56,6 +56,10 @@ $$
 
 where $s_n,s_D$ are Monte Carlo standard errors. The fixed allowances are regression tolerances for the chosen solver parameters, **not** estimated systematic uncertainties or confidence intervals. The largest ratio to the first allowance is 0.2385. To regenerate the data use the [solver instructions](https://github.com/rokzitko/zeleno/tree/main/benchmarks) and `python -m zeleno.validate --data-dir new-data`. The packaged files contain the individual twists and chains.
 
+### Perturbative spectra
+
+The companion [SIAM-PT calculation](https://github.com/rokzitko/SIAM-PT/blob/main/docs/validation.md) compares a fourth-order real-time expansion with these measurements at the same finite bandwidth. A second calculation at $U/\Gamma=12$ uses eight NRG twists. Both real-frequency comparisons evaluate the signed NRG measure and the perturbative Green's function at the same $\omega+i\eta$. The [benchmark](https://github.com/rokzitko/SIAM-PT/tree/main/benchmarks) also checks `second_order` against an independent time integral and measures resonance widths with `central_peak`.
+
 ## Independent small-system references
 
 ### Non-symmetric impurity and the interaction energy

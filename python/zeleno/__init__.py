@@ -15,6 +15,7 @@ from ._core import (
     Reconstruction, reconstruct_spectrum, TransformPlan, nrg_broaden_file,
     KKEndpoint, KramersKronigPlan, kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
+    PeakInterval, central_peak,
     SlopeFit, LowEnergyScan, LowEnergySecant, scan_low_energy, low_energy_secant,
     AdaptivePole, AdaptiveResult, AdaptiveRun, Convolution, Crossover, adaptive_broaden,
     adaptive_convolve, nrg_broaden, nrg_convolve, thermal_convolve, diagnose_thermal_mesh, z_average,

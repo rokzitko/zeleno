@@ -182,35 +182,44 @@ struct Suppression {
   std::optional<double> left, right;
 };
 
-inline Suppression suppression(std::span<const double> x, std::span<const double> a, double cutoff) {
+struct PeakInterval {
+  double height;
+  std::optional<double> left, right;
+};
+
+namespace detail {
+inline PeakInterval central_interval(std::span<const double> x, std::span<const double> a,
+                                     double level, bool peak) {
   detail::check_grid(x);
   detail::require(a.size() == x.size() && x.front() < 0 && x.back() > 0 &&
-                  std::isfinite(cutoff) && cutoff >= 0, "Invalid threshold or support");
+                  std::isfinite(level) && level >= 0, "Invalid threshold or support");
   for (double y : a) detail::require(y >= 0 && std::isfinite(y), "Expected nonnegative spectral density");
   const size_t k = std::lower_bound(x.begin(),x.end(),0.)-x.begin();
   detail::check_zero_panel(x[k-1],x[k]);
   const double h = x[k]-x[k-1];
   const double center = detail::linear(a[k-1],a[k],-x[k-1]/h,x[k]/h);
-  if (center > cutoff) return {false,{},{}};
+  const double cutoff = peak ? level*center : level;
+  if (peak) require(cutoff > 0 && cutoff < center, "Need a positive central density and a resolved fraction in (0,1)");
+  auto outside = [&](double y) { return peak ? y < cutoff : y > cutoff; };
+  PeakInterval result{center,{},{}};
+  if (outside(center)) return result;
   auto crossing = [&](size_t j) {
     if (j == k) {
       // Start at the same A(0) used for the threshold test. Interpolating
       // across the full panel can put a near-zero crossing on the wrong side.
-      const size_t end = a[k] > cutoff ? k : k-1;
+      const size_t end = outside(a[k]) ? k : k-1;
       return x[end]*((cutoff-center)/(a[end]-center));
     }
     const double d = a[j]-a[j-1];
     return detail::linear(x[j-1],x[j],(cutoff-a[j-1])/d,(a[j]-cutoff)/d);
   };
-  Suppression result{true,{},{}};
   for (size_t j = k; j > 0; --j)
-    if (a[j-1] > cutoff) { result.left = crossing(j); break; }
+    if (outside(a[j-1])) { result.left = crossing(j); break; }
   for (size_t j = k; j < x.size(); ++j)
-    if (a[j] > cutoff) { result.right = crossing(j); break; }
+    if (outside(a[j])) { result.right = crossing(j); break; }
   return result;
 }
 
-namespace detail {
 inline std::vector<double> real_density(std::span<const Complex> density) {
   std::vector<double> y;
   y.reserve(density.size());
@@ -222,8 +231,23 @@ inline std::vector<double> real_density(std::span<const Complex> density) {
 }
 } // namespace detail
 
+inline Suppression suppression(std::span<const double> x, std::span<const double> a, double cutoff) {
+  const auto r = detail::central_interval(x,a,cutoff,false);
+  return {r.height <= cutoff,r.left,r.right};
+}
+
 inline Suppression suppression(std::span<const double> x, std::span<const Complex> a, double cutoff) {
   return suppression(x,detail::real_density(a),cutoff);
+}
+
+// Measure relative to A(0), even when a satellite is higher. Do not
+// extrapolate a width if a crossing lies outside the sampled interval.
+inline PeakInterval central_peak(std::span<const double> x, std::span<const double> a, double fraction = .5) {
+  return detail::central_interval(x,a,fraction,true);
+}
+
+inline PeakInterval central_peak(std::span<const double> x, std::span<const Complex> a, double fraction = .5) {
+  return central_peak(x,detail::real_density(a),fraction);
 }
 
 inline double spectral_distance(std::span<const double> x, std::span<const Complex> a, std::span<const Complex> b) {

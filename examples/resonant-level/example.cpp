@@ -20,4 +20,8 @@ int main() {
               << g.real() << ' ' << g.imag() << '\n';
   }
   std::cout << "# occupied inside window " << zeleno::Spectrum(w,a).occupation(0.).real() << '\n';
+  for (auto &x : w) x -= e;
+  const auto peak = zeleno::central_peak(w,a);
+  if (!peak.left || !peak.right) return 1;
+  std::cout << "# FWHM " << *peak.right-*peak.left << '\n';
 }

@@ -13,4 +13,7 @@ n = .5-np.arctan(e/gamma)/np.pi
 test = z.check_friedel(g[w == 0][0],gamma,n,0.,wide_band=True,fermi_liquid=True)
 assert test.status == z.Status.passed
 print("# occupied inside window", z.Spectrum(w,a).occupation(0.).real)
+peak = z.central_peak(w-e,a)
+print("# FWHM", peak.right-peak.left)
+np.testing.assert_allclose([peak.left,peak.right],[-gamma,gamma],rtol=1e-14)
 np.savetxt(sys.stdout, np.c_[w,a,g.real,g.imag])

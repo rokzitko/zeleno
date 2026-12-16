@@ -416,6 +416,8 @@ All sums are restricted to the fit interval. The resulting bias in $Z$ is positi
 
 `suppression(energy, density, cutoff)` finds the connected region about zero where the linear interpolant is at most the cutoff. If `suppressed` in the `Suppression` result is false, the density at zero exceeds the cutoff and both crossings are absent. Otherwise a missing `left` or `right` means that no crossing occurs on that side within the supplied interval. The dependence on both threshold and broadening is needed to distinguish a gap from a pseudogap.
 
+`central_peak(energy, density, fraction=0.5)` uses the connected interval on which $A(\omega)\ge f A(0)$, with $0<f<1$. The `PeakInterval` gives `height` $=A(0)>0$ and the two crossing energies `left` and `right`. A plateau exactly at threshold belongs to the interval. A side is missing unless the mesh extends below threshold there. For a peak centered at zero with both sides resolved, `right-left` at $f=1/2$ gives the full width at half maximum. This definition ignores disconnected satellites and makes no background subtraction or test for a local maximum. Shift the energy origin first for a [displaced resonance](../examples/resonant-level/). Compare widths at the same broadening and check their mesh dependence.
+
 `spectral_distance(energy, a, b)` integrates $|A-B|$ exactly for real linear interpolants on one common mesh, splitting panels at crossings. A physical comparison requires the same temperature, broadening, basis, normalization and energy origin.
 
 ## Correlated statistical errors

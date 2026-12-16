@@ -1385,6 +1385,16 @@ Alternative ordinary and adaptive views of the same NRG spectral weight.
 NRGSpectrum(name: str, averaged_runs: int, imaginary: bool, run: tuple[float, float, float, float] | None, ordinary: Spectrum, adaptive: AdaptiveRun | None) -> None
 ```
 
+### PeakInterval
+
+Density at zero and optional left and right crossing energies of its central peak.
+
+`height`, `left`, `right`.
+
+```text
+<zeleno/analysis.hpp>
+```
+
 ### Pole
 
 Discrete transition at a real energy. Its residue is the integrated spectral weight, which may be complex.
@@ -2435,6 +2445,19 @@ Complex bubble(const GF &a, const GF &b, double beta, int transfer = 0, int coun
 ```
 
 [Atomic response](../examples/atomic-response/): `z.bubble(g, g, beta)`.
+
+### central_peak
+
+Find the connected interval about zero where the linear interpolant of a nonnegative density is at least fraction times its positive value at zero. Use 0 < fraction < 1. Unbracketed sides are None. The center need not be the global maximum.
+
+```text
+central_peak(energy: Seq[float], density: Seq[float], fraction: float = 0.5) -> PeakInterval
+<zeleno/analysis.hpp>
+PeakInterval central_peak(std::span<const double> x, std::span<const double> a, double fraction = .5)
+PeakInterval central_peak(std::span<const double> x, std::span<const Complex> a, double fraction = .5)
+```
+
+[Resonant level](../examples/resonant-level/): `z.central_peak(w - e, a)`.
 
 ### chain
 

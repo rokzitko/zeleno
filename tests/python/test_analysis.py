@@ -37,6 +37,26 @@ def test_crossings_and_resolution():
     assert z.spectral_distance([-1.,1.],[1.,0.],[0.,1.]) == 1.
 
 
+def test_central_peak():
+    # Ignore a larger satellite, include a plateau at half-height.
+    x = [-5.,-3.,-2.,-1.,0.,.5,1.,2.]
+    y = [8.,0.,1.,1.,2.,1.5,0.,6.]
+    peak = z.central_peak(x,y)
+    assert peak.height == 2.
+    assert peak.left == -2.
+    assert peak.right == pytest.approx(2/3)
+    # Linear ramp through zero: A(0)=3, left crossing inside the same panel.
+    p = z.central_peak([-3.,1.,2.],[0.,4.,3.],.75)
+    assert (p.height,p.left,p.right) == (3.,-.75,None)
+    assert z.central_peak([-1.,1.],[1.,1.]).left is None
+    for level in (0.,1.,-1.,np.nan):
+        with pytest.raises(ValueError):
+            z.central_peak(x,y,level)
+    for bad in ([1.,0.,1.],[1.,1.,-1.],[1.,np.inf,1.]):
+        with pytest.raises(ValueError):
+            z.central_peak([-1.,0.,1.],bad)
+
+
 def test_cubic_and_interval_scan():
     # Distinct signed knots on a log-like mesh; separate a large static
     # term from the small slope signal. Compare to scaled SVD fits.

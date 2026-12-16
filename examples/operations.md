@@ -25,6 +25,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in the sourc
 | `bound_states` | [bound-level](bound-level/), [hard-gap](hard-gap/), [subgap-state](subgap-state/) | [bound-level](bound-level/), [hard-gap](hard-gap/), [subgap-state](subgap-state/) |
 | `broaden` | [broaden-lines](broaden-lines/), [resolution](resolution/) | [broaden-lines](broaden-lines/), [resolution](resolution/) |
 | `bubble` | [atomic-response](atomic-response/), [local-diagrams](local-diagrams/) | [atomic-response](atomic-response/), [local-diagrams](local-diagrams/) |
+| `central_peak` | [resonant-level](resonant-level/) | [resonant-level](resonant-level/) |
 | `chain` | [band-shapes](band-shapes/), [lattice-dos](lattice-dos/) | [band-shapes](band-shapes/), [lattice-dos](lattice-dos/) |
 | `check_causality` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
 | `check_friedel` | [resonant-level](resonant-level/) | [resonant-level](resonant-level/) |
