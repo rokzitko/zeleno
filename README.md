@@ -207,7 +207,7 @@ See [installation and version selection](docs/index.md) for CMake components.
 
 Run `python -m zeleno.validate` after installing the Python package. The [scientific validation suite](docs/validation.md) compares equilibrium and time-dependent observables with independent calculations and includes measurements from NRG Ljubljana and TRIQS/CTHYB. It runs offline. Use `--json` for the numerical discrepancies, tolerances and build information.
 
-[SIAM-PT](https://github.com/rokzitko/SIAM-PT) uses the C++ library to compute real-frequency impurity spectra through fourth order in the interaction and a sixth-order wide-band reference. Its [benchmarks](https://github.com/rokzitko/SIAM-PT/tree/main/benchmarks) compare spectral and real-time diagrams, NRG and CT-HYB.
+[SIAM-PT](https://github.com/rokzitko/SIAM-PT) uses the C++ library to compute real-frequency impurity spectra through fourth order in a finite flat band and through eighth order in the wide band using [tensor cross interpolation](https://github.com/rokzitko/SIAM-PT/blob/main/docs/cross.md). Its [benchmarks](https://github.com/rokzitko/SIAM-PT/tree/main/benchmarks) compare spectral and real-time diagrams and test the finite-band results against NRG and CT-HYB.
 
 The initial 0.1 series is under development. See the [coverage inventory](ROADMAP.md) and [diagnostic guide](docs/diagnostics.md).
 Licensed under [GPL-3.0-or-later](LICENSE).
