@@ -73,7 +73,7 @@ def diagrams():
 
 def consistency():
     fig, (a,b) = panels("Global causality", "Two-line reference")
-    y, eig, residual, _, _ = reference("causal-samples")
+    y, eig, residual, _, _, _ = reference("causal-samples")
     x = np.linspace(-.52,0,350)
     v = (.5-x/3-np.hypot(.5+x/3,(.5-x)/2))/2
     a.axhline(0,color=grey,lw=1)

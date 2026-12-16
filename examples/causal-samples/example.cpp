@@ -13,11 +13,12 @@ int main() {
   for (auto [y,error] : zeleno::read_table<double,double>("input.dat")) {
     std::vector<zeleno::Complex> z{{0,1},{0,3}}, g{{0,-.5},{0,y}};
     const auto p = zeleno::check_causality(z,g,std::vector<double>{error,error});
+    const auto joint = zeleno::check_joint(z,g,m,{},std::vector<double>{error,error}).back();
     z.insert(z.begin(),0.);
     g.insert(g.begin(),0.);
     const auto obs = zeleno::check_samples(zeleno::GF(s),z,g);
     std::cout << std::setprecision(16) << y << ' ' << *p.value << ' '
               << *obs.back().value << ' ' << (p.status == Status::fail) << ' '
-              << (p.status == Status::inconclusive) << '\n';
+              << (p.status == Status::inconclusive) << ' ' << (joint.status == Status::fail) << '\n';
   }
 }

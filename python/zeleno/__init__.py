@@ -1,6 +1,6 @@
 """Green's functions for quantum many-body physics."""
 from ._core import (
-    GF, RealFrequencyGF, MatsubaraGF, ImaginaryTimeGF, read_gf, write_gf,
+    GF, RealFrequencyGF, MatsubaraGF, ImaginaryTimeGF, Conventions, read_gf, write_gf,
     MatsubaraLayout, matsubara_grid, matsubara_values,
     DysonResult, DysonSeries, Finding, Interpolation, Kernel, Pole, Quench, Spectrum, Statistics, Status, TailEstimate,
     Band, bound_states, Transition, TwoTime, bin_poles, broaden, chain, diagnose_fermion, diagnose_quench,
@@ -22,6 +22,7 @@ from ._core import (
     gf_distance, moment_distance, wasserstein_distance, discretize, logarithmic_grid,
     JacobiChain, to_chain, gauss_quadrature,
     Compression, compress, check_causality, check_moments, check_samples, InverseZero, embedded_zeros,
+    audit_impurity, check_friedel, check_joint, SpectralBounds, spectral_bounds, occupation_bounds,
     particle_hole, particle_pair, second_order, fermion_boson,
 )
 from . import _core
@@ -54,6 +55,7 @@ if hasattr(_core, "damping"):
         MatrixLehmannResult, matrix_lehmann,
         MatrixStar, BlockChain, matrix_star, matrix_discretize, matrix_to_chain,
         matrix_check_causality, matrix_check_moments, matrix_check_samples,
+        matrix_check_joint, matrix_check_symmetry,
         matrix_particle_hole, matrix_particle_pair, matrix_second_order, matrix_fermion_boson,
         MatrixDysonResult, Projection, TailFit,
     )

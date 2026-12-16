@@ -94,7 +94,7 @@ def usage(key, directory):
         "Spectrum.__call__": "s(v)", "MatrixSpectrum.__call__": "d(w)",
         "KramersKronigPlan.evaluate": "signed.evaluate(w[eta == 0])",
         "RelativeTime.transform": "r.wigner_trace(end/2).transform(0.)",
-        "MatsubaraGF.dyson": "g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))",
+        "MatsubaraGF.dyson": "g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8,conventions=c))",
         "RealFrequencyGF.self_energy": "bare.self_energy(g)",
         "PowerBand.__call__": "edge(.25)", "TransformPlan.__call__": "plan(1j)",
     }
@@ -184,8 +184,8 @@ sections.append("## TRIQS exchange\n")
 tree = ast.parse((root/"python/zeleno/triqs.py").read_text())
 for node in tree.body:
     if isinstance(node,ast.ClassDef) and node.name == "Samples":
-        sections.append(entry(node.name,['Samples(mesh, data: Array, name: str = "")'],
-                              ast.get_docstring(node),["mesh","data","name","points"]))
+        sections.append(entry(node.name,['Samples(mesh, data: Array, name: str = "", conventions: Conventions | None = None)'],
+                              ast.get_docstring(node),["mesh","data","name","points","conventions"]))
     if isinstance(node,ast.FunctionDef) and not node.name.startswith("_"):
         sections.append(entry(node.name,[f"{node.name}({ast.unparse(node.args)})"],ast.get_docstring(node)))
         done.add(node.name)

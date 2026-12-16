@@ -9,6 +9,10 @@ for u, beta in np.loadtxt("input.dat"):
     sigma = u/2 + (u*u/4)/z.GF.frequency()
     n = z.matsubara_sum(g, beta)
     double = z.matsubara_sum_product(g, sigma, beta)/u
+    expected = .5/(1+np.exp(beta*u/2))
+    audit = z.audit_impurity(g,sigma,z.GF(0.),u,-u/2,beta,.5,expected,
+                             particle_hole=True,imposed=["Half filling"])
+    assert all(f.status != z.Status.failed for f in audit)
     occ, empty = s.thermal_split(1/beta)
     pairs = z.convolve(occ.reflected(), empty)
     energy = s.reweight(lambda e: e+u/2)

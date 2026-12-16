@@ -8,6 +8,7 @@ assert z.check_moments(moments,(-.9,.9))[-1].status == z.Status.failed
 for y, error in np.loadtxt("input.dat"):
     points, values = [1j,3j], [-.5j,1j*y]
     p = z.check_causality(points,values,[error,error])
+    joint = z.check_joint(points,values,moments,errors=[error,error])[-1]
     obs = z.check_samples(z.GF(s),[0,*points],[0,*values])
     print(y,p.value,obs[-1].value,int(p.status == z.Status.failed),
-          int(p.status == z.Status.inconclusive))
+          int(p.status == z.Status.inconclusive),int(joint.status == z.Status.failed))

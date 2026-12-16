@@ -17,6 +17,7 @@ nav:
       - Nonequilibrium Dyson equations: contour.md
       - Dyson equations and hybridization: dyson.md
       - Diagnostics: diagnostics.md
+      - Scientific validation: validation.md
       - Data exchange: exchange.md
   - IV · API reference:
       - Signatures and results: api.md

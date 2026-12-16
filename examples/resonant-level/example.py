@@ -9,5 +9,8 @@ w = np.arange(-256,257)/128
 level = z.Spectrum.from_poles([z.Pole(e,1)])
 g = level(w+1j*gamma)
 a = -g.imag/np.pi
+n = .5-np.arctan(e/gamma)/np.pi
+test = z.check_friedel(g[w == 0][0],gamma,n,0.,wide_band=True,fermi_liquid=True)
+assert test.status == z.Status.passed
 print("# occupied inside window", z.Spectrum(w,a).occupation(0.).real)
 np.savetxt(sys.stdout, np.c_[w,a,g.real,g.imag])

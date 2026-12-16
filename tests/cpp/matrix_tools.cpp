@@ -6,6 +6,19 @@
 
 using namespace zeleno;
 
+TEST_CASE("Joint positivity sees a change of orbital phase between measurements") {
+  Matrix a(2,2);
+  a << 1., Complex(0,1), Complex(0,-1), 1.;
+  const std::vector<Complex> z{{0.,1.}};
+  const std::vector<Matrix> g{-Complex(0,1)*a};
+  CHECK(matrix_check_joint(z,g,std::vector<Matrix>{a}).back().status == Status::pass);
+  CHECK(matrix_check_joint(z,g,std::vector<Matrix>{a.transpose()}).back().status == Status::fail);
+  Matrix swap(2,2);
+  swap << 0.,1.,1.,0.;
+  CHECK(matrix_check_symmetry(std::vector{1.},g,swap).status == Status::fail);
+  CHECK_THROWS(matrix_check_symmetry(std::vector{1.},g,a));
+}
+
 TEST_CASE("Noncommuting bath moments and a deflating block chain") {
   Matrix a(2,2), b(2,2);
   a << 1., Complex(0,1), Complex(0,-1), 1.;

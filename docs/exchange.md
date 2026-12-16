@@ -14,11 +14,47 @@ The numerical pair $(0,0.25)$ may specify a pole of residue $0.25$ at zero energ
 
 For a constant density of $0.25$ on $[-1,1]$ the integral with $F=1$ is $0.5$ for any number of knots. At a spacing of $0.5$, interpreting the five sampled values as pole residues would give $1.25$ instead. Halving the spacing would increase the sum to $2.25$. Conversely, multiplying discrete residues by the bin width would give a vanishing total weight in the limit of a fine mesh.
 
+## Checking conventions before arithmetic
+
+The optional `Conventions` class in `<zeleno/conventions.hpp>` describes a calculation with string labels. For example, two fermionic tables on the same mesh can use different Hartree conventions. Subtracting a static term twice then shifts a resonance by $Un$ even though every mesh check passes.
+
+```python
+import numpy as np
+import zeleno as z
+
+iw = z.matsubara_grid(16,8,full=True)
+c = z.Conventions(dict(unit="eV",mu="0",temperature="0.125",
+                       spin="per_spin",hartree="included",basis="d"))
+g0 = z.MatsubaraGF(iw.imag,1/(iw+1),8,conventions=c)
+s = z.MatsubaraGF(iw.imag,1+1/iw,8,conventions=c)
+g = g0.dyson(s)
+np.testing.assert_allclose(g.values,iw/(iw**2-1))
+c.require_compatible(g.to_tau([0,4,8],[1,0,1]).conventions)
+```
+
+`RealFrequencyGF`, `MatsubaraGF` and `ImaginaryTimeGF` accept `conventions` as their last argument. Addition, subtraction and the sampled Dyson and self-energy operations require equal label sets and equal values, including the distinction between absent and present. An annotated table cannot be combined silently with an unannotated one. Inversion, arithmetic and thermal transforms carry the common conventions forward. Labels describe the shared calculation, not the physical dimension of each intermediate result.
+
+| Key | Accepted values and meaning |
+|---|---|
+| `unit` | Energy unit, e.g., `eV` or `meV` |
+| `mu`, `temperature` | Chemical potential in the original energy frame and nonnegative temperature in that unit |
+| `physical_width`, `artificial_width` | Nonnegative widths in energy units; use `broadening` to name the kernel and width convention |
+| `operators`, `basis`, `nambu` | Ordered operator pair, orbital basis, spinor order and phase convention |
+| `statistics` | `fermion` or `boson`, consistent with the mesh |
+| `spin` | `per_spin` or `summed` |
+| `hartree` | `included` in $\Sigma$ or `absorbed` into the level |
+| `quantity` | `complex`, `density`, `imaginary`, `residue` or `damping` |
+| `frequency` | `angular` or `cyclic` |
+
+All keys are optional. The energy labels are parsed as finite binary64 numbers and stored in round-trip decimal form; `-0` and `0.0` agree. Text such as `basis` is compared literally. Thermal samples require $T\beta=1$ to rounding precision if `temperature` is present. Sampled Green's functions require `complex` and `angular` when specified. The imaginary evaluation offset `eta` belongs to the mesh and is checked separately from a width applied to the data. There is no implicit basis rotation, conversion of units, factor of $\pi$ or spin sum. Extracting bare arrays or a `Spectrum` from a table leaves these checks to the caller.
+
 ## Storage of a spectral measure
 
 `write_spectrum(path, spectrum, metadata={"unit":"meV", "statistics":"fermion"})` writes or replaces a file. `read_spectrum(path)` returns the scalar or matrix measure; `read_spectrum(path, with_metadata=True)` also returns a dictionary of string labels. The energy origin, units and orbital or Nambu ordering can be recorded in these labels. They document the conventions without rescaling the data or selecting a thermal kernel. A model for the high-energy tails supplied to a completion routine is a separate input.
 
 The portable text format is common to C++ and Python. The C++ headers are `<zeleno/spectrum_io.hpp>` and, for matrices, `<zeleno/matrix_spectrum.hpp>`. `write_spectrum` accepts a path or output stream, the measure and an optional `SpectrumMetadata` map. Both `read_spectrum(path)` and `read_spectrum<MatrixSpectrum>(path)` accept an optional pointer to that map as the second argument. An input stream can replace the path. The [two-band semiconductor](../examples/hard-gap/) illustrates storage and retrieval without loss of spectral information.
+
+For a checked exchange use `write_spectrum(path,s,metadata=c)` followed by `read_spectrum(path,expected=c)` with a `Conventions` instance. This validates all labels on input. In C++ write `c.labels()` and check the returned map with `c.require_compatible(zeleno::Conventions(labels))`. Free-form dictionaries remain available for other metadata without this check; `with_metadata=True` always returns the labels as a dictionary alongside the measure. Spectra do not carry the file metadata into their algebra.
 
 The first line gives the format version, `scalar` or `matrix`, dimension, number of bands, number of poles and number of quoted metadata pairs. After the pairs, each band starts with `band`, knot count, interpolation, two powers and two active window bounds. The writer uses `zeleno-spectrum-v1` when all logarithm orders are zero. Otherwise it uses `zeleno-spectrum-v2` and appends the two integers `left_log right_log` to **every** band header. Readers accept both versions.
 
@@ -28,9 +64,17 @@ Logarithm orders are signed integers. The special order `-2` paired with power `
 
 In Python, `.h5` and `.hdf5` select HDF5 with the optional `h5py` dependency. The root attributes give `format`, `kind`, `dimension` and JSON `metadata`. Numbered groups under `bands` hold `energy` and `density` datasets plus interpolation, powers and window attributes. Version 2 also stores `left_log` and `right_log` attributes. `poles` holds `energy` and `weight`. Neither format samples discrete lines onto a frequency grid. A sampled Green's function alone, including a TRIQS mesh, does not retain the decomposition.
 
-## Text tables in C++
+## Sampled text tables
 
-`write_gf(path, samples)` writes or replaces a text table. `read_gf(path)` returns the recorded sampled object (`SampledGF`, a variant in C++). In the header `# zeleno-v1 real fermion 0.125` the domain is `real`, `iw` or `tau` and the statistics are `fermion` or `boson`. The final field is the nonnegative imaginary offset for a retarded curve or the positive inverse temperature for thermal data. Each row gives the real coordinate followed by the real and imaginary parts of the sample. Matsubara files contain the full mesh and a real frequency column. Cancellation factors are derived quantities and are not stored. For untagged solver data the missing physical information must be supplied to the appropriate constructor.
+`write_gf(path, samples)` writes or replaces a text table. `read_gf(path)` returns the recorded sampled object (`SampledGF`, a variant in C++). In the header `# zeleno-v1 real fermion 0.125` the domain is `real`, `iw` or `tau` and the statistics are `fermion` or `boson`. The final field is the nonnegative imaginary offset for a retarded curve or the positive inverse temperature for thermal data. Each row gives the real coordinate followed by the real and imaginary parts of the sample. Matsubara files contain the full mesh and a real frequency column. Cancellation factors and the origin of reflected samples are not stored. For untagged solver data the missing physical information must be supplied to the appropriate constructor.
+
+Empty labels select `zeleno-v1`. Otherwise `zeleno-v2` appends the number of labels and pairs of quoted strings to the first line. Quotes and backslashes inside strings are backslash escaped. Missing, duplicate or unrecognized keys are errors. For example:
+
+```text
+# zeleno-v2 iw fermion 8 3 "hartree" "absorbed" "spin" "per_spin" "unit" "eV"
+```
+
+The [thermal round trip](../examples/sampled/) illustrates this choice of energy origin.
 
 The header `<zeleno/table.hpp>` provides `read_table<double,double>("input.dat")` for two real columns. Each template argument specifies the arithmetic type of one column, e.g., `read_table<int,double,double>` for a twist index, energy and weight. The returned vector contains one tuple per row, accessible as in `for (const auto &[energy, density] : rows)`. Blank lines and comments from `#` to the end of a line are ignored; no header is required. Each remaining line must have exactly the declared number of finite whitespace-separated values. An unreadable or empty file is an error. A malformed row is reported with the filename and line number.
 
@@ -48,6 +92,8 @@ The Python routines below read several types of solver output. In NRG Ljubljana 
 For HDF5 input, `ordinary` is a pole-only `Spectrum` from `/bins`. The optional `adaptive` representation is an `AdaptiveRun` from `/sensitivity/bins` and `/sensitivity/elastic` for a single twist. Absent metadata or an absent adaptive representation is indicated by `None`. These are alternative descriptions of the same transitions. The ordinary bins may have been trimmed and may already include the zero-frequency weight in the lowest positive bin. Adding the elastic weight again would count it twice.
 
 In a broadened density file the third column is the imaginary part of the spectral density. In a Matsubara table with columns $\omega_n,\mathrm{Re}\thinspace G,\mathrm{Im}\thinspace G$ it is the imaginary part of the Green's function itself. The latter two columns form a single complex sample and are inappropriate input for `read_density`. The inverse Fourier transform also requires the frequency layout, in particular whether the file contains only nonnegative indices.
+
+On these headerless inputs `read_density` and `read_bins` accept `conventions=c` to check a declared `quantity` against `density` or `residue`, respectively, and reject cyclic frequencies. Supply the labels from the solver's description of the output. The numbers alone cannot distinguish a density from a damping.
 
 ### Phase convention for TDNRG transitions
 
@@ -95,7 +141,7 @@ np.testing.assert_array_equal(restored.data, s.data)
 
 `write_archive` creates a new file and refuses to replace an existing path. `read_archive` expects the selected key to contain a native `Gf` or `BlockGf`. Supported meshes are `MeshReFreq`, `MeshReFreqPts`, `MeshReFreqLog`, `MeshImTime` and `MeshImFreq`. No interpolation, analytic continuation or spin summation is performed.
 
-The mesh preserves its native thermal information. A real-frequency table by itself cannot specify the chemical potential, the operator pair or the Nambu spinor. These conventions require separate documentation, as do the original pole decomposition and any assumptions about unmeasured tails.
+The mesh preserves its native thermal information. `from_triqs` accepts `conventions` for a single object or a mapping keyed by every block name. For an annotated object `write_archive` stores a companion JSON string at `key+"__zeleno_v1"`; `read_archive` restores these labels on `Samples` or on the scalar sampled objects. The native `Gf` returned by `to_triqs` alone carries no such record. Keep the companion with its original data; real-mesh statistics and `eta` are still required for sampled import. Neither path reconstructs the original pole decomposition or unmeasured tails.
 
 ![Original frequency coordinates and the spurious displacement of the resonance if the same samples are assigned to a uniform mesh.](figures/triqs.png)
 

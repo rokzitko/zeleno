@@ -164,6 +164,82 @@ Report moment_tests(std::span<const V> m, std::optional<Interval> support, std::
   return out;
 }
 
+// Gram matrix of x^k and 1/(z_i-x) in the measure p(x) dA(x).
+// R_k(z) = integral x^k dA(x)/(z-x) = z R_{k-1}(z) - M_{k-1}.
+// The same recursion with absolute coefficients propagates norm bounds.
+template<class V>
+Report joint_tests(std::span<const Complex> z, std::span<const V> g, std::span<const V> m,
+                   std::optional<Interval> support, std::span<const double> errors,
+                   std::span<const double> moment_errors, double atol) {
+  const size_t d = check_data(g,errors,atol);
+  require(check_data(m,moment_errors,atol) == d,"Moment and frequency block dimensions differ");
+  auto out = moment_tests(m,support,moment_errors,atol);
+  out.push_back(pick_test(z,g,errors,atol));
+  auto moment = [&](size_t k, size_t a, size_t b) {
+    return .5*entry(m[k],a,b)+.5*std::conj(entry(m[k],b,a));
+  };
+  auto test = [&](std::string name, std::vector<double> p) {
+    const size_t degree = p.size()-1, count = (m.size()+1-degree)/2;
+    const size_t order = degree+(count ? count-1 : 0);
+    auto mixed = [&](size_t i, size_t k, size_t a, size_t b) {
+      Complex r = entry(g[i],a,b);
+      Sum v;
+      for (size_t j = 0; j <= k+degree; ++j) {
+        if (j) r = z[i]*r-moment(j-1,a,b);
+        if (j >= k) v += p[j-k]*r;
+      }
+      return v.value();
+    };
+    auto value = [&](size_t i, size_t j, size_t a, size_t b) {
+      if (i < count && j < count) {
+        Sum v;
+        for (size_t k = 0; k <= degree; ++k) v += p[k]*moment(i+j+k,a,b);
+        return v.value();
+      }
+      if (i < count) return std::conj(mixed(j-count,i,b,a));
+      if (j < count) return mixed(i-count,j,a,b);
+      i -= count;
+      j -= count;
+      return (std::conj(mixed(j,0,b,a))-mixed(i,0,a,b))/(z[i]-std::conj(z[j]));
+    };
+    const double eps = (8.+4.*order)*std::numeric_limits<double>::epsilon();
+    auto bound = [&](size_t i, size_t j, bool rounding) {
+      auto me = [&](size_t k) {
+        return rounding ? eps*magnitude(m[k]) : moment_errors.empty() ? 0. : moment_errors[k];
+      };
+      auto re = [&](size_t l, size_t k) {
+        double r = rounding ? eps*magnitude(g[l]) : errors.empty() ? 0. : errors[l], v = 0.;
+        for (size_t h = 0; h <= k+degree; ++h) {
+          if (h) r = std::abs(z[l])*r+me(h-1);
+          if (h >= k) v += std::abs(p[h-k])*r;
+        }
+        return v;
+      };
+      if (i < count && j < count) {
+        double v = 0.;
+        for (size_t k = 0; k <= degree; ++k) v += std::abs(p[k])*me(i+j+k);
+        return v;
+      }
+      if (i < count) return re(j-count,i);
+      if (j < count) return re(i-count,j);
+      i -= count;
+      j -= count;
+      return (re(i,0)+re(j,0))/std::abs(z[i]-std::conj(z[j]));
+    };
+    out.push_back(positivity(name,count+g.size(),d,value,[&](size_t i, size_t j) {
+      return std::pair{bound(i,j,false),bound(i,j,true)};
+    },atol));
+  };
+  test("Joint Gram",{1.});
+  if (support) {
+    const auto [l,r] = *support;
+    test("Joint lower support",{-l,1.});
+    test("Joint upper support",{r,-1.});
+    if (m.size() >= 2) test("Joint bounded support",{-l*r,l+r,-1.});
+  }
+  return out;
+}
+
 template<class G, class V>
 Report sample_tests(const G &g, std::span<const Complex> z, std::span<const V> values,
                     std::span<const double> errors, double atol) {
@@ -187,6 +263,12 @@ inline Finding check_causality(std::span<const Complex> points, std::span<const 
 inline Report check_moments(std::span<const Complex> moments, std::optional<Interval> support = {},
                             std::span<const double> errors = {}, double atol = 0.) {
   return detail::moment_tests(moments,support,errors,atol);
+}
+inline Report check_joint(std::span<const Complex> points, std::span<const Complex> values,
+                          std::span<const Complex> moments, std::optional<Interval> support = {},
+                          std::span<const double> errors = {}, std::span<const double> moment_errors = {},
+                          double atol = 0.) {
+  return detail::joint_tests(points,values,moments,support,errors,moment_errors,atol);
 }
 inline Report check_samples(const GF &g, std::span<const Complex> points, std::span<const Complex> values,
                             std::span<const double> errors = {}, double atol = 1e-10) {

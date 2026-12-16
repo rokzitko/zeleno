@@ -12,6 +12,10 @@ int main() {
     const auto sigma = u/2+(u*u/4)/zeleno::GF::frequency();
     const auto n = zeleno::matsubara_sum(g,beta);
     const auto D = zeleno::matsubara_sum_product(g,sigma,beta)/u;
+    const double expected = .5/(1+std::exp(beta*u/2));
+    const zeleno::ImpurityParameters p{u,-u/2,beta,.5,expected,1e-8,true,{"Half filling"}};
+    for (auto f : zeleno::audit_impurity(g,sigma,zeleno::GF(0.),p))
+      if (f.status == zeleno::Status::fail) return 1;
     const auto [occ,empty] = s.thermal_split(1/beta);
     const auto pairs = zeleno::convolve(occ.reflected(),empty);
     const auto energy = s.reweight([=](double e) { return e+u/2; });

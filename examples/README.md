@@ -32,6 +32,7 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 | Extract a Mott pole and check the equal-time jump | [Hubbard atom](hubbard-atom/) |
 | Double occupancy and particle-hole excitations | [Atomic response](atomic-response/) |
 | Update the Weiss field for a semicircle | [Bethe DMFT step](bethe-step/) |
+| Follow the metal-insulator transition | [Falicov–Kimball fixed point](falicov-kimball/) |
 | Compose the lattice resolvent with a trial self-energy | [General lattice DMFT](lattice-dmft/) |
 | Resolve a pole and continuum of the inverse | [Gapped bands](gapped-bands/) |
 | Invert noncommuting orbital matrices | [Two-orbital DMFT](matrix-dmft/) (Eigen) |
@@ -46,6 +47,7 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 | Where does the zero-transfer weight go? | [Diagrams for a single level](local-diagrams/) |
 | Which orbital indices refer to holes? | [Interference at a complex vertex](matrix-vertex/) (Eigen) |
 | Can two causal samples belong to one spectrum? | [Pick and moment tests](causal-samples/) |
+| What do imaginary frequencies imply about a line and an occupation? | [Observable bounds](spectral-bounds/) |
 | How does eliminating an orbital affect a derivative? | [Downfolding a dimer](matrix-downfold/) (Eigen) |
 | How many lines give a prescribed accuracy? | [Controlled bath compression](controlled-bath/) |
 

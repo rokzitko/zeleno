@@ -41,6 +41,22 @@ def test_export_new_data():
         Samples(m, np.ones(2))
 
 
+def test_annotated_archive(tmp_path):
+    a = z.Conventions({"unit":"eV","operators":"d up"})
+    t = z.ImaginaryTimeGF([0,2,4],[-.5]*3,4,conventions=a)
+    write_archive(tmp_path/"single.h5","G",t)
+    a.require_compatible(read_archive(tmp_path/"single.h5","G",sampled=True).conventions)
+    write_archive(tmp_path/"blocks.h5","G",{"up":t,"dn":t})
+    for mode in (False,True):
+        restored = read_archive(tmp_path/"blocks.h5","G",sampled=mode)
+        a.require_compatible(restored["up"].conventions)
+    with pytest.raises(ValueError):
+        from_triqs(to_triqs({"a":t}),conventions={"b":a})
+    for wrong in ({"temperature":"0.5"},{"statistics":"boson"},{"quantity":"density"}):
+        with pytest.raises(ValueError):
+            from_triqs(to_triqs(t),conventions=z.Conventions(wrong))
+
+
 @pytest.mark.parametrize("stat", [z.Statistics.fermion, z.Statistics.boson])
 def test_sampled_thermal_blocks_keep_full_mesh(tmp_path, stat):
     iw = z.matsubara_grid(4,3.,stat,full=True)

@@ -49,6 +49,8 @@ The [impurity solver tools](solvers.md) construct the same spectrum from many-bo
 
 To invert a propagator with a zero inside a band, start with the [pseudogap example](../examples/soft-zero/). The [local diagrams](diagrams.md) chapter derives the signs of particle-hole and pair propagators and the second-order self-energy. [Finite baths and error bounds](baths.md) covers complex orbital couplings, block chains and controlled scalar compression. Use the [consistency tests](diagnostics.md) to compare spectral moments, support and samples on different axes.
 
+Run `python -m zeleno.validate` to [check the installation against many-body references](validation.md), including exact diagonalization and archived NRG Ljubljana and CT-HYB measurements of the same Anderson impurity.
+
 ## Impurity bound state in a semiconductor
 
 Consider a host with a constant density of states of $0.5$ states per eV per spin in the intervals $[-2,-1]$ and $[1,2]$ eV. A noninteracting impurity level at $\epsilon_d=0$ hybridizes with the host with matrix element $V=1$ eV. Within the gap the hybridization function is real. The impurity state thus has zero intrinsic width, although its weight on the impurity is reduced by the admixture of host states.

@@ -10,9 +10,63 @@ A sum rule provides an independent test only if it has not already been imposed.
 
 For example, in the [resolution calculation](../examples/resolution/) two discrete poles give $-\mathrm{Im}\thinspace G(0.5i)=0.78049$. Gaussian broadening followed by tabulation gives $0.91216$. Increasing the width from $0.5$ to $0.65$ changes the latter by only $0.00558$. The local dependence on the broadening parameter thus underestimates the difference of $0.13167$ from the unbroadened result by more than an order of magnitude.
 
+### Anderson impurity audit
+
+`audit_impurity(G,Sigma,Delta,U,epsilon_d,beta,occupation,...)` assumes a normal, spin-symmetric single-orbital Anderson impurity, with $\epsilon_d$ measured from $\mu$. Supply the **full** self-energy, the independently measured occupation $n=\langle n_\sigma\rangle$ **per spin** and, if available, `double_occupancy` $D=\langle n_\uparrow n_\downarrow\rangle$. The C++ overloads take these parameters in `ImpurityParameters` from `<zeleno/impurity.hpp>`. For the [half-filled atom](../examples/atomic-response/):
+
+```python
+import numpy as np
+import zeleno as z
+
+g = z.GF(z.Spectrum.from_poles([z.Pole(-1,.5),z.Pole(1,.5)]))
+sigma = 1+1/z.GF.frequency()
+report = z.audit_impurity(g,sigma,z.GF(0),U=2,epsilon_d=-1,beta=4,
+                          occupation=.5,double_occupancy=.5/(1+np.exp(4)),
+                          particle_hole=True,imposed=["Half filling"])
+print(z.format_report(report))
+```
+
+The maximum of $|(z-\epsilon_d-\Delta-\Sigma)G-1|$ checks Dyson's equation without dividing by small $G$. The report gives the worst frequency for this residual, causal signs and, on a thermal grid, conjugation. `other_spin` compares a second $G$ and `estimator` a second full $\Sigma$. A Dyson self-energy reconstructed from the same $G$ makes the first check dependent. List such tests by their exact names in `imposed`, e.g., `["Dyson"]`. A satisfied imposed constraint is marked `not_applicable` with an explanation; a violation remains a failure. The code cannot infer the origin of arbitrary solver data.
+
+With `particle_hole=True` the audit checks $\epsilon_d=-U/2$, $n=1/2$ and oddness of $G,\Delta,\Sigma-U/2$ under particle-hole conjugation. On the imaginary axis these three quantities must be purely imaginary; on a reflected real mesh each must satisfy $F(\omega+i\eta)=-\overline{F(-\omega+i\eta)}$. For a declared unitary orbital or spin symmetry, `matrix_check_symmetry(omega,values,unitary)` reports the largest $\lVert UF-FU\rVert_F$ in a fixed basis. Equality of diagonal entries alone is insufficient, as illustrated by the [two-orbital bath](../examples/matrix-block-chain/).
+
+For a finite bath moment $B_0=\sum_k |V_k|^2$, put $h=Un$ and $v=U^2n(1-n)$. The local equation of motion and $n_{\bar\sigma}^2=n_{\bar\sigma}$ give
+
+$$
+\Sigma(z)=h+\frac{v}{z}+O(z^{-2}),\qquad
+M_0=1,\quad M_1=\epsilon_d+h,\quad M_2=(\epsilon_d+h)^2+v+B_0 .
+$$
+
+The second moment follows by expanding Dyson's equation with $\Delta(z)=B_0/z+\cdots$. For the atom above $B_0=0$ and $M_2=1$. The equal-time identities for one spin are
+
+$$
+\frac1\beta\sum_j e^{i\omega_j0^+}G(i\omega_j)=n,\qquad
+\frac1\beta\sum_j e^{i\omega_j0^+}\Sigma(i\omega_j)G(i\omega_j)=UD .
+$$
+
+There is no extra factor of two. In the example the second sum is $1/(1+e^4)=0.0179862$. Positivity of the four local probabilities gives $\max(0,2n-1)\le D\le n$. For $U=0$ the product sum loses its dependence on $D$; independent spin sectors give the additional test $D=n^2$.
+
+Use three objects of the same kind. The available evidence differs:
+
+- **`GF`**: the audit evaluates `count` positive and negative frequency pairs (default 256), checks the Laurent coefficients, and uses eight inverse powers for the two sums. If $G$ stores a spectrum it also checks positivity and integrates the occupation. The finite-moment tests exclude a strictly infinite flat band.
+- **`MatsubaraGF`**: supply at least two pairs on one mesh. The thermal sums assume tails $(1,M_1)$ and $(h,hM_1+v)$ through $1/z^2$. Separate joint tests compare the assumed masses $1,v$ with samples of $G,\Sigma-h$ at up to four frequencies, including the first and last. These are necessary tests, not independent measurements of the moments. For `positive_conjugate` input the reflected half carries no new information; `conjugation_imposed` records this in memory, including inversions and operations on two reflected tables. After exporting full tables or transforming them, declare any imposed symmetries explicitly.
+- **`RealFrequencyGF`**: all offsets must match. Window mass and occupation use the linear interpolant of $-\mathrm{Im}\thinspace G/\pi$; they are marked `inconclusive` because of unmeasured tails and possible missing lines. No continuation is attempted.
+
+For both thermal sums the note gives the change upon halving the cutoff. A shift larger than `atol` makes the result `inconclusive`; a small shift does not bound the tail error. The common absolute tolerance applies in the units of each quantity. Use consistent energy scales and inspect the reported residuals, particularly for noisy data.
+
+### When does the Friedel check apply?
+
+For a regular zero-temperature Fermi liquid in the flat wide-band limit the phase shift per spin is $\pi n$. With $\Gamma=-\mathrm{Im}\thinspace\Delta^R(0)>0$ this gives
+
+$$
+-\Gamma\thinspace\mathrm{Im}\thinspace G^R(0)=\sin^2(\pi n).
+$$
+
+`check_friedel(g_zero,gamma,occupation,temperature,wide_band,fermi_liquid)` requires the two physical assumptions explicitly and the unbroadened retarded boundary value. The [resonant level](../examples/resonant-level/) gives 0.2 on both sides. For energy-dependent hybridization the displaced charge generally differs from the local occupation. A gapped bath, finite temperature or an unconfirmed Fermi liquid makes this test inapplicable. The real-table audit additionally requires `beta=np.inf`, a sample exactly at zero, zero `eta` and no declared artificial width. Both `wide_band` and `fermi_liquid` default to false in that audit.
+
 ## Can the data come from one positive measure?
 
-The following checks address different questions. The first uses only off-axis samples, the second only moments, and the third a specified reference function. They return a `Finding` or a list of findings (`Report` in C++). The scalar functions are in `<zeleno/causality.hpp>`. The `matrix_check_causality`, `matrix_check_moments` and `matrix_check_samples` counterparts use `<zeleno/matrix_causality.hpp>` and the same orbital basis at every frequency.
+One can test off-axis samples, moments, their joint consistency or agreement with a specified function. The tests return a `Finding` or a list of findings (`Report` in C++). The scalar functions are in `<zeleno/causality.hpp>`. The `matrix_check_causality`, `matrix_check_moments`, `matrix_check_joint` and `matrix_check_samples` counterparts use `<zeleno/matrix_causality.hpp>` and the same orbital basis at every frequency.
 
 ### Causality at several frequencies
 
@@ -49,13 +103,38 @@ For `support=(l,r)` each polynomial nonnegative on $[l,r]$ supplies a further ne
 
 For instance `check_moments([1,0,2],(-1,1))` passes the Hankel test but violates $M_2\le M_0$. With only $M_0$ no support information is available. The tests do not solve the inverse moment problem or recover a unique spectrum. For ill-conditioned data it is preferable to form moments of $(E-c)/D$ directly, transforming the support and uncertainties consistently. Large raw powers can hide violations in low orders.
 
+### Joint moment and frequency tests
+
+At $G(i)=-0.5i$, $G(3i)=-0.25i$ the Pick matrix is positive definite and the moments $(1,0,1)$ pass the Hankel test. **No positive measure gives both.** Jensen's inequality for $3/(9+E^2)$ as a function of $E^2$ requires $-\mathrm{Im}\thinspace G(3i)\ge3/(9+M_2)=0.3$. This conclusion uses no assumed line positions.
+
+```python
+import zeleno as z
+
+points, g, moments = [1j,3j], [-.5j,-.25j], [1,0,1]
+report = z.check_joint(points,g,moments)
+print(z.format_report(report))   # joint minimum eigenvalue about -0.06060
+uncertain = z.check_joint(points,g,moments,errors=[0,.05])
+assert uncertain[-1].status == z.Status.inconclusive
+```
+
+`check_joint` includes the separate tests. For the joint test take the basis $1,E,\ldots,E^s,(z_1-E)^{-1},\ldots,(z_n-E)^{-1}$. Its Gram matrix has the Hankel and Pick matrices on the diagonal. The lower left block follows without numerical integration:
+
+$$
+R_{ik}=\int\frac{E^k}{z_i-E}\thinspace d\mu(E),\qquad
+R_{i0}=G_i,\qquad R_{i,k+1}=z_i R_{ik}-M_k .
+$$
+
+The upper right block is $R^\dagger$. Positivity follows by integrating the squared norm of any linear combination, also for matrix weights. **Subtract static and growing terms first**; a constant that drops out of the Pick matrix changes $R$. For `support=(l,r)` the same construction tests $p(E)d\mu$ for $p=E-l,r-E$ and, given at least $M_1$, $(E-l)(r-E)$. For $p=\sum_j p_j E^j$, replace $R_{ik}$ by $\sum_j p_j R_{i,k+j}$, and use the weighted $R_{i0}$ in the Pick formula.
+
+Use all polynomial rows with $2s+\deg p\le m$; if none fit, the weighted Pick block can still be tested. Without a support constraint, a final odd order adds no row to the Gram matrix. A pass of these finite tests neither proves existence nor selects a unique measure. Use energies of order unity: for $x=(E-c)/D$ the probe becomes $(z-c)/D$, the sample $DG(z)$, and moments are taken in $x$.
+
 ### Measurement errors and cross-axis consistency
 
 The optional `errors` array contains a nonnegative **absolute bound** per sample or moment. For matrices a Frobenius bound suffices. For example, if $\lVert\delta G_i\rVert\le e_i$, the perturbation of a Pick block is bounded by $(e_i+e_j)/|z_i-\bar z_j|$. For moment blocks the code uses the sum of errors weighted by the absolute polynomial coefficients. The maximum row sum of these block bounds gives a bound $B$ on the perturbation of every eigenvalue. No independence assumption is needed. A standard deviation is not automatically such a bound.
 
 For a positivity matrix $P$ of dimension $N$, the eigensolver tolerance is $\tau=\mathrm{atol}+32N\epsilon\lVert P\rVert_\infty$. This scale can be too small to describe rounding **before** the matrix is assembled. For example, a unit line at $E=1$ has moments $[1,1,1]$ and saturates the support inequality for $[0.2,1]$. The three terms in the support test are of order one even though their sum vanishes. Likewise, nearby Pick points close to the real axis amplify errors in the difference of the samples.
 
-The code estimates a formation error $R$ by the same block row sums as for $B$, taking $4\epsilon$ times the magnitude or Frobenius norm of each input in place of its measurement error. A scalar Pick diagonal needs no such term because the real part cancels identically. This estimate accounts for ordinary rounding, not quadrature or statistical uncertainty. Supply `errors` for known input uncertainties.
+The code estimates a formation error $R$ by the same block row sums as for $B$, taking $4\epsilon$ times the magnitude or Frobenius norm of each input in place of its measurement error for the separate tests. A scalar Pick diagonal needs no such term because the real part cancels identically. In the joint test `errors` refers to frequency samples and `moment_errors` to moments. The recurrence propagates bounds as $e_{i,k+1}=|z_i|e_{ik}+\delta M_k$ before weighting by $|p_j|$. The formation estimate uses $(8+4q)\epsilon$ times each input norm, with $q$ the highest recurrence order used. These are roundoff estimates, not quadrature or statistical uncertainties.
 
 The smallest eigenvalue is reported in `value`; `note` gives $B$, $R$ and $\tau$. Values below $-B-R-\tau$ fail. Values at least $B-\tau$ pass. The interval between is inconclusive. For non-Hermitian moments the largest entry of the anti-Hermitian part is checked separately before the Hermitian parts enter the positivity tests. The dense cyclic Jacobi eigenvalue calculation takes $O(N^2)$ memory and $O(N^3)$ work per sweep. Use representative subsets for large grids; a failing subset already disproves consistency.
 
@@ -70,6 +149,58 @@ print([p.value for p in report])             # 0, 0, 0.05 (up to rounding)
 ```
 
 Here both imaginary samples pass the Pick test together, but the second is inconsistent with the proposed two-line spectrum. Comparing with a specified function avoids an analytic continuation of noisy data.
+
+## Observable bounds without analytic continuation
+
+The functions in `<zeleno/bounds.hpp>` assume a **positive scalar measure** of known total mass $M$ (`mass=1` by default). `errors` gives absolute bounds on the complex samples. One can use a fixed orbital projection of a positive matrix measure. A signed spectrum or a generic anomalous entry need not obey these inequalities. Inconsistent intervals raise an exception. Nonempty intervals are necessary constraints, evaluated in binary64, not a reconstruction or a proof of feasibility.
+
+### Window mass, pole residue and possible gap
+
+For `spectral_bounds(eta,values,radius)` supply samples on one vertical line $z=c+i\eta$, $\eta>0$. Put $x=E-c$, $r=$ `radius` and
+
+$$
+K_\eta(x)=\frac{\eta^2}{\eta^2+x^2},\qquad
+P=-\eta\thinspace\mathrm{Im}\thinspace G(c+i\eta)=\int K_\eta(x)\thinspace d\mu .
+$$
+
+An absolute sample error $e$ changes $P$ by at most $\eta e$. Let $[a,b]$ be the resulting interval intersected with $[0,M]$, allowing $16\epsilon M$ for rounding. For the weight $W$ of the **closed** window $|x|\le r$ and the central residue $Z$,
+
+$$
+a-(M-a)\frac{\eta^2}{r^2}\le W\le\frac{b}{K_\eta(r)},\qquad 0\le Z\le b .
+$$
+
+Indeed the kernel is at least $K_\eta(r)$ in the window and at most that value outside. The lower bound also holds for the open window. **Only** if no weight occurs at $0<|x|<r$ (`isolated=True`) can one apply that lower bound to $Z$. A line at $|x|=r$ belongs to $W$ but not to $Z$. The `SpectralBounds` fields `window`, `exterior` and `pole` give the intersected intervals for $W,M-W,Z$. `gap_upper` bounds the distance to the nearest support, including any central line: an empty open interval of half-width $g$ requires $a\le M K_\eta(g)$, or $g\le\eta\sqrt{(M-a)/a}$ for $a>0$. An absent upper bound is `None`. A positive upper bound never proves a gap.
+
+If `second_moment` bounds $\int x^2 d\mu$ by $B$, then $M-W\le B/r^2$, $g\le\sqrt{B/M}$ and Jensen's inequality requires $b\ge M/(1+B/(M\eta^2))$. For `support_radius` $L$, subtract the floor $K_\eta(L)$ from the kernel: the upper bound on $Z$ becomes $(b-MK_\eta(L))/(1-K_\eta(L))$. For $r<L$ use the same numerator divided by $K_\eta(r)-K_\eta(L)$ for $W$; otherwise $W=M$.
+
+```python
+import numpy as np
+import zeleno as z
+
+h = .1
+g = -1j/(h+np.arctan(h)-np.arctan(h/2))
+b = z.spectral_bounds([h],[g],1.,isolated=True)
+print(b.pole)                    # (0.66463648, 0.66795691)
+```
+
+In the [two-band semiconductor](../examples/spectral-bounds/) the exclusion region follows independently from the bath and monotonicity of the inverse propagator. Without isolation the same measurement permits $Z=0$.
+
+### Occupation from a finite Matsubara table
+
+`occupation_bounds(values,beta,second_moment,...)` uses the first $N\ge1$ **positive** fermionic samples, in order from $\pi/\beta$, and $B\ge M_2$ about the chemical potential. Start with
+
+$$
+n_N=\frac M2+\frac2\beta\sum_{j=0}^{N-1}\mathrm{Re}\thinspace G(i\omega_j).
+$$
+
+Since $\int |E|d\mu\le\sqrt{MB}$, the omitted contribution is at most $\sqrt{MB}\thinspace\beta/(2\pi^2N)$ in absolute value. If `first_moment` is supplied, add $-(2M_1/\beta)\sum_{j\ge N}\omega_j^{-2}$ to $n_N$. The remaining integrand satisfies
+
+$$
+\left|\frac{-E}{\omega^2+E^2}+\frac{E}{\omega^2}\right|
+=\frac{|E|^3}{\omega^2(\omega^2+E^2)}\le\frac{E^2}{2\omega^3}.
+$$
+
+Integrating the convex inverse powers over unit cells centered at $j+1/2$ bounds the corrected remainder by $B\beta^2/(16\pi^3N^2)$. Add `first_error` times $\beta/(2\pi^2N)$ for uncertainty in $M_1$, and $2\sum_j e_j/\beta$ for the measured terms in either case. The returned pair is clipped to $[0,M]$. For the [asymmetric pair of lines](../examples/spectral-bounds/) at $\beta=8$, eight positive samples and the first moment give $0.391366\le n\le0.394188$ to six decimals.
 
 ## Numerical warnings
 

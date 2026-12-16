@@ -177,6 +177,30 @@ Contour(real: Keldysh, branch: ImaginaryBranch | None = None)
 explicit Contour(Keldysh real, std::optional<ImaginaryBranch> branch = {})
 ```
 
+### Conventions
+
+Optional physical conventions as string labels. Numeric labels use the energy unit of the data. Annotated samples require matching labels for arithmetic; no automatic conversions.
+
+`labels`.
+
+```text
+Conventions(labels: Mapping[str, str] = {})
+<zeleno/conventions.hpp>
+explicit Conventions(std::map<std::string,std::string> labels)
+```
+
+### Conventions.require_compatible
+
+Raise ValueError on a differing or missing convention, including a partially annotated pair.
+
+```text
+Conventions.require_compatible(other: Conventions) -> None
+<zeleno/conventions.hpp>
+void require_compatible(const Conventions &other) const
+```
+
+[Sampled functions](../examples/sampled/): `c.require_compatible(restored.conventions)`.
+
 ### Convolution
 
 Gaussian of standard deviation sigma or minus the Fermi derivative at temperature sigma.
@@ -415,12 +439,12 @@ ImaginaryBranch(tau: Seq[float], right: Seq[Seq[complex]], left: Seq[Seq[complex
 
 Scalar imaginary-time samples on an increasing, possibly irregular mesh including one-sided endpoints at zero and beta.
 
-`values`, `statistics`, `beta`, `tau`.
+`values`, `conventions`, `statistics`, `beta`, `tau`.
 
 ```text
-ImaginaryTimeGF(tau: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion)
+ImaginaryTimeGF(tau: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion, conventions: Conventions = Conventions({}))
 <zeleno/samples.hpp>
-ImaginaryTimeGF(std::vector<double> tau, std::vector<Complex> values, double beta, Statistics statistics = Statistics::fermion)
+ImaginaryTimeGF(std::vector<double> tau, std::vector<Complex> values, double beta, Statistics statistics = Statistics::fermion, Conventions conventions = {})
 ```
 
 ### ImaginaryTimeGF.to_iw
@@ -1287,12 +1311,12 @@ MatrixSpectrum spectrum() const
 
 Scalar Green's function on the full Matsubara mesh. The real input frequencies are checked against the theoretical values at beta and replaced by them. The positive_conjugate layout assumes that opposite frequencies give complex conjugates.
 
-`values`, `statistics`, `omega`, `cancellation`, `beta`.
+`values`, `conventions`, `statistics`, `omega`, `cancellation`, `beta`, `conjugation_imposed`.
 
 ```text
-MatsubaraGF(omega: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion, layout: MatsubaraLayout = MatsubaraLayout.full, rtol: float = 1e-10)
+MatsubaraGF(omega: Seq[float], values: Seq[complex], beta: float, statistics: Statistics = Statistics.fermion, layout: MatsubaraLayout = MatsubaraLayout.full, rtol: float = 1e-10, conventions: Conventions = Conventions({}))
 <zeleno/samples.hpp>
-MatsubaraGF(std::span<const double> omega, std::span<const Complex> values, double beta, Statistics statistics = Statistics::fermion, MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10)
+MatsubaraGF(std::span<const double> omega, std::span<const Complex> values, double beta, Statistics statistics = Statistics::fermion, MatsubaraLayout layout = MatsubaraLayout::full, double rtol = 1e-10, Conventions conventions = {})
 ```
 
 ### MatsubaraGF.dyson
@@ -1305,7 +1329,7 @@ MatsubaraGF.dyson(sigma: MatsubaraGF) -> MatsubaraGF
 MatsubaraGF dyson(const MatsubaraGF &sigma) const
 ```
 
-[Sampled functions](../examples/sampled/): `g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8))`.
+[Sampled functions](../examples/sampled/): `g0.dyson(z.MatsubaraGF(iw.imag,.25/iw,8,conventions=c))`.
 
 ### MatsubaraGF.inverse
 
@@ -1524,12 +1548,12 @@ Spectrum time_average() const
 
 Scalar retarded samples at omega + i eta with increasing real omega relative to mu. The nonnegative imaginary offset eta has energy units.
 
-`values`, `statistics`, `omega`, `cancellation`, `eta`.
+`values`, `conventions`, `statistics`, `omega`, `cancellation`, `eta`.
 
 ```text
-RealFrequencyGF(omega: Seq[float], values: Seq[complex], statistics: Statistics = Statistics.fermion, eta: float = 0.0)
+RealFrequencyGF(omega: Seq[float], values: Seq[complex], statistics: Statistics = Statistics.fermion, eta: float = 0.0, conventions: Conventions = Conventions({}))
 <zeleno/samples.hpp>
-RealFrequencyGF(std::vector<double> omega, std::vector<Complex> values, Statistics statistics = Statistics::fermion, double eta = 0.)
+RealFrequencyGF(std::vector<double> omega, std::vector<Complex> values, Statistics statistics = Statistics::fermion, double eta = 0., Conventions conventions = {})
 ```
 
 ### RealFrequencyGF.dyson
@@ -1652,6 +1676,16 @@ Polynomial model of Re Sigma; the damping fit remains linear in frequency square
 
 ```text
 <zeleno/analysis.hpp>
+```
+
+### SpectralBounds
+
+Bounds on the central pole, closed window mass, exterior mass and empty half-gap (None if unbounded).
+
+`pole`, `window`, `exterior`, `gap_upper`.
+
+```text
+<zeleno/bounds.hpp>
 ```
 
 ### Spectrum
@@ -2314,6 +2348,22 @@ double attainable_digits(double cancellation, double relative_error = std::numer
 
 [Dyson cancellation](../examples/dyson-grid/): `z.attainable_digits(c)`.
 
+### audit_impurity
+
+Check a spin-symmetric Anderson impurity with full Sigma, level relative to mu, per-spin occupation and optional measured double occupancy. Supply three GF objects or matched MatsubaraGF or RealFrequencyGF tables. Infinite beta is supported only for retarded tables. Optional other_spin and estimator refer to G and Sigma respectively. List imposed finding names to mark dependent checks. Finite-cutoff thermal comparisons report the half-cutoff drift.
+
+```text
+audit_impurity(G: GF, Sigma: GF, Delta: GF, U: float, epsilon_d: float, beta: float, occupation: float, double_occupancy: float | None = None, atol: float = 1e-08, particle_hole: bool = False, other_spin: GF | None = None, estimator: GF | None = None, imposed: Seq[str] = [], count: int = 256) -> list[Finding]
+audit_impurity(G: MatsubaraGF, Sigma: MatsubaraGF, Delta: MatsubaraGF, U: float, epsilon_d: float, beta: float, occupation: float, double_occupancy: float | None = None, atol: float = 1e-08, particle_hole: bool = False, other_spin: MatsubaraGF | None = None, estimator: MatsubaraGF | None = None, imposed: Seq[str] = []) -> list[Finding]
+audit_impurity(G: RealFrequencyGF, Sigma: RealFrequencyGF, Delta: RealFrequencyGF, U: float, epsilon_d: float, beta: float, occupation: float, double_occupancy: float | None = None, atol: float = 1e-08, particle_hole: bool = False, other_spin: RealFrequencyGF | None = None, estimator: RealFrequencyGF | None = None, imposed: Seq[str] = [], wide_band: bool = False, fermi_liquid: bool = False) -> list[Finding]
+<zeleno/impurity.hpp>
+Report audit_impurity(const GF &g, const GF &sigma, const GF &delta, const ImpurityParameters &p, int count = 256, const GF *other_spin = nullptr, const GF *estimator = nullptr)
+Report audit_impurity(const MatsubaraGF &g, const MatsubaraGF &sigma, const MatsubaraGF &delta, const ImpurityParameters &p, const MatsubaraGF *other_spin = nullptr, const MatsubaraGF *estimator = nullptr)
+Report audit_impurity(const RealFrequencyGF &g, const RealFrequencyGF &sigma, const RealFrequencyGF &delta, const ImpurityParameters &p, bool wide_band = false, bool fermi_liquid = false, const RealFrequencyGF *other_spin = nullptr, const RealFrequencyGF *estimator = nullptr)
+```
+
+[Atomic response](../examples/atomic-response/): `z.audit_impurity(g, sigma, z.GF(0.0), u, -u / 2, beta, 0.5, expected, particle_hole=True, imposed=['Half filling'])`.
+
 ### bath_pole
 
 Find the inverse residue at a zero in a specified open spectral gap. Return None if absent; weight inside the gap is invalid.
@@ -2409,6 +2459,30 @@ Finding check_causality(std::span<const Complex> points, std::span<const Complex
 ```
 
 [Pick and moment tests](../examples/causal-samples/): `z.check_causality(points, values, [error, error])`.
+
+### check_friedel
+
+Compare -Gamma Im G^R(0) with sin(pi n)^2 per spin. Requires a regular zero-temperature Fermi liquid with positive damping in the wide-band limit and zero display broadening.
+
+```text
+check_friedel(g_zero: complex, gamma: float, occupation: float, temperature: float, wide_band: bool, fermi_liquid: bool, atol: float = 1e-08) -> Finding
+<zeleno/impurity.hpp>
+Finding check_friedel(Complex g_zero, double gamma, double occupation, double temperature, bool wide_band, bool fermi_liquid, double atol = 1e-8)
+```
+
+[Resonant level](../examples/resonant-level/): `z.check_friedel(g[w == 0][0], gamma, n, 0.0, wide_band=True, fermi_liquid=True)`.
+
+### check_joint
+
+Test one positive measure against upper-half-plane values and moments from M0. Remove static terms first. Absolute norm bounds apply separately to samples and moments. A pass is necessary, not sufficient; scale energies before forming high orders.
+
+```text
+check_joint(points: Seq[complex], values: Seq[complex], moments: Seq[complex], support: tuple[float, float] | None = None, errors: Seq[float] = [], moment_errors: Seq[float] = [], atol: float = 0.0) -> list[Finding]
+<zeleno/causality.hpp>
+Report check_joint(std::span<const Complex> points, std::span<const Complex> values, std::span<const Complex> moments, std::optional<Interval> support = {}, std::span<const double> errors = {}, std::span<const double> moment_errors = {}, double atol = 0.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.check_joint(points, values, moments, errors=[error, error])`.
 
 ### check_moments
 
@@ -3018,6 +3092,18 @@ Finding matrix_check_causality(std::span<const Complex> points, std::span<const 
 
 [Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_causality(points, values)`.
 
+### matrix_check_joint
+
+Test one positive measure against upper-half-plane values and moments from M0. Remove static terms first. Absolute norm bounds apply separately to samples and moments. A pass is necessary, not sufficient; scale energies before forming high orders.
+
+```text
+matrix_check_joint(points: Seq[complex], values: Seq[Matrix], moments: Seq[Matrix], support: tuple[float, float] | None = None, errors: Seq[float] = [], moment_errors: Seq[float] = [], atol: float = 0.0) -> list[Finding]
+<zeleno/matrix_causality.hpp>
+Report matrix_check_joint(std::span<const Complex> points, std::span<const Matrix> values, std::span<const Matrix> moments, std::optional<Interval> support = {}, std::span<const double> errors = {}, std::span<const double> moment_errors = {}, double atol = 0.)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_joint(points, values, [d.moment(k) for k in range(3)], atol=1e-12)`.
+
 ### matrix_check_moments
 
 Check Hermiticity and Hankel positivity from M0 onward. A finite support interval adds localizing matrices. Use consistent energy scaling for the moments and the interval.
@@ -3041,6 +3127,18 @@ Report matrix_check_samples(const MatrixGF &g, std::span<const Complex> points, 
 ```
 
 [Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_samples(z.MatrixGF(d), points, values)`.
+
+### matrix_check_symmetry
+
+Check a declared orbital or spin symmetry by the largest Frobenius norm of the commutator with a fixed unitary matrix on the supplied mesh.
+
+```text
+matrix_check_symmetry(omega: Seq[float], values: Seq[Matrix], unitary: Matrix, atol: float = 1e-10) -> Finding
+<zeleno/matrix_causality.hpp>
+Finding matrix_check_symmetry(std::span<const double> omega, std::span<const Matrix> values, const Matrix &unitary, double atol = 1e-10)
+```
+
+[Rank loss in a block chain](../examples/matrix-block-chain/): `z.matrix_check_symmetry(points.imag, values, swap)`.
 
 ### matrix_completed_boson_time
 
@@ -3372,6 +3470,18 @@ std::vector<Complex> nrg_convolve(std::span<const double> omega, std::span<const
 
 [Triangular density](../examples/thermal-mesh/): `z.nrg_convolve(w, a, width, z.Convolution.fermi_derivative)`.
 
+### occupation_bounds
+
+Bound occupation from consecutive positive fermionic samples starting at pi/beta and an upper bound on M2 about the chemical potential. Errors and first_error are absolute bounds.
+
+```text
+occupation_bounds(values: Seq[complex], beta: float, second_moment: float, first_moment: float | None = None, errors: Seq[float] = [], mass: float = 1.0, first_error: float = 0.0) -> tuple[float, float]
+<zeleno/bounds.hpp>
+Interval occupation_bounds(std::span<const Complex> values, double beta, double second_moment, std::optional<double> first_moment = {}, std::span<const double> errors = {}, double mass = 1., double first_error = 0.)
+```
+
+[Observable bounds](../examples/spectral-bounds/): `z.occupation_bounds(lines(iw), 8, 0.7, first_moment=0.4)`.
+
 ### particle_hole
 
 Retarded particle-hole commutator at F-E with weight f(E)-f(F). Equal energies contribute to static_weight. Its bosonic Matsubara transform has the opposite sign to bubble.
@@ -3450,27 +3560,27 @@ propagate_transform(energy, density, frequencies, *, interpolation=Interpolation
 
 ### read_bins
 
-Read native double pairs or triples (energy, Re weight[, Im weight]).
+Read native double pairs or triples (energy, Re weight[, Im weight]). The quantity must be residue.
 
 ```text
-read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum
+read_bins(path: str | PathLike, *, complex_weights: bool = False, conventions: Conventions | None = None) -> Spectrum
 ```
 
 [NRG spectral files](../examples/nrg-files/): `z.read_bins(binary)`.
 
 ### read_density
 
-Read an energy and a real or complex density, never the imaginary part of G.
+Read an energy and a real or complex density. Reject a different declared quantity, e.g. damping.
 
 ```text
-read_density(path: str | PathLike) -> Spectrum
+read_density(path: str | PathLike, *, conventions: Conventions | None = None) -> Spectrum
 ```
 
 [Bethe DMFT step](../examples/bethe-step/): `z.read_density('input.dat')`.
 
 ### read_gf
 
-Read a zeleno-v1 scalar table with domain, statistics and eta or beta in the first line. The three columns are coordinate, real part and imaginary part.
+Read a scalar table with domain, statistics, eta or beta and optional v2 conventions. The three columns are coordinate, real part and imaginary part.
 
 ```text
 read_gf(path: str | PathLike) -> RealFrequencyGF | MatsubaraGF | ImaginaryTimeGF
@@ -3493,16 +3603,17 @@ read_nrg_h5(path: str | PathLike) -> NRGSpectrum
 ### read_spectrum
 
 Read an entire scalar or matrix spectral measure, optionally returning (spectrum, metadata).
+If expected is given, require the stored labels to match those conventions exactly.
 Paths ending in .h5 or .hdf5 use HDF5; all others use the C++ text format.
 
 ```text
-read_spectrum(path: str | PathLike, *, with_metadata: bool = False)
+read_spectrum(path: str | PathLike, *, with_metadata: bool = False, expected: Conventions | None = None)
 <zeleno/spectrum_io.hpp>
 template<class Measure = Spectrum> Measure read_spectrum(std::istream &input, SpectrumMetadata *metadata = nullptr)
 template<class Measure = Spectrum> Measure read_spectrum(const std::string &path, SpectrumMetadata *metadata = nullptr)
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `z.read_spectrum(path, with_metadata=True)`.
+[Two-band semiconductor](../examples/hard-gap/): `z.read_spectrum(path, with_metadata=True, expected=c)`.
 
 ### read_tdnrg
 
@@ -3644,6 +3755,18 @@ std::vector<MatrixBathSeparation> separate_matrix_bath_poles(std::span<const Mat
 
 [Two impurity orbitals](../examples/matrix-poles/): `z.separate_matrix_bath_poles(inverse, [sigma], energy_tolerance=1e-12)`.
 
+### spectral_bounds
+
+Enclose weights for a positive measure sampled at center + i eta. Supply absolute sample error bounds and optionally an upper bound on the second moment or support radius about center. Set isolated only if all weight except a possible central line lies at least radius away.
+
+```text
+spectral_bounds(eta: Seq[float], values: Seq[complex], radius: float, errors: Seq[float] = [], isolated: bool = False, mass: float = 1.0, second_moment: float | None = None, support_radius: float | None = None) -> SpectralBounds
+<zeleno/bounds.hpp>
+SpectralBounds spectral_bounds(std::span<const double> eta, std::span<const Complex> values, double radius, std::span<const double> errors = {}, bool isolated = false, double mass = 1., std::optional<double> second_moment = {}, std::optional<double> support_radius = {})
+```
+
+[Observable bounds](../examples/spectral-bounds/): `z.spectral_bounds([eta], [g], 1.0, isolated=True)`.
+
 ### spectral_distance
 
 Integrate the absolute difference of real linear interpolants on the same grid, splitting segments at sign changes.
@@ -3758,7 +3881,7 @@ double wasserstein_distance(const Spectrum &a, const Spectrum &b, double atol = 
 
 ### write_gf
 
-Write or replace a zeleno-v1 text table of scalar samples and physical mesh metadata. Derived cancellation diagnostics are not serialized.
+Write a scalar table with mesh metadata, using zeleno-v2 for annotated samples and v1 otherwise. Derived cancellation diagnostics are not serialized.
 
 ```text
 write_gf(path: str | PathLike, samples: RealFrequencyGF | MatsubaraGF | ImaginaryTimeGF) -> None
@@ -3772,16 +3895,17 @@ void write_gf(const std::string &path, const SampledGF &samples)
 ### write_spectrum
 
 Write all bands, edge powers, logarithm orders, active windows, poles and optional physical labels.
+Pass Conventions for validated labels or a dictionary for arbitrary string metadata.
 Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text.
 
 ```text
-write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | None = None) -> None
+write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | Conventions | None = None) -> None
 <zeleno/spectrum_io.hpp>
 template<class Measure> void write_spectrum(std::ostream &output, const Measure &s, const SpectrumMetadata &metadata = {})
 template<class Measure> void write_spectrum(const std::string &path, const Measure &s, const SpectrumMetadata &metadata = {})
 ```
 
-[Two-band semiconductor](../examples/hard-gap/): `z.write_spectrum(path, s, metadata={'unit': 'eV'})`.
+[Two-band semiconductor](../examples/hard-gap/): `z.write_spectrum(path, s, metadata=c)`.
 
 ### z_average
 
@@ -3825,10 +3949,10 @@ Complex band_root(Complex z, double D)
 
 Literal mesh and values; trailing dimensions are in the original basis.
 
-`mesh`, `data`, `name`, `points`.
+`mesh`, `data`, `name`, `points`, `conventions`.
 
 ```text
-Samples(mesh, data: Array, name: str = "")
+Samples(mesh, data: Array, name: str = "", conventions: Conventions | None = None)
 ```
 
 ### from_triqs
@@ -3839,9 +3963,10 @@ Thermal meshes supply beta and statistics. Real meshes require explicit statisti
 and eta in sampled mode because TRIQS does not record these in a real mesh.
 For blocks supply common statistics and eta or a real_metadata mapping from
 every real-frequency block name to its (statistics, eta) pair.
+Pass Conventions for a Gf or a mapping of block names to Conventions for a BlockGf.
 
 ```text
-from_triqs(g, *, sampled=False, statistics=None, eta=None, real_metadata=None)
+from_triqs(g, *, sampled=False, statistics=None, eta=None, real_metadata=None, conventions=None)
 ```
 
 [TRIQS archive](../examples/triqs/): `from_triqs(to_triqs({'up': samples, 'down': samples}))`.
@@ -3851,7 +3976,7 @@ from_triqs(g, *, sampled=False, statistics=None, eta=None, real_metadata=None)
 Build an owning Gf or BlockGf from Samples or scalar sampled objects without interpolation.
 
 Imaginary-time meshes must be uniform. A real TRIQS mesh retains the frequencies
-but does not store the imaginary offset or statistics.
+but does not store the imaginary offset or statistics. Use write_archive to retain conventions.
 
 ```text
 to_triqs(samples)
@@ -3861,7 +3986,7 @@ to_triqs(samples)
 
 ### read_archive
 
-Read one native archive key, following the metadata conventions of from_triqs.
+Read a native object and optional companion conventions. Real mesh metadata follows from_triqs.
 
 ```text
 read_archive(path, key, *, sampled=False, statistics=None, eta=None, real_metadata=None)
@@ -3871,7 +3996,7 @@ read_archive(path, key, *, sampled=False, statistics=None, eta=None, real_metada
 
 ### write_archive
 
-Create a new HDFArchive with a native Gf or BlockGf at the given key.
+Create a native archive; store optional convention labels in a separate JSON string.
 
 ```text
 write_archive(path, key, samples)

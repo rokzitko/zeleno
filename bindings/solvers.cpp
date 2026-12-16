@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/string.h>
 #include <zeleno/convolution.hpp>
 #include <zeleno/discretization.hpp>
 #include <zeleno/distance.hpp>
+#include <zeleno/impurity.hpp>
 #include <zeleno/lehmann.hpp>
 #include <zeleno/sums.hpp>
 #include "arrays.hpp"
@@ -13,6 +16,39 @@ using Data = std::vector<Complex>;
 
 void bind_solvers(nb::module_ &m) {
   const nb::call_guard<nb::gil_scoped_release> release;
+  m.def("check_friedel",real_args(&check_friedel),"g_zero"_a,"gamma"_a,"occupation"_a,"temperature"_a,
+        "wide_band"_a,"fermi_liquid"_a,"atol"_a=1e-8,
+        "Compare -Gamma Im G^R(0) with sin(pi n)^2 per spin. Requires a regular zero-temperature "
+        "Fermi liquid with positive damping in the wide-band limit and zero display broadening.");
+  const char *audit_doc =
+    "Check a spin-symmetric Anderson impurity with full Sigma, level relative to mu, per-spin occupation "
+    "and optional measured double occupancy. Supply three GF objects or matched MatsubaraGF or RealFrequencyGF "
+    "tables. Infinite beta is supported only for retarded tables. "
+    "Optional other_spin and estimator refer to G and Sigma respectively. List imposed finding names to "
+    "mark dependent checks. Finite-cutoff thermal comparisons report the half-cutoff drift.";
+  using Names = std::vector<std::string>;
+  m.def("audit_impurity",[](const GF &g, const GF &s, const GF &d, Real u, Real ed, Real beta, Real occ,
+                            std::optional<Real> dc, Real atol, bool ph, const GF *other, const GF *estimate,
+                            const Names &imposed, int count) {
+    return audit_impurity(g,s,d,{u,ed,beta,occ,dc,atol,ph,imposed},count,other,estimate);
+  },"G"_a,"Sigma"_a,"Delta"_a,"U"_a,"epsilon_d"_a,"beta"_a,"occupation"_a,"double_occupancy"_a=nb::none(),
+    "atol"_a=1e-8,"particle_hole"_a=false,"other_spin"_a=nb::none(),"estimator"_a=nb::none(),
+    "imposed"_a=Names{},"count"_a=256,release,audit_doc);
+  m.def("audit_impurity",[](const MatsubaraGF &g, const MatsubaraGF &s, const MatsubaraGF &d,
+                            Real u, Real ed, Real beta, Real occ, std::optional<Real> dc, Real atol, bool ph,
+                            const MatsubaraGF *other, const MatsubaraGF *estimate, const Names &imposed) {
+    return audit_impurity(g,s,d,{u,ed,beta,occ,dc,atol,ph,imposed},other,estimate);
+  },"G"_a,"Sigma"_a,"Delta"_a,"U"_a,"epsilon_d"_a,"beta"_a,"occupation"_a,"double_occupancy"_a=nb::none(),
+    "atol"_a=1e-8,"particle_hole"_a=false,"other_spin"_a=nb::none(),"estimator"_a=nb::none(),
+    "imposed"_a=Names{},release,audit_doc);
+  m.def("audit_impurity",[](const RealFrequencyGF &g, const RealFrequencyGF &s, const RealFrequencyGF &d,
+                            Real u, Real ed, Real beta, Real occ, std::optional<Real> dc, Real atol, bool ph,
+                            const RealFrequencyGF *other, const RealFrequencyGF *estimate, const Names &imposed,
+                            bool wide, bool fl) {
+    return audit_impurity(g,s,d,{u,ed,beta,occ,dc,atol,ph,imposed},wide,fl,other,estimate);
+  },"G"_a,"Sigma"_a,"Delta"_a,"U"_a,"epsilon_d"_a,"beta"_a,"occupation"_a,"double_occupancy"_a=nb::none(),
+    "atol"_a=1e-8,"particle_hole"_a=false,"other_spin"_a=nb::none(),"estimator"_a=nb::none(),
+    "imposed"_a=Names{},"wide_band"_a=false,"fermi_liquid"_a=false,release,audit_doc);
   nb::class_<LehmannResult>(m,"LehmannResult",
     "Transition spectrum and the separate equal-energy bosonic correlation before the overall minus sign.")
     .def_ro("spectrum",&LehmannResult::spectrum)

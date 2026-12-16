@@ -58,6 +58,13 @@ jobs:
           fi
       - name: Check file-to-observable workflows and regenerate independent references
         run: python -m pytest -q tests/workflows
+      - name: Validate installed library against independent many-body references
+        run: python -m zeleno.validate --json > validation.json
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('validation.json') != ''
+        with:
+          name: validation-${{ matrix.os }}-py${{ matrix.python }}-eigen-${{ matrix.eigen }}
+          path: validation.json
       - name: Audit example and reference coverage
         if: matrix.python == '3.12'
         run: |

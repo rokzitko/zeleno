@@ -4,6 +4,47 @@
 
 using namespace zeleno;
 
+TEST_CASE("Joint moments and samples restrict a single positive measure") {
+  const std::vector<Complex> w{{0,1},{0,3}}, g{{0,-.5},{0,-.25}}, m{1.,0.,1.};
+  CHECK(check_causality(w,g).status == Status::pass);
+  CHECK(check_joint(w,g,m).back().status == Status::fail);
+  CHECK(check_joint(w,g,m,{},std::vector{0.,.05}).back().status == Status::inconclusive);
+  const std::vector<Complex> atom{{0,-.5},{0,-.3}};
+  for (auto f : check_joint(w,atom,m,Interval{-2,2})) CHECK(f.status == Status::pass);
+  // (1-x^2) dA vanishes identically. The first sample is exact, but
+  // the rounded -0.3i makes the sign of this zero matrix unresolved.
+  for (auto f : check_joint(std::span(w).first(1),std::span(atom).first(1),m,Interval{-1,1}))
+    CHECK(f.status == Status::pass);
+  CHECK(check_joint(w,atom,m,Interval{-1,1},std::vector{0.,1e-16}).back().status == Status::inconclusive);
+  const auto b = spectral_bounds(std::vector{1.,3.},atom,1.,{},true,1.,1.,1.);
+  CHECK(b.window.first == 1.);
+  CHECK(b.pole.second < 1e-13);
+  CHECK(*b.gap_upper == doctest::Approx(1.));
+  const auto n = occupation_bounds(atom,pi,1.,0.);
+  CHECK(n.first <= .5);
+  CHECK(n.second >= .5);
+  CHECK_THROWS(spectral_bounds(std::vector{1.},atom,.5));
+}
+
+TEST_CASE("Thermal impurity audit and conditional pinning") {
+  const GF g(Spectrum::from_poles({{-1,.5},{1,.5}})), d(0.);
+  const auto sigma = 1.+1./GF::frequency();
+  ImpurityParameters p{2.,-1.,4.,.5,.5/(1+std::exp(4.))};
+  p.particle_hole = true;
+  for (const auto &f : audit_impurity(g,sigma,d,p)) CHECK(f.status != Status::fail);
+  CHECK(check_friedel(Complex(0,-2),.5,.5,0.,true,true).status == Status::pass);
+  CHECK(check_friedel(Complex(0,-2),.5,.5,0.,false,true).status == Status::not_applicable);
+  const Conventions ev({{"unit","eV"},{"spin","per_spin"}}), mev({{"unit","meV"},{"spin","per_spin"}});
+  const RealFrequencyGF x({-1.,1.},{1.,2.},Statistics::fermion,0.,ev);
+  const RealFrequencyGF y({-1.,1.},{1.,2.},Statistics::fermion,0.,mev);
+  CHECK_THROWS(x+y);
+  CHECK_THROWS(x.dyson(y));
+  CHECK_THROWS(y.self_energy(x));
+  std::ostringstream stream;
+  write_gf(stream,x.inverse());
+  CHECK(stream.str().starts_with("# zeleno-v2 "));
+}
+
 TEST_CASE("A continuum approaches the cut from inside, a delta samples it exactly") {
   const auto s = Spectrum::from_bands({Band({0.,1.},{1.,1.},0.,-.5,Interpolation::linear,{},0,1)},
                                       {{1.,Complex(2.,-3.)}});

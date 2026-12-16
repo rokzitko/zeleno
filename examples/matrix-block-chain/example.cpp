@@ -33,4 +33,12 @@ int main() {
     if (p.status != Status::pass) return 1;
   for (auto p : zeleno::matrix_check_samples(zeleno::MatrixGF(d),points,values))
     if (p.status != Status::pass) return 1;
+  const std::vector<zeleno::Matrix> dm{d.moment(0),d.moment(1),d.moment(2)};
+  for (auto p : zeleno::matrix_check_joint(points,values,dm,{},{},{},1e-12))
+    if (p.status != Status::pass) return 1;
+  zeleno::Matrix swap(2,2);
+  swap << 0.,1.,1.,0.;
+  std::vector<double> omega;
+  for (auto w : points) omega.push_back(w.imag());
+  if (zeleno::matrix_check_symmetry(omega,values,swap).status != Status::fail) return 1;
 }

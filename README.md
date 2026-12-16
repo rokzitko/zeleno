@@ -5,7 +5,7 @@
 [Download the manual (PDF)](https://raw.githubusercontent.com/rokzitko/zeleno/main/docs/zeleno.pdf) ·
 [Getting started](docs/index.md) · [Green's function algebra and DMFT](docs/gf.md) · [Worked examples](examples/README.md) ·
 [Impurity solver tools](docs/solvers.md) · [Local diagrams](docs/diagrams.md) · [Finite baths](docs/baths.md) ·
-[Diagnostics](docs/diagnostics.md) · [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
+[Diagnostics](docs/diagnostics.md) · [Validation](docs/validation.md) · [API reference](docs/api.md) · [Operation index](examples/operations.md) · [Tests](CONTRIBUTING.md)
 
 Zeleno represents **discrete poles and continuous bands in a single spectral measure**. Poles retain their integrated weights without artificial broadening. Separate energy meshes prevent interpolation across band gaps. Factoring out power-law divergences, pseudogaps and logarithmic van Hove singularities leaves only the regular prefactor to interpolate.
 
@@ -204,6 +204,8 @@ cmake --install build
 Use `find_package(zeleno 0.1.0 EXACT CONFIG REQUIRED)` and `target_link_libraries(my_solver PRIVATE zeleno::zeleno)`.
 For matrix operations and moment fits install Eigen 3.4 or newer and add `-DZELENO_WITH_EIGEN=ON` to CMake, or run `python -m pip install . -Ccmake.define.ZELENO_WITH_EIGEN=ON`.
 See [installation and version selection](docs/index.md) for CMake components.
+
+Run `python -m zeleno.validate` after installing the Python package. The [scientific validation suite](docs/validation.md) compares equilibrium and time-dependent observables with independent calculations and includes measurements from NRG Ljubljana and TRIQS/CTHYB. It runs offline. Use `--json` for the numerical discrepancies, tolerances and build information.
 
 The initial 0.1 series is under development. See the [coverage inventory](ROADMAP.md) and [diagnostic guide](docs/diagnostics.md).
 Licensed under [GPL-3.0-or-later](LICENSE).

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from . import _core
-from ._core import AdaptivePole, AdaptiveRun, Pole, Quench, Spectrum, Transition
+from ._core import AdaptivePole, AdaptiveRun, Conventions, Pole, Quench, Spectrum, Transition
 
 
 def _metadata(labels):
@@ -16,10 +16,13 @@ def _metadata(labels):
     return labels
 
 
-def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | None = None) -> None:
+def write_spectrum(path: str | PathLike, spectrum, *, metadata: dict[str, str] | Conventions | None = None) -> None:
     """Write all bands, edge powers, logarithm orders, active windows, poles and optional physical labels.
+    Pass Conventions for validated labels or a dictionary for arbitrary string metadata.
     Use .h5 or .hdf5 for native HDF5 datasets (requires h5py); other paths use portable text."""
     path = Path(path)
+    if isinstance(metadata, Conventions):
+        metadata = metadata.labels
     labels = _metadata({} if metadata is None else metadata)
     if path.suffix.lower() not in (".h5", ".hdf5"):
         path.write_text(_core._spectrum_text(spectrum, labels), encoding="utf-8")
@@ -86,8 +89,9 @@ def _read_hdf5_spectrum(path):
         return s, _metadata(json.loads(f.attrs["metadata"]))
 
 
-def read_spectrum(path: str | PathLike, *, with_metadata: bool = False):
+def read_spectrum(path: str | PathLike, *, with_metadata: bool = False, expected: Conventions | None = None):
     """Read an entire scalar or matrix spectral measure, optionally returning (spectrum, metadata).
+    If expected is given, require the stored labels to match those conventions exactly.
     Paths ending in .h5 or .hdf5 use HDF5; all others use the C++ text format."""
     path = Path(path)
     if path.suffix.lower() in (".h5", ".hdf5"):
@@ -101,6 +105,8 @@ def read_spectrum(path: str | PathLike, *, with_metadata: bool = False):
             result = _core._read_matrix_spectrum(text)
         else:
             result = _core._read_spectrum(text)
+    if expected is not None:
+        expected.require_compatible(Conventions(result[1]))
     return result if with_metadata else result[0]
 
 
@@ -117,8 +123,16 @@ def read_tdnrg(path: str | PathLike) -> Quench:
     return Quench(terms)
 
 
-def read_bins(path: str | PathLike, *, complex_weights: bool = False) -> Spectrum:
-    """Read native double pairs or triples (energy, Re weight[, Im weight])."""
+def _check_quantity(conventions, quantity):
+    if conventions is not None:
+        labels = conventions.labels
+        if labels.get("quantity",quantity) != quantity or labels.get("frequency","angular") != "angular":
+            raise ValueError(f"Expected {quantity} on an energy axis")
+
+
+def read_bins(path: str | PathLike, *, complex_weights: bool = False, conventions: Conventions | None = None) -> Spectrum:
+    """Read native double pairs or triples (energy, Re weight[, Im weight]). The quantity must be residue."""
+    _check_quantity(conventions,"residue")
     columns = 3 if complex_weights else 2
     path = Path(path)
     if path.stat().st_size % (8*columns):
@@ -191,8 +205,9 @@ def read_nrg_h5(path: str | PathLike) -> NRGSpectrum:
         return NRGSpectrum(name, count, bool(imaginary), run, ordinary, joint)
 
 
-def read_density(path: str | PathLike) -> Spectrum:
-    """Read an energy and a real or complex density, never the imaginary part of G."""
+def read_density(path: str | PathLike, *, conventions: Conventions | None = None) -> Spectrum:
+    """Read an energy and a real or complex density. Reject a different declared quantity, e.g. damping."""
+    _check_quantity(conventions,"density")
     data = np.loadtxt(path, ndmin=2)
     if data.shape[1] not in (2, 3):
         raise ValueError("Expected energy, Re density[, Im density]")

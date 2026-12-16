@@ -6,6 +6,8 @@ The inputs are the repulsion $U$ and inverse temperature $\beta$. In the basis $
 
 The Lehmann weights at $\pm a$ are both $1/2$. Here the bare inverse is $z+a$, so $\Sigma(z)=a+a^2/z$ **includes** the Hartree term. For one spin, $\Sigma G=U/[2(z-a)]$. At $0^-$ the Matsubara sum of this product gives $U D$, where $D=\langle n_\uparrow n_\downarrow\rangle$. Independently, the four Boltzmann weights give $D=1/[2(1+e^{\beta a})]$. The programs also integrate $(E+a)f(E)$ against the spectrum: only the upper line contributes.
 
+`audit_impurity` compares the Matsubara interaction energy with the partition-function result, including the static part of the self-energy in the product. The occupation supplied as a reference is fixed by particle-hole symmetry. The programs mark the check of this input against half filling as imposed. The independent integral over the Lehmann transitions must still give the same occupation.
+
 ## Excitation energies
 
 Write $p=f(a)$. The static, one-spin bubble and the weight for promoting a particle across the gap are

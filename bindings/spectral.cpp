@@ -2,6 +2,7 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
+#include <zeleno/bounds.hpp>
 #include <zeleno/causality.hpp>
 #include <zeleno/compression.hpp>
 #include <zeleno/diagrams.hpp>
@@ -20,7 +21,7 @@ using Support = std::optional<std::pair<Real,Real>>;
 
 namespace {
 template<class V, class G>
-void checks(nb::module_ &m, const char *pick, const char *moments, const char *samples) {
+void checks(nb::module_ &m, const char *pick, const char *moments, const char *samples, const char *joint) {
   const nb::call_guard<nb::gil_scoped_release> release;
   m.def(pick,[](const Data &z, const std::vector<V> &v, const Grid &err, Real atol) {
     return detail::pick_test<V>(z,v,err,atol);
@@ -32,6 +33,14 @@ void checks(nb::module_ &m, const char *pick, const char *moments, const char *s
   },"moments"_a,"support"_a=nb::none(),"errors"_a=Grid{},"atol"_a=0.,release,
     "Check Hermiticity and Hankel positivity from M0 onward. A finite support interval adds "
     "localizing matrices. Use consistent energy scaling for the moments and the interval.");
+  m.def(joint,[](const Data &z, const std::vector<V> &v, const std::vector<V> &mom, Support support,
+                 const Grid &err, const Grid &me, Real atol) {
+    return detail::joint_tests<V>(z,v,mom,support,err,me,atol);
+  },"points"_a,"values"_a,"moments"_a,"support"_a=nb::none(),"errors"_a=Grid{},
+    "moment_errors"_a=Grid{},"atol"_a=0.,release,
+    "Test one positive measure against upper-half-plane values and moments from M0. Remove static "
+    "terms first. Absolute norm bounds apply separately to samples and moments. A pass is necessary, "
+    "not sufficient; scale energies before forming high orders.");
   m.def(samples,[](const G &g, const Data &z, const std::vector<V> &v, const Grid &err, Real atol) {
     return detail::sample_tests<G,V>(g,z,v,err,atol);
   },"g"_a,"points"_a,"values"_a,"errors"_a=Grid{},"atol"_a=1e-10,release,
@@ -42,7 +51,28 @@ void checks(nb::module_ &m, const char *pick, const char *moments, const char *s
 
 void bind_spectral(nb::module_ &m) {
   const nb::call_guard<nb::gil_scoped_release> release;
-  checks<Complex,GF>(m,"check_causality","check_moments","check_samples");
+  checks<Complex,GF>(m,"check_causality","check_moments","check_samples","check_joint");
+  nb::class_<SpectralBounds>(m,"SpectralBounds",
+    "Bounds on the central pole, closed window mass, exterior mass and empty half-gap (None if unbounded).")
+    .def_ro("pole",&SpectralBounds::pole)
+    .def_ro("window",&SpectralBounds::window)
+    .def_ro("exterior",&SpectralBounds::exterior)
+    .def_ro("gap_upper",&SpectralBounds::gap_upper);
+  m.def("spectral_bounds",[](const Grid &h, const Data &g, Real r, const Grid &err, bool isolated,
+                             Real mass, std::optional<Real> second, std::optional<Real> support) {
+    return spectral_bounds(h,g,r,err,isolated,mass,second,support);
+  },"eta"_a,"values"_a,"radius"_a,"errors"_a=Grid{},"isolated"_a=false,"mass"_a=1.,
+    "second_moment"_a=nb::none(),"support_radius"_a=nb::none(),
+    "Enclose weights for a positive measure sampled at center + i eta. Supply absolute sample error "
+    "bounds and optionally an upper bound on the second moment or support radius about center. Set isolated only if "
+    "all weight except a possible central line lies at least radius away.");
+  m.def("occupation_bounds",[](const Data &g, Real beta, Real second, std::optional<Real> first,
+                               const Grid &err, Real mass, Real first_error) {
+    return occupation_bounds(g,beta,second,first,err,mass,first_error);
+  },"values"_a,"beta"_a,"second_moment"_a,"first_moment"_a=nb::none(),"errors"_a=Grid{},
+    "mass"_a=1.,"first_error"_a=0.,
+    "Bound occupation from consecutive positive fermionic samples starting at pi/beta and an upper "
+    "bound on M2 about the chemical potential. Errors and first_error are absolute bounds.");
   nb::class_<InverseZero>(m,"InverseZero","Soft zero with one-sided input exponents, coefficients and positive inverse pole weight.")
     .def_ro("energy",&InverseZero::energy)
     .def_ro("weight",&InverseZero::weight)
@@ -78,7 +108,12 @@ void bind_spectral(nb::module_ &m) {
         "Fermion and boson commutator measures at E+F with weight 1+nB(F)-f(E). A static bosonic "
         "correlation contributes static_weight times the fermion spectrum.");
 #ifdef ZELENO_WITH_EIGEN
-  checks<Matrix,MatrixGF>(m,"matrix_check_causality","matrix_check_moments","matrix_check_samples");
+  checks<Matrix,MatrixGF>(m,"matrix_check_causality","matrix_check_moments","matrix_check_samples","matrix_check_joint");
+  m.def("matrix_check_symmetry",[](const Grid &w, const std::vector<Matrix> &v, const Matrix &u, Real atol) {
+    return matrix_check_symmetry(w,v,u,atol);
+  },"omega"_a,"values"_a,"unitary"_a,"atol"_a=1e-10,release,
+    "Check a declared orbital or spin symmetry by the largest Frobenius norm of the commutator "
+    "with a fixed unitary matrix on the supplied mesh.");
   m.def("matrix_discretize",[](const MatrixSpectrum &s, const Grid &edges) { return matrix_discretize(s,edges); },
         "spectrum"_a,"edges"_a,release,"Match matrix mass and first moment in each connected bin. Retain explicit poles.");
   nb::class_<MatrixStar>(m,"MatrixStar","Independent real bath levels, one complex coupling row per level.")

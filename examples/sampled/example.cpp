@@ -21,8 +21,13 @@ int main() {
     free.push_back(1./iw);
     pole.push_back(.25/iw);
   }
-  const zeleno::MatsubaraGF g0(omega,free,8.);
-  const zeleno::MatsubaraGF gi = g0.dyson(zeleno::MatsubaraGF(omega,pole,8.));
+  const zeleno::Conventions c({{"unit","eV"},{"spin","per_spin"},{"hartree","absorbed"}});
+  auto tagged = [&](const auto &v) {
+    return zeleno::MatsubaraGF(omega,v,8.,zeleno::Statistics::fermion,
+                               zeleno::MatsubaraLayout::full,1e-10,c);
+  };
+  const zeleno::MatsubaraGF g0 = tagged(free);
+  const zeleno::MatsubaraGF gi = g0.dyson(tagged(pole));
   const auto check = g0.self_energy(gi);
   const auto weiss = (gi.inverse()+check).inverse();
   for (int j = 0; j <= 512; ++j) tau.push_back(j/64.);
@@ -30,6 +35,7 @@ int main() {
   std::ostringstream text;
   zeleno::write_gf(text,gt);
   const auto back = gt.to_iw(64);
+  c.require_compatible(back.conventions());
   for (size_t j = 0; j < omega.size(); ++j)
     if (std::abs(back.values()[j]-gi.values()[j]) > 6e-6 ||
         std::abs(check.values()[j]-pole[j]) > 1e-13 ||

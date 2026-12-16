@@ -23,6 +23,7 @@ python -m pip install '.[test]' -Ccmake.define.ZELENO_WITH_EIGEN=ON
 python -m pytest -q tests/python
 python examples/check.py --cpp-dir build --matrix --hdf5
 python -m pytest -q tests/workflows
+python -m zeleno.validate --json
 ```
 
 Without Eigen omit the CMake and pip Eigen settings and `--matrix`. TRIQS tests require a separate installation of TRIQS 4; see [Data exchange](docs/exchange.md). Run `python examples/check.py --triqs` in that environment. CI exercises these optional features in dedicated jobs.
@@ -36,6 +37,8 @@ ZELENO_NRG_BROADEN=/path/to/broaden python -m pytest -q tests/python/test_nrg.py
 Only the executable comparison needs this variable. It uses temporary input and output directories. The case with `-a` requires a `broaden` that leaves the gap free of lines beyond the accumulation point (see [NRG spectra](docs/nrg.md#fixed-logarithmic-width-and-thermal-crossover)). Older builds differ at the mesh points inside the gap.
 
 ## Solver compatibility
+
+The [scientific validation suite](docs/validation.md) reads the installed `nrg.npz` and `cthyb.npz` without invoking either solver. CI publishes the JSON report for each library build. See [regenerating solver measurements](benchmarks/README.md) for the model, versions, parameters and independent-run commands. Use `python -m zeleno.validate --data-dir new-data` to compare a fresh pair of measurements before updating the packaged files.
 
 `python -m pytest -q tests/python/test_compatibility.py` is part of the ordinary test run. It uses synthetic inputs with reference values from NRG Ljubljana 2026.12 (`mats` and analytic Steffen `kk`) and Struktura 1.0.0 (the regular Kramers–Kronig residual). An independent Hubbard atom checks the scalar DMFT estimator, Dyson reconstruction, pole cancellation and spin normalization. It does not run a DMFT iteration loop.
 
@@ -85,6 +88,7 @@ python tools/plot_gaps.py
 python tools/plot_matrix.py
 python tools/plot_dynamics.py
 python tools/plot_diagnostics.py
+python tools/plot_validation.py
 python tools/plot_quench.py
 python tools/plot_gap.py
 python tools/manual.py

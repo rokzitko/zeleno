@@ -11,6 +11,8 @@ Its smaller eigenvalue is $(\mathrm{tr}\thinspace P-\sqrt{(\mathrm{tr}\thinspace
 
 As an independent reference, two lines of equal weight at $\pm1$ give $G(z)=z/(z^2-1)$. Check $G^R(0)=0$ along with both imaginary-axis samples. The second row passes the Pick test but disagrees with this particular reference. The moments $(1,0,1)$ saturate $M_2\le D^2 M_0$ for support $[-D,D]$ at $D=1$ and violate it for $D=0.9$.
 
-The columns are $y$, the smaller eigenvalue, $|y+0.3|$, and indicators for a failed or inconclusive Pick test. The second input column is a deterministic error bound, not a standard deviation.
+Suppose instead that only the three moments are independently known. Since $3/(9+x)$ is convex for $x\ge0$, Jensen's inequality applied to $x=E^2$ gives $-\mathrm{Im}\thinspace G(3i)\ge3/(9+M_2)=0.3$. Thus **no** normalized positive measure with these moments can give $y=-0.25$. Even the error interval in the last row excludes $-0.3$ and all more negative values.
+
+The columns are $y$, the smaller Pick eigenvalue, $|y+0.3|$, indicators for a failed or inconclusive Pick test and an indicator for failure of the joint Gram test in `check_joint`. The second input column is a deterministic error bound, not a standard deviation.
 
 ![The shaded region violates Pick positivity for exact data. Only one sample pair agrees with the specified two-line spectrum.](../../docs/figures/causal-samples.png)

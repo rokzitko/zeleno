@@ -1,4 +1,5 @@
 #include <zeleno/bath.hpp>
+#include <zeleno/conventions.hpp>
 #include <zeleno/spectrum_io.hpp>
 #include <iostream>
 
@@ -8,9 +9,11 @@ int main() {
     bands.push_back({{a,b},{y,y}});
   const zeleno::Spectrum s = zeleno::Spectrum::from_bands(bands);
   std::stringstream file;
-  zeleno::write_spectrum(file,s,{{"unit","eV"}});
+  const zeleno::Conventions c({{"unit","eV"},{"quantity","density"},{"spin","per_spin"}});
+  zeleno::write_spectrum(file,s,c.labels());
   zeleno::SpectrumMetadata labels;
   const zeleno::Spectrum t = zeleno::read_spectrum(file,&labels);
+  c.require_compatible(zeleno::Conventions(labels));
   if (labels.at("unit") != "eV" || t.support() != s.continuum_support()) return 1;
   const auto [lo,hi] = s.gaps().at(0);
   const double v = 1.;

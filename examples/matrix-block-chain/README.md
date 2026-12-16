@@ -14,4 +14,6 @@ Truncation after the first block preserves $M_0=2A+B$ and $M_1=5A/3+B/3$. Equiva
 
 The columns give the input $\omega>0$, real and imaginary parts of the full $\Delta_{00}(i\omega)$ and its imaginary part after truncation. The sample test compares the chain with the **discretized** measure; the initial binning itself approximates the continuum.
 
+The joint test uses the first three moments of the star, since discretization changes $M_2$. Although the diagonal entries coincide, interchanging the orbitals changes $A_{01}=i$ to $-i$. The intentionally incorrect exchange symmetry must fail `matrix_check_symmetry`.
+
 ![The two ramps and their centroids (dashed). The frequency curves also include the isolated line at energy 2. Symbols give the tabulated values.](../../docs/figures/matrix-block-chain.png)

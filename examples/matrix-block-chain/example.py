@@ -15,6 +15,9 @@ assert z.matrix_check_causality(points,values).status == z.Status.passed
 m = [s.moment(k) for k in range(3)]
 report = z.matrix_check_moments(m,(-1,2))
 report += z.matrix_check_samples(z.MatrixGF(d),points,values)
+report += z.matrix_check_joint(points,values,[d.moment(k) for k in range(3)],atol=1e-12)
+swap = np.eye(2)[::-1].copy()
+assert z.matrix_check_symmetry(points.imag,values,swap).status == z.Status.failed
 assert all(p.status == z.Status.passed for p in report)
 for w in points:
     for r in (star(w),star.spectrum()(w),chain.spectrum()(w)):

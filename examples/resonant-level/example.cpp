@@ -8,6 +8,9 @@ int main() {
   const auto [e,gamma] = rows[0];
   if (gamma <= 0.) return 1;
   const auto level = zeleno::Spectrum::from_poles({{e,1.}});
+  const double n = .5-std::atan(e/gamma)/zeleno::pi;
+  const auto test = zeleno::check_friedel(level({0.,gamma}),gamma,n,0.,true,true);
+  if (test.status != zeleno::Status::pass) return 1;
   std::vector<double> w, a;
   for (int j = -256; j <= 256; ++j) {
     w.push_back(j/128.);
