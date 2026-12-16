@@ -108,7 +108,20 @@ In C++, `Report` is a `std::vector<Finding>`; in Python it is a list. Each `Find
 
 ## Dyson equation and self-energy
 
-For a scalar subtraction $a-b$, `cancellation` is $(|a|+|b|)/|a-b|$. A large number means that relative errors in the two terms can be greatly magnified. It is infinite for a zero result. `diagnose_cancellation(omega, results, max_cancellation)` reports the worst frequency for a list of `DysonResult` objects.
+For a scalar subtraction $a-b$, `cancellation` is $\kappa=(|a|+|b|)/|a-b|$. It is infinite for a zero result. `diagnose_cancellation(omega, results, max_cancellation)` reports the largest factor and its frequency for a list of `DysonResult` objects or a `DysonSeries`. The `note` estimates how many decimal digits the input precision permits at that frequency.
+
+If both terms have relative errors of order $p$, the triangle inequality gives an error scale $p(|a|+|b|)$ for their difference. Thus $\log_{10}\kappa$ counts decimal digits at risk. `attainable_digits(cancellation, relative_error)` returns the estimate
+
+$$
+d=\max\left(0,-\log_{10}\left[\max(p,\epsilon)\max(1,\kappa)\right]\right),
+\qquad \epsilon=2^{-52}.
+$$
+
+The default $p=\epsilon$ is the binary64 spacing at unity. Supply a larger nonnegative finite `relative_error` for less precise terms. For example, $\kappa=10^8$ leaves about 7.65 digits at binary64 precision but only two for $p=10^{-10}$. An infinite factor gives $d=0$: relative accuracy is unresolved, including at a genuine zero. Use an absolute error scale there.
+
+This estimate concerns sensitivity to the input values. Compensated arithmetic can produce a very accurate answer for the rounded inputs even when $d=0$. Conversely, neither a small factor nor a small residual bounds the physical error due to discretization, broadening or statistical noise. Correlated errors can cancel; propagate paired measurements together. The [Hubbard atom](../examples/dyson-grid/) compares the estimate with the actual error for a known self-energy.
+
+### Matrix solves
 
 Matrix routines use full-pivoting LU decomposition. For $AX=B$, `reciprocal_condition` estimates the inverse condition number of $A$ in the matrix 1-norm. The scaled `relative_residual` is
 
@@ -122,11 +135,11 @@ $$
 \frac{\Vert I\Vert_F+\Vert G_0\Sigma\Vert_F}{\Vert I-G_0\Sigma\Vert_F}.
 $$
 
-The matrix self-energy and bath routines return `MatrixEstimate`, which reports the analogous ratio for the terms of the estimator. For `matrix_self_energy` this concerns $G-G_0$; the condition and residual are the smaller reciprocal condition and larger residual of its two solves. For the other estimators the factor concerns the final combination. A matrix norm can hide a poorly resolved individual entry.
+The matrix self-energy and bath routines return `MatrixEstimate`, which reports the analogous ratio for the terms of the estimator. For `matrix_self_energy` this concerns $G-G_0$; the condition and residual are the smaller reciprocal condition and larger residual of its two solves. For `matrix_hybridization` the solve diagnostics refer to the [compensated system](dyson.md), whereas the cancellation factor remains $(\Vert\zeta\Vert_F+\Vert G^{-1}\Vert_F)/\Vert\Delta\Vert_F$. For the Schur complements the factor concerns the final combination. A matrix norm can hide a poorly resolved individual entry.
 
 `diagnose_conditioning(omega, results, min_rcond, max_residual, max_cancellation)` accepts both types of results. The fifth argument defaults to $2^{26}$ for `MatrixDysonResult` and is required for `MatrixEstimate`. The report locates the worst frequency for each diagnostic independently. The coordinates are real, e.g., $\omega_n$ for data evaluated at $i\omega_n$. An excessive residual fails the test, while a small reciprocal condition number or large cancellation makes the estimate inconclusive. An infinite cancellation factor is recorded with an absent value and an explanation.
 
-A small residual alone does not establish accuracy. For example, subtracting two nearly equal scalar multiples of the identity can lose a bath signal even when the solve has condition number one.
+The condition and cancellation notes give **separate** digit estimates. The former uses $1/r$ in place of $\kappa$, with $r$ the reciprocal condition estimate; $r=0$ gives zero digits. They describe different operations and can refer to different frequencies. Neither gives the total forward error. For example, two nearly equal scalar multiples of the identity can lose a bath signal even when the solve has condition number one and zero residual.
 
 ### Damping before and after clipping
 

@@ -371,6 +371,21 @@ TEST_CASE("The static term survives cancellation of equal composite correlators"
   CHECK_THROWS(improved_self_energy(0.,0.,1.,1.,1.));
 }
 
+TEST_CASE("A rounded reciprocal can hide a nonzero sampled bath") {
+  const double d = 0x1p-28;
+  const auto r = hybridization(1+d,1-d);
+  CHECK(std::abs(r.value/(-d*d/(1-d))-1.) < 1e-15);
+  CHECK(r.cancellation > 1e17);
+  CHECK(attainable_digits(r.cancellation) == 0.);
+  CHECK(std::abs(attainable_digits(1e8,1e-10)-2.) < 1e-15);
+  const auto zero = hybridization(Complex(0,2),Complex(0,-.5));
+  CHECK(zero.value == 0.);
+  CHECK(std::isinf(zero.cancellation));
+  CHECK_THROWS_AS(hybridization(1.,0.),std::domain_error);
+  CHECK_THROWS_AS(hybridization(NAN,1.),std::invalid_argument);
+  CHECK_THROWS_AS(hybridization(1.,INFINITY),std::invalid_argument);
+}
+
 TEST_CASE("A pair of equal poles at plus and minus t gives Delta=t^2/z") {
   Spectrum band({}, {}, {{-0.5,0.5},{0.5,0.5}});
   const Complex z(0.,1e12);

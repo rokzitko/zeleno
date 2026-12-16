@@ -8,7 +8,7 @@ from ._core import (
     Contour, ImaginaryBranch, volterra, langreth, contour_dyson, truncate_memory, diagnose_memory,
     dyson, fermi, fourier, hilbert, improved_self_energy, iw_to_tau,
     SelfEnergyScan, EstimatorComparison, scan_self_energy, compare_self_energy, spectral_self_energy,
-    diagnose_cancellation, hybridization, lattice_hybridization, bath_pole, bath_poles,
+    attainable_digits, diagnose_cancellation, hybridization, lattice_hybridization, bath_pole, bath_poles,
     PoleStatus, BathSeparation, separate_bath_poles,
     CompletedTransform, completed_transform,
     completed_occupation, completed_imaginary_time, completed_boson_time, iw_to_tau_moments, diagnose_jump, PowerBand,

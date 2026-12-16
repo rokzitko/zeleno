@@ -2302,6 +2302,18 @@ std::vector<Complex> adaptive_convolve(std::span<const AdaptiveRun> runs, std::s
 
 [Adaptive NRG](../examples/nrg-adaptive/): `z.adaptive_convolve(runs, omega, 1.0, 0.03, z.Convolution.fermi_derivative)`.
 
+### attainable_digits
+
+Estimate decimal digits retained after cancellation for a common relative input error, at least binary64 epsilon. Zero means no relative precision is predicted. This is a sensitivity estimate, not an error bound.
+
+```text
+attainable_digits(cancellation: float, relative_error: float = 2.220446049250313e-16) -> float
+<zeleno/diagnostics.hpp>
+double attainable_digits(double cancellation, double relative_error = std::numeric_limits<double>::epsilon())
+```
+
+[Dyson cancellation](../examples/dyson-grid/): `z.attainable_digits(c)`.
+
 ### bath_pole
 
 Find the inverse residue at a zero in a specified open spectral gap. Return None if absent; weight inside the gap is invalid.
@@ -2532,7 +2544,7 @@ Matrix damping(const Matrix &f)
 
 ### diagnose_cancellation
 
-Locate the largest cancellation factor. A zero result or a factor above the dimensionless limit is inconclusive.
+Locate the largest cancellation factor and estimate decimal digits for binary64 inputs. A zero result or a factor above the dimensionless limit is inconclusive.
 
 ```text
 diagnose_cancellation(omega: Seq[float], results: DysonSeries, max_cancellation: float) -> list[Finding]
@@ -2546,7 +2558,7 @@ Report diagnose_cancellation(std::span<const double> omega, const DysonSeries &s
 
 ### diagnose_conditioning
 
-Check reciprocal condition, relative residual and cancellation across frequencies. Forward Dyson results default to a formation cancellation limit of `2**26`.
+Check reciprocal condition, relative residual and cancellation across frequencies. Estimate decimal digits for conditioning and cancellation separately. Forward Dyson results default to a formation cancellation limit of `2**26`.
 
 ```text
 diagnose_conditioning(omega: Seq[float], results: Seq[MatrixDysonResult], min_rcond: float, max_residual: float, max_cancellation: float = 67108864.0) -> list[Finding]
@@ -2801,7 +2813,7 @@ Complex hilbert(std::span<const double> x, std::span<const double> density, Comp
 
 ### hybridization
 
-Compute Delta = zeta - 1/g with its cancellation factor; zeta must already include the local self-energy subtraction.
+Compute Delta = zeta - 1/g with its cancellation factor. Near cancellation form the compensated residual zeta g - 1 before dividing by g. Include the local self-energy subtraction in zeta.
 
 ```text
 hybridization(zeta: complex, g: complex) -> DysonResult
@@ -3116,7 +3128,7 @@ MatrixSpectrum matrix_fermion_boson(const MatrixSpectrum &a, const MatrixSpectru
 
 ### matrix_hybridization
 
-Compute zeta - inv(g) with conditioning and cancellation diagnostics in a common basis.
+Compute Delta = zeta - inv(g) by solving g Delta = g zeta - I with compensated products. Report conditioning of g, solve residual and cancellation in the inverse difference.
 
 ```text
 matrix_hybridization(zeta: Matrix, g: Matrix) -> MatrixEstimate

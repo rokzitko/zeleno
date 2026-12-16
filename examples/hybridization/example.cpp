@@ -16,5 +16,5 @@ int main() {
     direct.push_back(zeleno::hybridization(z+0.5,dos(z)));
   }
   const auto report = zeleno::diagnose_cancellation(omega,direct,1e8);
-  std::cout << "# Worst direct subtraction at " << *report[0].frequency << '\n';
+  std::cout << "# Sampled bath at " << *report[0].frequency << ": " << report[0].note << '\n';
 }

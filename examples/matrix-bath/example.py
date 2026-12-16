@@ -14,4 +14,4 @@ for w in omega:
     direct.append(z.matrix_hybridization(a, g))
 report = z.diagnose_conditioning(omega, direct, 1e-8, 1e-13, 1e6)
 for finding in report:
-    print("#", finding.test, finding.status.name, "at", finding.frequency)
+    print("#", finding.test, finding.status.name, "at", finding.frequency, finding.note)

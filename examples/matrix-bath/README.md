@@ -40,4 +40,6 @@ Indeed the site equations give $D=A^{-1}tG$ and $AG-tD=I$. Combining the corresp
 
 ## Conditioning and high-frequency cancellation
 
-At high frequency $\Delta=t^2/(i\omega)+O(\omega^{-2})$. The imaginary entry $(t^2)_{01}=3i/8$ produces a real leading off-diagonal term, and the scaled trace tends to $\mathrm{Tr}\thinspace t^2=17/16$. The diagnostics refer to the direct subtraction $A-G^{-1}$. At $\omega=10^{12}$, $G$ is nearly proportional to the identity and hence well conditioned. The subsequent subtraction of two matrices of order $\omega$ can nevertheless remove the term of order $1/\omega$. The weighted expression avoids this cancellation.
+At high frequency $\Delta=t^2/(i\omega)+O(\omega^{-2})$. The imaginary entry $(t^2)_{01}=3i/8$ produces a real leading off-diagonal term, and the scaled trace tends to $\mathrm{Tr}\thinspace t^2=17/16$.
+
+The diagnostics refer to `matrix_hybridization`, which solves $G\Delta=GA-I$ with compensated dot products. At $\omega=10^{12}$, $G$ is nearly proportional to the identity. The solve is well conditioned and has a small residual, yet the cancellation in $A-G^{-1}$ leaves zero estimated decimal digits. The correction to $G$ due to hopping is of order $1/\omega^3$, below the precision of its diagonal entries. The weighted expression in the table retains $tGt$, already of order $1/\omega$.

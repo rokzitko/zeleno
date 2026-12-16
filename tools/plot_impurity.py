@@ -129,7 +129,7 @@ def estimators():
 
 
 def hybridization():
-    fig,(a,b) = panels("The asymmetric dimer", "Loss of the bath contribution", ratios=[.8,1.4])
+    fig,(a,b) = panels("The asymmetric dimer", "Extracting the bath tail", ratios=[.8,1.4])
     sites(a,[(.18,.54),(.82,.54)],[(r"$-\frac{1}{2}$",green),(r"$+\frac{1}{2}$",blue)],
           [(0,1,r"$\sqrt{3}/2$")])
     for x,label in [(.18,"Local"),(.82,"Bath")]:
@@ -139,11 +139,13 @@ def hybridization():
     stable = np.array([z.lattice_hybridization(dos,1j*u).value for u in w])
     direct = np.array([z.hybridization(1j*u+.5,dos(1j*u)).value for u in w])
     curve(b,w,-w*stable.imag,green,"Weighted integral")
-    points(b,w,-w*direct.imag,orange,"Direct subtraction")
+    points(b,w,-w*direct.imag,orange,"Sampled Dyson equation")
+    b.set_yscale("symlog",linthresh=1,linscale=2)
+    b.set_yticks([-1e3,-1,0,.75,1e3,1e6],
+                 [r"$-10^3$","-1","0","0.75",r"$10^3$",r"$10^6$"])
     b.set(xscale="log",xlabel=r"$\omega$",ylabel=r"$-\omega\,\mathrm{Im}\,\Delta(i\omega)$",
           xticks=w[::3])
-    b.margins(y=.16)
-    b.legend(loc="lower left")
+    b.legend(loc="upper left")
     save(fig,"hybridization")
 
 

@@ -9,4 +9,4 @@ for w in omega:
     print(w, w*w*d.real, -w*d.imag)
     direct.append(z.hybridization(1j*w+.5, dos(1j*w)))
 worst = z.diagnose_cancellation(omega, direct, max_cancellation=1e8)[0]
-print("# Direct subtraction:", worst.status.name, "at", worst.frequency)
+print("# Sampled bath:", worst.status.name, "at", worst.frequency, worst.note)

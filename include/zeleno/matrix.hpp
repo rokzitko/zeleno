@@ -19,6 +19,10 @@ inline void check_like(const Matrix &a, const Matrix &b) {
   check_matrix(b);
   require(a.rows() == b.rows(), "Matrix dimensions differ");
 }
+
+inline double max_component(const Matrix &m) {
+  return std::max(m.real().cwiseAbs().maxCoeff(),m.imag().cwiseAbs().maxCoeff());
+}
 } // namespace detail
 
 // For retarded samples: Gamma = -(F-F^dagger)/(2i).
@@ -81,6 +85,19 @@ inline double matrix_cancellation(const Matrix &a, const Matrix &b, const Matrix
   return a.stableNorm()/norm + b.stableNorm()/norm + (offset ? offset->stableNorm()/norm : 0.);
 }
 
+// Include the identity in the compensated dot product, before rounding.
+inline Matrix identity_minus_product(const Matrix &a, const Matrix &b) {
+  Matrix result(a.rows(),a.cols());
+  for (Eigen::Index j = 0; j < a.cols(); ++j)
+    for (Eigen::Index i = 0; i < a.rows(); ++i) {
+      Sum sum;
+      if (i == j) sum += 1.;
+      for (Eigen::Index k = 0; k < a.cols(); ++k) subtract_product(sum,a(i,k),b(k,j));
+      result(i,j) = sum.value();
+    }
+  return result;
+}
+
 // Both the symmetric equation-of-motion estimator and the lattice bath
 // are Schur complements. Solve G X = R; L and R are independent inputs.
 inline MatrixEstimate schur(const Matrix &g, const Matrix &left, const Matrix &right, const Matrix &composite,
@@ -109,17 +126,9 @@ inline MatrixEstimate schur(const Matrix &g, const Matrix &left, const Matrix &r
 inline MatrixDysonResult matrix_dyson(const Matrix &g0, const Matrix &sigma) {
   detail::check_matrix(g0);
   detail::check_like(g0,sigma);
-  const Matrix identity = Matrix::Identity(g0.rows(),g0.cols());
-  Matrix a(g0.rows(),g0.cols());
-  for (Eigen::Index j = 0; j < a.cols(); ++j)
-    for (Eigen::Index i = 0; i < a.rows(); ++i) {
-      detail::Sum sum;
-      sum += identity(i,j);
-      for (Eigen::Index k = 0; k < a.cols(); ++k) detail::subtract_product(sum,g0(i,k),sigma(k,j));
-      a(i,j) = sum.value();
-    }
-  detail::check_matrix(a);
+  const Matrix a = detail::identity_minus_product(g0,sigma);
   auto result = detail::solve(a,g0);
+  const Matrix identity = Matrix::Identity(g0.rows(),g0.cols());
   result.cancellation = detail::matrix_cancellation(identity,identity-a,a);
   detail::check_formation(result.cancellation);
   return result;
@@ -145,11 +154,24 @@ inline MatrixEstimate matrix_improved_self_energy(const Matrix &hartree, const M
 inline MatrixEstimate matrix_hybridization(const Matrix &zeta, const Matrix &g) {
   detail::check_matrix(g);
   detail::check_like(g,zeta);
-  const auto inverse = detail::solve(g,Matrix::Identity(g.rows(),g.cols()));
-  Matrix value = zeta-inverse.value;
+  // G Delta = G zeta - I. Scale the coefficient matrix by an exact
+  // power of two so that LU pivot comparisons work at either extreme.
+  const double scale = detail::max_component(g);
+  if (scale == 0.) throw std::domain_error("Numerically singular matrix equation");
+  const int e = std::ilogb(scale);
+  const auto rescale = [e](Complex v) {
+    return Complex(std::scalbn(v.real(),-e),std::scalbn(v.imag(),-e));
+  };
+  const Matrix near = zeta.unaryExpr([e](Complex v) { return detail::bath_product_term(v,e); });
+  const auto result = detail::solve(g.unaryExpr(rescale),-detail::identity_minus_product(g,near));
+  Matrix value = result.value.unaryExpr(rescale) + (zeta-near);
   detail::check_matrix(value);
-  const double factor = detail::matrix_cancellation(zeta,inverse.value,value);
-  return {std::move(value),inverse.reciprocal_condition,inverse.relative_residual,factor};
+  // Recover G^{-1} only for its norm, without a second solve. Scale
+  // first since the inverse or the norms can overflow separately.
+  const double unit = std::max({1.,detail::max_component(zeta),detail::max_component(value)});
+  const Matrix a = zeta*(1./unit), d = value*(1./unit);
+  const double factor = detail::matrix_cancellation(a,a-d,d);
+  return {std::move(value),result.reciprocal_condition,result.relative_residual,factor};
 }
 
 // Normalized lattice averages: G=<Gk>, L=<Tk Gk>, R=<Gk Tk>, Q=<Tk Gk Tk>.
@@ -174,8 +196,9 @@ Report solve_report(std::span<const double> omega, std::span<const Result> resul
     if (r.relative_residual > results[worst].relative_residual) worst = j;
   }
   const double condition = results[ill].reciprocal_condition, residual = results[worst].relative_residual;
+  const double amplification = condition == 0 ? std::numeric_limits<double>::infinity() : 1./condition;
   return {{"Reciprocal condition",condition < min_rcond ? Status::inconclusive : Status::pass,
-           condition,min_rcond,omega[ill],"Smallest estimated reciprocal condition number"},
+           condition,min_rcond,omega[ill],precision_note("Smallest estimated reciprocal condition number",amplification)},
           {"Solve residual",residual > max_residual ? Status::fail : Status::pass,
            residual,max_residual,omega[worst],"Largest scaled residual"}};
 }

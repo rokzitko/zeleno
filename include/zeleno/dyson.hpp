@@ -43,8 +43,25 @@ inline double cancellation(Complex a, Complex b, Complex difference) {
   return std::abs(a/difference)+std::abs(b/difference);
 }
 
-// Form I-G0*Sigma before rounding the dot product. Each FMA recovers
-// the rounding error of one real product, including products near unity.
+inline double max_component(Complex z) {
+  return std::max(std::abs(z.real()),std::abs(z.imag()));
+}
+
+// Split zeta componentwise. Add the excluded terms directly to Delta:
+// their products with G would be too small to retain the low bits, or
+// so large that even the unit term would be below one ulp.
+inline Complex bath_product_term(Complex zeta, int g_exponent) {
+  const auto keep = [g_exponent](double x) {
+    if (x == 0.) return 0.;
+    using Limits = std::numeric_limits<double>;
+    const int e = g_exponent+std::ilogb(std::abs(x));
+    return e < Limits::min_exponent+Limits::digits || e >= Limits::digits ? 0. : x;
+  };
+  return {keep(zeta.real()),keep(zeta.imag())};
+}
+
+// Each FMA recovers the rounding error of one real product, including
+// products near unity in the Dyson and hybridization residuals.
 inline void subtract_product(Sum &sum, Complex a, Complex b) {
   const auto add = [&](double x, double y, double u, double v) {
     const double re = x*y, im = u*v;
@@ -84,8 +101,7 @@ inline DysonResult dyson(Complex g0, Complex sigma) {
   if (g0 == 0.) throw std::domain_error("Singular Dyson equation");
   // When the product is large it cannot cancel unity. Divide first
   // there so even very large finite inputs need no overflowing product.
-  const double scale = std::max(std::abs(g0.real()),std::abs(g0.imag()));
-  if (std::max(std::abs(sigma.real()),std::abs(sigma.imag())) > 4/scale) {
+  if (detail::max_component(sigma) > 4/detail::max_component(g0)) {
     const Complex a = detail::inverse(g0);
     const Complex delta = a-sigma;
     // For a real denominator divide directly, avoiding the extra scaling
@@ -132,8 +148,24 @@ inline Complex improved_self_energy(Complex hartree, Complex g, Complex left, Co
 // zeta already excludes the local level and the self-energy.
 inline DysonResult hybridization(Complex zeta, Complex g) {
   detail::require(detail::finite(zeta), "Nonfinite inverse local propagator");
-  const auto inverse = detail::inverse(g);
-  return {detail::checked(zeta-inverse),detail::cancellation(zeta,inverse,zeta-inverse)};
+  detail::require(detail::finite(g), "Nonfinite Dyson input");
+  if (g == 0.) throw std::domain_error("Singular Dyson equation");
+  // A large product cannot cancel unity and may overflow.
+  Complex value;
+  if (detail::max_component(zeta) > 4/detail::max_component(g))
+    value = detail::checked(zeta-1./g);
+  else {
+    const auto near = detail::bath_product_term(zeta,std::ilogb(detail::max_component(g)));
+    detail::Sum sum;
+    sum += -1.;
+    detail::subtract_product(sum,-near,g);
+    value = detail::checked(sum.value()/g+(zeta-near));
+  }
+  // Recover the reciprocal only in scaled units: it need not fit in
+  // binary64 even when Delta and the cancellation factor both do.
+  const double scale = std::max({1.,detail::max_component(zeta),detail::max_component(value)});
+  const auto a = zeta/scale, d = value/scale;
+  return {value,detail::cancellation(a,a-d,d)};
 }
 
 // z is the argument of the DOS Hilbert transform. Subtract the mean

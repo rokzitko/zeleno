@@ -16,6 +16,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in the sourc
 |------------------------------------|---------------------------|---------------------------|
 | `adaptive_broaden` | [nrg-adaptive](nrg-adaptive/) | [nrg-adaptive](nrg-adaptive/) |
 | `adaptive_convolve` | [nrg-adaptive](nrg-adaptive/) | [nrg-adaptive](nrg-adaptive/) |
+| `attainable_digits` | [dyson-grid](dyson-grid/) | [dyson-grid](dyson-grid/) |
 | `band_root` | [band-shapes](band-shapes/) | — |
 | `bath_pole` | [bath-pole](bath-pole/), [gapped-bands](gapped-bands/) | [gapped-bands](gapped-bands/) |
 | `bath_poles` | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) | [gapped-bands](gapped-bands/), [pole-separation](pole-separation/) |

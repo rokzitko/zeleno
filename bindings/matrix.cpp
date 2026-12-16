@@ -161,7 +161,8 @@ void bind_matrix(nb::module_ &m) {
         "Compute hartree + composite - left inv(g) right without commuting factors. Supply the full "
         "composite matrix.");
   m.def("matrix_hybridization",&matrix_hybridization,"zeta"_a,"g"_a,
-        "Compute zeta - inv(g) with conditioning and cancellation diagnostics in a common basis.");
+        "Compute Delta = zeta - inv(g) by solving g Delta = g zeta - I with compensated products. "
+        "Report conditioning of g, solve residual and cancellation in the inverse difference.");
   m.def("matrix_lattice_hybridization",&matrix_lattice_hybridization,"g"_a,"left"_a,"right"_a,"second"_a,
         "Form second - left inv(g) right from centered lattice correlators. Preserve matrix ordering "
         "and inspect the cancellation factor.");
@@ -170,13 +171,15 @@ void bind_matrix(nb::module_ &m) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a=detail::cancellation_limit,
         "Check reciprocal condition, relative residual and cancellation across frequencies. "
-        "Forward Dyson results default to a formation cancellation limit of 2**26.");
+        "Estimate decimal digits for conditioning and cancellation separately. Forward Dyson "
+        "results default to a formation cancellation limit of 2**26.");
   m.def("diagnose_conditioning",[](const Grid &w, const std::vector<MatrixEstimate> &r,
                                   Real condition, Real residual, Real cancellation) {
     return diagnose_conditioning(w,r,condition,residual,cancellation);
   },"omega"_a,"results"_a,"min_rcond"_a,"max_residual"_a,"max_cancellation"_a,
         "Check reciprocal condition, relative residual and cancellation across frequencies. "
-        "Forward Dyson results default to a formation cancellation limit of 2**26.");
+        "Estimate decimal digits for conditioning and cancellation separately. Forward Dyson "
+        "results default to a formation cancellation limit of 2**26.");
   m.def("nambu_rotate",real_args(&nambu_rotate),"f"_a,"phase"_a,
         "Rotate the particle and hole sectors of an even square matrix by opposite half-angles. Phase "
         "is in radians.");

@@ -46,6 +46,22 @@ $$
 
 For scalar propagators and fixed $G_0$ the amplification of an absolute error in $G$ is $1/|G|^2$, approximately 102 here. This sensitivity near a zero of $G$ differs from the loss of relative precision at large $|z|$, where $G_0^{-1}$ and $G^{-1}$ nearly coincide. At $z=100i$ their magnitudes are 100 and 100.01, giving a cancellation factor of 20001. If both propagators are measured in the same statistical bins, inversion of the paired estimates retains their covariance.
 
+For $U=2$ and $z=i\omega$, the relative difference $|G-G_0|/|G_0|=1/(1+\omega^2)$ falls below the resolution of binary64 at $\omega=2^{27}$. Both samples then round to the same number. Even exact arithmetic on these samples gives zero self-energy. The two spectral lines still determine the tail:
+
+```python
+import zeleno as z
+
+w = 1j*2**27
+atom = z.GF(z.Spectrum.from_poles([z.Pole(-1, .5), z.Pole(1, .5)]))
+assert atom(w) == 1/w
+sampled = z.self_energy(1/w, atom(w))
+assert sampled.value == 0 and z.attainable_digits(sampled.cancellation) == 0
+sigma = z.GF.frequency() - atom.inverse()
+assert sigma(w) == 1/w
+```
+
+In the last expression the affine terms cancel **before** evaluation of the [spectral inverse](gf.md). With solver tables, compare the [estimated precision](diagnostics.md) with the accuracy required of the observable. If the tail is unresolved, use independently known moments in their asymptotic regime or measure the equation-of-motion correlators below. Check the overlap with the resolved data. The sampled routines neither fit nor replace any values.
+
 ## Symmetric equation-of-motion estimator
 
 Let $d_i$ annihilate an impurity fermion in orbital $i$, including spin in the index when appropriate. Define $q_i=[d_i,H_{\mathrm{int}}]$. Write $G_{ab}$ for the matrix of Green functions of $a_i$ and $b_j^\dagger$, with the same frequency and thermal convention in every block. The required correlators are
@@ -130,7 +146,23 @@ $$
 
 `hybridization(zeta, g)` and `matrix_hybridization(zeta, g)` take the complete expression for $\zeta$ as input. In a Nambu basis the chemical potential enters the particle and hole blocks with opposite signs. The output is the complex $\Delta$; the scalar hybridization strength is $-\mathrm{Im}\thinspace\Delta^R$, without a factor of $1/\pi$.
 
-At large $|\nu|$, the direct subtraction involves two terms of order $\nu$ whose difference is of order $1/\nu$. Weighted lattice resolvents permit an equivalent expression with smaller cancellation.
+At large $|\nu|$, two terms of order $\nu$ give a difference of order $1/\nu$. Rounding $G^{-1}$ separately can erase even the difference encoded in the supplied numbers. Near cancellation the scalar routine forms the numerator of
+
+$$
+\Delta=\frac{\zeta G-1}{G}
+$$
+
+with compensated summation, recovering each real product's rounding error by a fused multiply-add. For example, with $\zeta=3i$ and $G$ the nearest binary64 value to $-i/3$, the rounded reciprocal can equal $3i$. The residual $\zeta G-1=-2^{-54}$ gives $\Delta\simeq-1.6653\times10^{-16}i$ for the **stored** inputs. If the intended propagator was exactly $-i/3$, its physical bath is zero. The [cancellation factor](diagnostics.md) signals that the two cases cannot be distinguished at this input precision.
+
+For matrices, multiplication on the left by $G$ gives
+
+$$
+G\Delta=G\zeta-I .
+$$
+
+The right-hand side includes the identity in each compensated diagonal dot product. Using $\zeta G-I$ here would change the result for noncommuting matrices. The solve uses a power-of-two scaling of $G$ to keep pivot comparisons in range. Components of $\zeta$ whose products would lose precision at extreme scales can be added after the solve: writing $\zeta=A+B$, solve $GX=GA-I$ and return $\Delta=X+B$. The scalar routine likewise subtracts the reciprocal directly when the product is large.
+
+If the correction to $G$ was already lost during sampling, use weighted lattice resolvents when available. They retain the bath contribution separately, as in the [two-orbital dimer](../examples/matrix-bath/).
 
 ### DMFT self-consistency for a semicircular density of states
 

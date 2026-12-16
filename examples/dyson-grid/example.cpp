@@ -12,12 +12,13 @@ int main() {
   }
   const auto sigma = zeleno::self_energy(g0,g);
   const auto report = zeleno::diagnose_cancellation(w,sigma,1e8);
-  std::cout << "# worst frequency " << *report[0].frequency << '\n';
+  std::cout << "# At " << *report[0].frequency << ": " << report[0].note << '\n';
   const auto back = zeleno::dyson(g0,sigma.value);
   for (size_t j = 0; j < w.size(); ++j) {
     if (std::abs(back.value[j]/g[j]-1.) > 1e-14) return 1;
     const double y = sigma.value[j].imag();
     std::cout << std::setprecision(16) << w[j] << ' ' << y << ' '
-              << std::log10(sigma.cancellation[j]) << ' ' << 1+w[j]*y << '\n';
+              << std::log10(sigma.cancellation[j]) << ' ' << 1+w[j]*y << ' '
+              << zeleno::attainable_digits(sigma.cancellation[j]) << '\n';
   }
 }

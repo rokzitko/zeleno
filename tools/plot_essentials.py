@@ -13,7 +13,7 @@ curves = {
     "density-iw": (r"$\omega_n$", "Inverse energy", {1:"Re G", 2:"Im G"}),
     "density-tau": (r"$\tau/\beta$", r"$G(\tau)$", {1:r"$\beta=4$", 2:r"$\beta=16$"}),
     "iw-roundtrip": (r"$\tau$", r"$G(\tau)$", {1:"Moment subtraction", 2:"Raw sum"}),
-    "dyson-grid": (r"$\omega_n$", r"$\log_{10}\kappa$", {2:"log10 cancellation"}),
+    "dyson-grid": (r"$\omega_n$", "Decimal digits", {2:r"$\log_{10}\kappa$", 4:"Attainable"}),
     "broaden-lines": (r"$\omega$", "Spectral density", {1:"Gaussian", 2:"Lorentzian", 3:"Log Gaussian"}),
     "nrg-observables": (r"$\omega$", "Spectral density", {1:"Single twist", 2:"Four twists"}),
     "bethe-step": (r"$\omega_n$", "Imaginary part", {1:"Local G", 2:"Bath", 3:"Weiss G"}),
@@ -27,7 +27,7 @@ paired = {
     "retarded": ("Asymmetric band", "Retarded propagator"),
     "kk-grid": ("Input absorption", "Dispersion error"),
     "density-iw": ("Matsubara samples", "High-frequency moments"),
-    "dyson-grid": ("Digits at risk", "Residual from rounded input"),
+    "dyson-grid": ("Sensitivity to input rounding", "Residual from rounded input"),
     "broaden-lines": ("Discrete transitions", "Broadened spectrum"),
     "matrix-orbitals": ("Level repulsion", "Spectral matrix"),
 }
@@ -72,7 +72,6 @@ def pair(name,data):
         a.legend(loc="lower right")
     elif name=="dyson-grid":
         a,b = b,a
-        b.axhline(8,color=orange,ls="--")
         b.set_xscale("log")
         keep = data[3]!=0
         points(a,w[keep],abs(data[3,keep]),blue)

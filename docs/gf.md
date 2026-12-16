@@ -338,7 +338,7 @@ The last equality follows by eliminating the other site of the dimer. It tests t
 - Scalar `G.to_real(omega, eta)` returns `RealFrequencyGF` with increasing real coordinates. `G.to_iw(count, beta)` returns `MatsubaraGF` on the **full** mesh. Pass bosonic statistics for the periodic grid including its zero mode.
 - `RealFrequencyGF.inverse()` and `MatsubaraGF.inverse()` reciprocate the existing complex samples. Sums and differences check coordinates, statistics and offset or inverse temperature. A zero sample invalidates the reciprocal and the exception identifies its index. In imaginary time the inverse is a convolution inverse. Use `to_iw` on `ImaginaryTimeGF` before frequency inversion.
 
-For measured solver data, `G0.self_energy(G)` evaluates the inverse difference with cancellation diagnostics. `G0.inverse() - G.inverse()` on sampled objects first rounds the two arrays independently. Neither operation performs analytic continuation. A finite list of Matsubara samples cannot determine the discrete spectral lines. See [solver tables](../examples/sampled/) and [data exchange](exchange.md).
+For measured solver data, `G0.self_energy(G)` evaluates the inverse difference with cancellation diagnostics. For the result `sigma`, `attainable_digits(sigma.cancellation[j])` estimates the decimal digits retained at sample `j` for binary64 inputs. `G0.inverse() - G.inverse()` on sampled objects first rounds the two arrays independently. Neither operation performs analytic continuation. A finite list of Matsubara samples cannot determine the discrete spectral lines. See [solver tables](../examples/sampled/) and [data exchange](exchange.md).
 
 ## High-frequency checks
 

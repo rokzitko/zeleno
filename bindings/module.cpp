@@ -469,8 +469,8 @@ NB_MODULE(_core, m) {
         "-1/(1/|Im Sigma| + 1/Gamma) with Gamma = Im(1/G) - |Im Sigma|, so lo must lie where "
         "|Im Sigma| << Gamma. The bounds must satisfy 0 < lo < hi.");
   m.def("hybridization",&hybridization,"zeta"_a,"g"_a,
-        "Compute Delta = zeta - 1/g with its cancellation factor; zeta must already include the local "
-        "self-energy subtraction.");
+        "Compute Delta = zeta - 1/g with its cancellation factor. Near cancellation form the compensated "
+        "residual zeta g - 1 before dividing by g. Include the local self-energy subtraction in zeta.");
   m.def("lattice_hybridization",real_args(&lattice_hybridization),"dos"_a,"z"_a,"normalization_tolerance"_a=1e-10,
         "Extract the centered lattice bath from a real DOS at shifted frequency z. Reject mass outside "
         "normalization_tolerance; report cancellation.");
@@ -536,16 +536,21 @@ NB_MODULE(_core, m) {
   },"omega"_a,"sigma"_a,"half_width"_a,"max_step_ratio"_a=1.,
         "Compare local frequency steps in the selected energy window with the thermal kernel scale "
         "sigma.");
+  m.def("attainable_digits",real_args(&attainable_digits),"cancellation"_a,
+        "relative_error"_a=std::numeric_limits<double>::epsilon(),
+        "Estimate decimal digits retained after cancellation for a common relative input error, "
+        "at least binary64 epsilon. Zero means no relative precision is predicted. This is a "
+        "sensitivity estimate, not an error bound.");
   m.def("diagnose_cancellation",[](const Grid &w, const DysonSeries &r, Real limit) {
     return diagnose_cancellation(w,r,limit);
   },"omega"_a,"results"_a,"max_cancellation"_a,
-        "Locate the largest cancellation factor. A zero result or a factor above the dimensionless "
-        "limit is inconclusive.");
+        "Locate the largest cancellation factor and estimate decimal digits for binary64 inputs. "
+        "A zero result or a factor above the dimensionless limit is inconclusive.");
   m.def("diagnose_cancellation",[](const Grid &w, const std::vector<DysonResult> &r, Real limit) {
     return diagnose_cancellation(w,r,limit);
   },"omega"_a,"results"_a,"max_cancellation"_a,
-        "Locate the largest cancellation factor. A zero result or a factor above the dimensionless "
-        "limit is inconclusive.");
+        "Locate the largest cancellation factor and estimate decimal digits for binary64 inputs. "
+        "A zero result or a factor above the dimensionless limit is inconclusive.");
   nb::enum_<SlopeFit>(m,"SlopeFit",
     "Polynomial model of Re Sigma; the damping fit remains linear in frequency squared.")
     .value("linear",SlopeFit::linear).value("cubic",SlopeFit::cubic);

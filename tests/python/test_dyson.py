@@ -28,6 +28,75 @@ def test_nearly_equal_propagators_preserve_the_represented_difference():
         z.self_energy(0.,1.)
 
 
+@pytest.mark.parametrize("a,g", [
+    (3j,-1j/3), (10j,-.1j), (1e8j,-1e-8j), (1.2+.9j,1/(1.2+.9j)),
+    (1e308,1e-308), (1.5e308,5e-309), (1e300-1e300j,5e-301+5e-301j),
+    (1e308+1e308j,1e308+1e308j), (1.6e308,1.3e308),
+    (1e300,1e300), (1e-300,1e-300), (.25-.3j,1.2+.8j), (0.,-.25j),
+])
+def test_sampled_bath_for_represented_inputs(a,g):
+    with mp.workdps(80):
+        inverse = 1/mp.mpc(g)
+        delta = mp.mpc(a)-inverse
+        factor = float((abs(mp.mpc(a))+abs(inverse))/abs(delta))
+    r = z.hybridization(a,g)
+    assert abs(r.value-complex(delta)) < 3e-15*abs(complex(delta))
+    assert abs(r.cancellation/factor-1) < 3e-15
+    if hasattr(z,"matrix_hybridization"):
+        eye = np.eye(2,dtype=complex)
+        m = z.matrix_hybridization(a*eye,g*eye)
+        np.testing.assert_allclose(m.value,complex(delta)*eye,rtol=3e-15,atol=0.)
+        assert abs(m.cancellation/factor-1) < 3e-15
+
+
+def test_sampled_bath_preserves_a_small_component_below_the_product_range():
+    # The real parts cancel exactly. The imaginary part of zeta is
+    # representable although multiplying it by g underflows to zero.
+    g = 2.**-600
+    a = 1/g+1j*g
+    r = z.hybridization(a,g)
+    assert r.value == 1j*g and np.isinf(r.cancellation)
+    if hasattr(z,"matrix_hybridization"):
+        eye = np.eye(2)
+        m = z.matrix_hybridization(a*eye,g*eye)
+        np.testing.assert_array_equal(m.value,1j*g*eye)
+        assert np.isinf(m.cancellation)
+
+
+def test_input_resolution_of_the_hubbard_atom():
+    # Even exact inversion of the two rounded samples gives zero.
+    w = 1j*2**27
+    with mp.workdps(80):
+        g = complex(mp.mpc(w)/(mp.mpc(w)**2-1))
+    assert g == 1/w
+    r = z.self_energy(1/w,g)
+    assert r.value == 0 and np.isinf(r.cancellation)
+    assert z.attainable_digits(r.cancellation) == 0
+    f, = z.diagnose_cancellation([w.imag],[r],1e8)
+    assert f.value is None and f.status == z.Status.inconclusive
+    assert "0 decimal digits" in f.note
+    s = z.Spectrum.from_poles([z.Pole(-1,.5),z.Pole(1,.5)])
+    assert (z.GF.frequency()-z.GF(s).inverse())(w) == 1/w
+    assert z.lattice_hybridization(s,w).value == 1/w
+
+
+def test_attainable_precision_for_sampled_data():
+    r = z.self_energy([-1j,-.5j],[-.5j,-.4j])
+    f, = z.diagnose_cancellation([1.,2.],r,10)
+    assert f.status == z.Status.passed and f.frequency == 2.
+    assert f.value == pytest.approx(9.)
+    assert z.attainable_digits(f.value) == pytest.approx(-np.log10(9*np.finfo(float).eps))
+    assert "14.7 decimal digits" in f.note
+    assert z.attainable_digits(1e8,relative_error=1e-10) == pytest.approx(2.)
+    assert z.attainable_digits(2.**52) == 0
+    assert z.attainable_digits(2.**53) == 0
+    for bad in (-1.,np.nan):
+        with pytest.raises(ValueError):
+            z.attainable_digits(bad)
+        with pytest.raises(ValueError):
+            z.attainable_digits(1.,bad)
+
+
 def test_composite_is_the_full_correlator():
     args = dict(hartree=.4, g=-2j, left=1., right=2.)
     assert z.improved_self_energy(**args, composite=-3j) == .4-4j
@@ -208,6 +277,44 @@ def test_interacting_impurity_lehmann_estimator():
         zeta = w*np.eye(2)-h[:2,:2]-estimate.value
         bath = z.matrix_hybridization(zeta, g)
         np.testing.assert_allclose(bath.value, np.outer(h[:2,2], h[2,:2])/(w-h[2,2]), rtol=0, atol=3e-14)
+
+
+@matrix
+def test_sampled_bath_with_different_orbital_scales():
+    # G zeta would overflow in the first column. Both tiny diagonal
+    # residuals and the off-diagonal entry must survive independently.
+    d, scale = 2.**-28, 2.**600
+    g = (1-d)*scale*np.eye(2)
+    a = (1+d)/scale*np.eye(2,dtype=complex)
+    a[1,0] = 1j*scale
+    r = z.matrix_hybridization(a,g)
+    expected = -d*d/(1-d)/scale
+    np.testing.assert_allclose(r.value.diagonal(),expected,rtol=1e-15,atol=0.)
+    assert r.value[1,0] == 1j*scale and r.value[0,1] == 0.
+    assert r.cancellation == 1.
+
+
+@matrix
+@pytest.mark.parametrize("exponent", [0,-960,960])
+def test_noncommuting_sampled_bath_near_inverse(exponent):
+    # Round the complex inverse, then perturb just one entry by one ulp.
+    # The entire matrix signal is at the scale of input roundoff.
+    scale = 2.**exponent
+    g = np.array([[.4-.7j,-.1j],[.2+.05j,-.4-1.1j]])*scale
+    with mp.workdps(90):
+        inverse = mp.matrix(g.tolist())**-1
+        a = np.array(inverse.tolist(),complex)
+        a[0,1] = complex(np.nextafter(a[0,1].real,1.),a[0,1].imag)
+        ref = np.array((mp.matrix(a.tolist())-inverse).tolist(),complex)*scale
+    result = z.matrix_hybridization(a,g)
+    # Measure norms in rescaled units so neither squared norm overflows.
+    norm = np.linalg.norm
+    assert norm(result.value*scale-ref) < 5e-15*norm(ref)
+    factor = (norm(a*scale)+norm(np.array(inverse.tolist(),complex)*scale))/norm(ref)
+    assert abs(result.cancellation/factor-1) < 5e-15
+    assert result.reciprocal_condition > .4 and result.relative_residual < 1e-15
+    report = z.diagnose_conditioning([0.],[result],1e-8,1e-14,1e6)
+    assert "0 decimal digits" in report[2].note
 
 
 @matrix

@@ -182,11 +182,30 @@ TEST_CASE("Condition and cancellation can be worst at different frequencies") {
   REQUIRE(report.size() == 3);
   CHECK(report[0].status == Status::inconclusive);
   CHECK(report[0].frequency == -3.);
+  CHECK(report[0].note.find("5.65 decimal digits") != std::string::npos);
   CHECK(report[1].status == Status::pass);
   CHECK(report[2].status == Status::inconclusive);
   CHECK(report[2].frequency == 2.);
   CHECK_FALSE(report[2].value.has_value());
+  CHECK(report[2].note.find("0 decimal digits") != std::string::npos);
   CHECK_THROWS(diagnose_conditioning(std::vector{0.},results,1e-8,1e-12,1e5));
+}
+
+TEST_CASE("The sampled bath solves G Delta = G zeta - I in orbital order") {
+  const double d = 0x1p-28;
+  Matrix g(2,2), zeta(2,2);
+  g << 1-d, Complex(0,(1-d)/2), 0., 2.;
+  zeta << 1+d, Complex(0,-.25), 0., .5;
+  const auto bath = matrix_hybridization(zeta,g);
+  Matrix expected = Matrix::Zero(2,2);
+  expected(0,0) = -d*d/(1-d);
+  CHECK((bath.value-expected).norm() < 1e-15*expected.norm());
+  g(0,0) = zeta(0,0) = 1.;
+  g(0,1) = Complex(0,.5);
+  const auto zero = matrix_hybridization(zeta,g);
+  CHECK(zero.value.isZero(0.));
+  CHECK(std::isinf(zero.cancellation));
+  CHECK(zero.relative_residual == 0.);
 }
 
 TEST_CASE("Recover high-frequency moments with a static Hartree shift") {

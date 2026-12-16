@@ -20,7 +20,24 @@ struct Finding {
 };
 using Report = std::vector<Finding>;
 
+// First-order sensitivity to errors in the terms of a difference,
+// independent of how accurately we subtract the stored numbers.
+inline double attainable_digits(double cancellation, double relative_error = std::numeric_limits<double>::epsilon()) {
+  detail::require(cancellation >= 0 && relative_error >= 0 && std::isfinite(relative_error),
+                  "Invalid cancellation factor or relative error");
+  const double error = std::max(relative_error,std::numeric_limits<double>::epsilon());
+  if (error >= 1. || cancellation >= 1./error) return 0.;
+  return -std::log10(error*std::max(1.,cancellation));
+}
+
 namespace detail {
+inline std::string precision_note(const char *label, double factor) {
+  std::ostringstream note;
+  note.precision(3);
+  note << label << "; estimated " << attainable_digits(factor) << " decimal digits for binary64 inputs";
+  return note.str();
+}
+
 inline Finding comparison(std::string name, Complex observed, double expected, double atol) {
   require(std::isfinite(expected), "Nonfinite reference value");
   std::ostringstream note;
@@ -40,9 +57,10 @@ Finding worst_cancellation(std::span<const double> omega, std::span<const Result
   }
   const double factor = results[worst].cancellation;
   if (!std::isfinite(factor))
-    return {"Cancellation",Status::inconclusive,{},limit,omega[worst],"Zero result or unrepresentable factor"};
+    return {"Cancellation",Status::inconclusive,{},limit,omega[worst],
+            precision_note("Zero result or unrepresentable factor",factor)};
   return {"Cancellation",factor > limit ? Status::inconclusive : Status::pass,factor,limit,omega[worst],
-          "Largest cancellation factor"};
+          precision_note("Largest cancellation factor",factor)};
 }
 } // namespace detail
 
