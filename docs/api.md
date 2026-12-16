@@ -3224,7 +3224,7 @@ MatrixStar matrix_star(const MatrixSpectrum &s)
 
 ### matrix_to_chain
 
-Block Lanczos with two orthogonalization passes and relative SVD deflation. Supply a star or matrix spectrum; specify the number of blocks for a continuum.
+Block Lanczos with at least two orthogonalization passes and relative SVD deflation. Supply a star or matrix spectrum; specify the number of blocks for a continuum.
 
 ```text
 matrix_to_chain(spectrum: MatrixSpectrum, sites: int = 0, rank_tol: float = 1e-13) -> BlockChain

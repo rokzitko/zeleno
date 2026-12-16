@@ -128,7 +128,7 @@ $$
 
 This formula applies away from the support and explains the minus sign of a line's contribution. On the smooth part of the cut the derivative is the derivative of the retarded boundary value. Integration by parts transfers the derivative to the density and adds boundary terms. For singular bands one first multiplies by $(E-E_{\min})(E_{\max}-E)$ to keep the differentiated weight integrable. Near a soft algebraic edge the derivative is already integrable there, so only the factor at the opposite edge is needed. This avoids dividing a small difference by the distance to the soft edge. At an endpoint or a kink use limits from the complex plane.
 
-For nearby arguments on the same analytic branch, the code integrates the derivative along their connecting segment using four-point Gauss quadrature. Points on opposite rims can have a finite jump; replacing their difference by a derivative would be incorrect. The algebra uses
+For nearby arguments on the same analytic branch, the code integrates the derivative along their connecting segment using four-point Gauss quadrature. Close to an interior knot $e$ it can first separate the value of the interpolated prefactor at $e$, retaining the edge factors and the original interpolation slopes. The remaining prefactor vanishes at $e$ and can be divided by $E-e$ before integration. Thus a redundant knot in a flat band leaves the derivative unchanged, while an actual change of slope retains its logarithmic contribution. Points on opposite rims can have a finite jump; replacing their difference by a derivative would be incorrect. The algebra uses
 
 $$
 \begin{aligned}
@@ -257,15 +257,19 @@ Here $W$ is a fixed energy scale. For $r<1$ the nonanalytic Hilbert transform do
 ```python
 import zeleno as z
 
-edge = z.Spectrum.from_bands([z.Band([0,1],[3,3],left_power=2)])
-root, = z.embedded_zeros(edge,level=1.5)
-print(root.energy,root.weight)                # 0, 1/4
-den = z.GF.frequency()-1.5-z.GF(edge)
-impurity = den.inverse().decompose_adaptive()
-print(impurity.spectrum.moment(0))            # approximately 1
+edge = z.Band([0,1],[1,1],left_power=2)
+def bath(w):
+    return z.Spectrum.from_bands([edge],[z.Pole(.5,w)])
+
+root, = z.embedded_zeros(bath(.25),level=1.)
+print(root.energy,root.weight)                # 0, 1/3
+den = z.GF.frequency()-1-z.GF(bath(.25))
+print(den.inverse().decompose_adaptive().spectrum.moment(0))  # approximately 1
+s = bath(.25-2**-55)
+assert s(0) == -1 and (z.GF.frequency()-1-z.GF(s))(0) == -2**-54
 ```
 
-Here $\Delta(0)=-3/2$ and $J_0=3$. The [symmetric pseudogap](../examples/soft-zero/) illustrates the complementary case of a zero inside a connected band.
+For density $E^2$ on $[0,1]$ and a line of weight $w$ at $1/2$, the denominator at level 1 is $D(0)=-1/2+2w$. At $w=1/4$ this vanishes and $J_0=2$. The [symmetric pseudogap](../examples/soft-zero/) illustrates a zero inside a connected band.
 
 Use `decompose_adaptive()` to retain these contributions. The output separates each line from bands with the appropriate edge factors. Near a soft knot, cancellation between the two sides can obscure even the sign of the real part. The identity
 
@@ -273,7 +277,9 @@ $$
 G(z)=G(e)+(z-e)\int\frac{dA(E)}{(E-e)(z-E)}
 $$
 
-isolates the constant term. On adjoining panels Zeleno divides the interpolating polynomial or the factored power by $E-e$ before integration. The same separation keeps the small variation of a Dyson denominator when its static terms cancel.
+isolates the constant term. On adjoining panels Zeleno divides the interpolating polynomial or the factored power by $E-e$ before integration. The frequency, level, interpolation terms and discrete lines enter a common compensated sum. For poles and elementary inverse moments at a one-sided power-law edge, fused multiply-add operations also recover the rounding residuals of the divisions.
+
+In the last two lines of the example, decreasing $w$ by $2^{-55}$ gives $D(0)=-2^{-54}$, although the separately rounded $\Delta(0)$ is still $-1$. Here `embedded_zeros(s,1.)` reports unresolved detuning. Rounding a nonrepresentable critical level can also trigger this diagnostic.
 
 #### Resolving the crossover near $r=1$
 
@@ -309,7 +315,7 @@ $$
 
 With default tolerances the reconstructed inverse has relative errors below $10^{-9}$ at $\eta=10^{-16}$ and about $2\times10^{-7}$ at $\eta=10^{-25}$ in this example. At $\eta=10^{-55}$ the error reaches $1.2\times10^{-3}$, despite a total weight accurate to a few parts per million. Center the input at the node when probing many decades below $h$. Compare with the original lazy inverse, tighten the absolute tolerance on the prefactor as well as `rtol`, and check the integrated weight against the Laurent coefficient.
 
-The test uses the supplied interpolation, with no fitted power or detuning tolerance. It requires a vanishing density and an exact zero of the evaluated denominator. A nonzero residual indistinguishable from roundoff raises an error. Verify that the node is physical, especially for noisy or rounded input. Logarithmically modified input onsets at the zero, embedded matrix zeros and rank-deficient matrix jumps require separate analysis. The fixed-grid `decompose` cannot represent a singular scalar node and rejects a zero even if the grid skips it.
+The test uses the supplied interpolation, with no fitted power or detuning tolerance. It requires a vanishing density and an exact zero of the compensated denominator. A nonzero residual indistinguishable from roundoff raises an error. Contributions requiring numerical integration or rounded noninteger powers must cancel separately, as for reflection-related panels. Matching the level to a rounded quadrature result cannot establish an exact threshold pole. Verify that the node is physical, especially for noisy or rounded input. Logarithmically modified input onsets at the zero, embedded matrix zeros and rank-deficient matrix jumps require separate analysis. The fixed-grid `decompose` cannot represent a singular scalar node and rejects a zero even if the grid skips it.
 
 ## Matrix Green's functions
 
@@ -336,12 +342,14 @@ For measured solver data, `G0.self_energy(G)` evaluates the inverse difference w
 
 ## High-frequency checks
 
-`F.high_frequency(n)` returns $[a,b,M_0,\ldots,M_{n-1}]$, with two moments by default. These are formal coefficients, computed from the represented spectra rather than fitted on a mesh. Inverting a pure spectral transform requires two additional input moments. The spectral order limit is 32. The leading nonzero coefficient must be invertible, and the result must grow at most linearly. For scalar composition the argument must have a nonzero linear term.
+`F.high_frequency(n)` returns $[a,b,M_0,\ldots,M_{n-1}]$ from the spectra without fitting (default $n=2$). A pure spectral inverse needs two extra moments, up to order 32. Inversion requires an invertible leading coefficient and at most linear growth of the result. Scalar composition requires a nonzero linear term in the argument.
 
-Even a well-conditioned inverse can lose a small bath through subtraction. At $z=10^{12}i$ a term of order $1/z$ is smaller than the spacing of representable values near $z$. In high-frequency sums the algebra separates the affine parts of pure spectral inverses. With $F=zG-M_0$ and $Q=zF-M_1$, it integrates the energy-weighted numerators directly and uses
+At $z=10^{12}i$ adding a bath tail of order $1/z$ to $z$ loses the entire tail. To separate it from the affine terms, let $F,Q$ be the transforms of $(E-c)\thinspace dA(E)$ and $(E-c)^2\thinspace dA(E)$. For any real $c$ and $B=M_0^{-1}$,
 
 $$
 G^{-1}=zB-BM_1B-B(Q-FG^{-1}F)B.
 $$
 
-The scalar form centers the energies before integration. This preserves the small dynamic remainder in expressions such as `z - ed - G.inverse()` and `q - ed - H(q).inverse()`. It cannot correct missing input weight: a mass error in $G$ changes the coefficient of $z$ in the inverse. Inspect the input sum rules before interpreting a growing hybridization. The [Dyson reference](dyson.md) gives the pointwise diagnostics, normalization conventions and pole algorithms.
+For $d$ orbitals, including $d=1$, the code centers the integrands at $c=\mathrm{Re}\thinspace\mathrm{tr}(BM_1)/d$. In `z - ed - G.inverse()` and `q - ed - H(q).inverse()` it evaluates the remainder in parentheses and its divided differences separately, allowing the affine terms and their slopes to cancel first.
+
+For a narrow displaced spectrum `high_frequency` inverts the series about the midpoint of the spectral range, then translates back to powers of $1/z$. Two distinguishable lines of weight $1/2$ at $c\pm\delta$ give $z-c-G^{-1}=\delta^2/(z-c)$ even if $c^2+\delta^2$ rounds to $c^2$. A mass error changes the inverse slope: check normalization before interpreting a growing hybridization. See the [Dyson diagnostics](dyson.md).

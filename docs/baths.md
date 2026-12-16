@@ -51,7 +51,9 @@ $$
 |n_I-w f(e,T)|\le \frac{|m_1|}{4T}+\frac{m_2}{12\sqrt{3}T^2}.
 $$
 
-The bounds add over cells. The algorithm bisects the cell with the largest individual contribution over all targets, using the energy midpoint for a continuum and the median index for sorted lines. It stops only when all sums are within tolerance. `max_poles` counts retained lines and active cells; exhausting it or the available energy resolution raises an exception. The scheme need not minimize the number of lines.
+The bounds add over cells. The algorithm bisects the cell with the largest individual contribution over all targets, using the energy midpoint for a continuum and the median index for sorted lines. Moments are evaluated in units of the cell width, combining powers of this width with the frequency or temperature denominators before restoring the units. This avoids underflow of a small variance whose contribution near a pole can be large.
+
+An individual bound above `atol` forces refinement. Before accepting a result the code sums the nonnegative bounds of the surviving cells afresh for every target. Subtracting the large bound of a parent cell from a running total can otherwise erase the contributions of many smaller cells. `max_poles` counts retained lines and active cells; exhausting it or the available energy resolution raises an exception. The scheme need not minimize the number of lines.
 
 These are bounds on replacing the **represented** measure by centroids, excluding quadrature error, floating-point roundoff and uncertainty in the input. They say nothing about the unsmeared density on the cut. In the [flat-band calculation](../examples/controlled-bath/) the occupation error vanishes by symmetry while the bound is positive.
 
@@ -88,7 +90,7 @@ $$
 A_j=Q_j^\dagger H_b Q_j,\qquad B_j=Q_{j+1}^\dagger H_b Q_j .
 $$
 
-The code subtracts projections onto all existing blocks twice and factors the residual by an SVD. Rank loss decreases $r_{j+1}$; it does not introduce a disconnected channel. `BlockChain.coupling` is $C$ of size $r_0\times d$, `onsite[j]` is $A_j$, and `hopping[j]` is the **lower** block $B_j$ of size $r_{j+1}\times r_j$. These conventions also apply to the `BlockChain(coupling,onsite,hopping)` constructor.
+The code subtracts projections onto all existing blocks at least twice and factors the residual by an SVD. Rank loss decreases $r_{j+1}$; it does not introduce a disconnected channel. `BlockChain.coupling` is $C$ of size $r_0\times d$, `onsite[j]` is $A_j$, and `hopping[j]` is the **lower** block $B_j$ of size $r_{j+1}\times r_j$. These conventions also apply to the `BlockChain(coupling,onsite,hopping)` constructor.
 
 For $L$ blocks, `chain(z)` evaluates the matrix fraction from the far end:
 
@@ -104,7 +106,15 @@ If a trailing denominator is singular at a real frequency, the full finite resol
 
 For a discrete input `sites=0` continues until the coupled subspace is exhausted. A positive `sites` requests exactly that many blocks. A continuum requires `sites` from 1 through 1024. It first uses positive Gaussian or double-exponential auxiliary weights, with each matrix prefactor interpolated at the same nodes in every channel. In exact arithmetic without numerical deflation the first $L$ blocks reproduce moments through order $2L-1$ of this auxiliary star. Check them against the original continuum as well. Too few independent blocks for the requested length give an error.
 
-`rank_tol` (default $10^{-13}$) sets the threshold relative to the largest singular value of the current block. The recursion also stops if the reorthogonalized residual is this small relative to the action of the scaled Hamiltonian. For $R=\sum_j r_j$ retained vectors, storage for reorthogonalization is $O(NR)$, and dense spectral reconstruction costs $O(R^3)$. Inspect convergence of weak channels when changing the threshold or working with widely separated energy scales.
+`rank_tol` (default $10^{-13}$) sets the threshold relative to the largest singular value of the current block. The recursion also stops if the reorthogonalized residual is this small relative to the action of the scaled Hamiltonian, measured in the three adjacent blocks. For $R=\sum_j r_j$ retained vectors, storage for reorthogonalization is $O(NR)$.
+
+### Logarithmic energy grids
+
+On a Wilson chain an admixture of a high-energy state in a late block is amplified at the next multiplication by $H_b$. The code forms each new block by applying the right singular vectors to the residual, then orthonormalizing its columns. It adds projection passes as the hopping falls below successive powers of $64\epsilon$ in bandwidth units.
+
+For a chain whose row maxima in absolute value span more than four decades after centering, `spectrum()` uses Hermitian Jacobi rotations in order of decreasing coupling scale. The rotations also act on the impurity amplitudes. The convergence test for each pair uses the local energy scales. This avoids perturbing a small level by an error of order $\epsilon$ times the bandwidth in a global tridiagonal reduction. The cost is up to $O(R^3)$ per sweep. Prefer the continued fraction when only a few frequencies are needed.
+
+Check the result at the innermost retained scale against the **discretized** star. For `logarithmic_grid(1,2,n)` a useful probe is $z=i2^{-n-1}$. A small error in the total weight does not test this scale: the innermost shell of a flat band has exponentially little weight but an order-one contribution to the resolvent there. Check weak channels separately when varying `rank_tol` or truncating the chain.
 
 ### Symmetry checks
 

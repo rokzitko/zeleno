@@ -118,7 +118,8 @@ inline double interior(double e, double a, double b) {
 // leaving only the variation on a scale much smaller than a panel.
 // The divided transform below requires the knot to be a zero of every
 // incident density, with no other knot or pole in the local interval.
-inline std::optional<double> nearby_node(std::span<const Band> bands, std::span<const Pole> poles, Complex z) {
+inline std::optional<double> nearby_node(std::span<const Band> bands, std::span<const Pole> poles, Complex z,
+                                         bool include_node = false) {
   const auto soft = [](const Band &b, size_t j) {
     // At a very weak onset, splitting off G(e) would instead introduce
     // cancellation between two large terms proportional to 1/p.
@@ -132,11 +133,11 @@ inline std::optional<double> nearby_node(std::span<const Band> bands, std::span<
     size_t i = std::lower_bound(x.begin(),x.end(),z.real())-x.begin();
     if (i && (i == x.size() || z.real()-x[i-1] < x[i]-z.real())) --i;
     const double e = x[i], d = std::abs(z-e);
-    if (!d || e < band.window.first || e > band.window.second ||
+    if ((!d && !include_node) || e < band.window.first || e > band.window.second ||
         (i && d >= 1e-4*(e-x[i-1])) || (i+1 < x.size() && d >= 1e-4*(x[i+1]-e))) continue;
     if (!soft(band,i) || (band.density[i] == 0. && (!i || band.density[i-1] == 0.) &&
         (i+1 == x.size() || band.density[i+1] == 0.))) continue;
-    for (const auto &p : poles) if (p.weight != 0. && std::abs(p.energy-e) < 4*d) return {};
+    for (const auto &p : poles) if (p.weight != 0. && (p.energy == e || std::abs(p.energy-e) < 4*d)) return {};
     for (const auto &b : bands) {
       const auto [l,r] = b.window;
       if (e < l-4*d || e > r+4*d) continue;
@@ -154,14 +155,17 @@ inline std::optional<double> nearby_node(std::span<const Band> bands, std::span<
 
 // [G(z)-G(e)]/(z-e) without subtracting nearly equal numbers. Divide
 // the polynomial or the power-law weight by E-e on incident panels.
-inline Complex deflated(std::span<const Band> bands, std::span<const Pole> poles, double e, Complex z) {
+inline Complex deflated(std::span<const Band> bands, std::span<const Pole> poles, double e, Complex z,
+                        Complex subtract = 0.) {
   Sum total;
   for (auto p : poles) if (p.weight != 0.) total += p.weight/(p.energy-e)/(z-p.energy);
   for (const auto &b : bands) {
     const auto d = slopes(b.grid,b.density,b.interpolation);
     b.panels([&](size_t j, double l, double u) {
-      if (b.density[j-1] == 0. && b.density[j] == 0.) return;
+      if (b.density[j-1] == subtract && b.density[j] == subtract) return;
       auto p = piece(b,d,j,l,u);
+      p.l -= subtract;
+      p.r -= subtract;
       if (l != e && u != e) {
         total += band_integral(b,p,[&](double t, double v) {
           return t < v ? 1./((l-e)+t)/((z-l)-t) : 1./((u-e)-v)/((z-u)+v);

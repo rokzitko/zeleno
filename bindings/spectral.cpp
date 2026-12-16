@@ -99,7 +99,7 @@ void bind_spectral(nb::module_ &m) {
   auto chain = [&]<class S>() {
     m.def("matrix_to_chain",[](const S &s, size_t sites, Real tol) { return matrix_to_chain(s,sites,tol); },
           "spectrum"_a,"sites"_a=0,"rank_tol"_a=1e-13,release,
-          "Block Lanczos with two orthogonalization passes and relative SVD deflation. Supply a star or "
+          "Block Lanczos with at least two orthogonalization passes and relative SVD deflation. Supply a star or "
           "matrix spectrum; specify the number of blocks for a continuum.");
   };
   chain.operator()<MatrixSpectrum>();

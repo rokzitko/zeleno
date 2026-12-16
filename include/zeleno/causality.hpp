@@ -73,15 +73,18 @@ Finding positivity(std::string name, size_t count, size_t d, F value, E error, d
   const size_t n = count*d;
   require(n && n <= std::vector<Complex>().max_size()/n,"Consistency matrix too large");
   std::vector<Complex> a(n*n);
-  double bound = 0., norm = 0.;
+  double bound = 0., formation = 0., norm = 0.;
   for (size_t i = 0; i < count; ++i) {
-    double row = 0.;
+    double row = 0., rounding = 0.;
     for (size_t j = 0; j < count; ++j) {
-      row += error(i,j);
+      const auto [input,arithmetic] = error(i,j);
+      row += input;
+      rounding += arithmetic;
       for (size_t p = 0; p < d; ++p) for (size_t q = 0; q < d; ++q)
         a[(i*d+p)*n+j*d+q] = value(i,j,p,q);
     }
     bound = std::max(bound,checked(row).real());
+    formation = std::max(formation,checked(rounding).real());
   }
   for (size_t i = 0; i < n; ++i) {
     double row = 0.;
@@ -90,9 +93,13 @@ Finding positivity(std::string name, size_t count, size_t d, F value, E error, d
   }
   const double v = minimum_eigenvalue(std::move(a),n);
   const double tol = atol+32*n*std::numeric_limits<double>::epsilon()*norm;
-  const auto status = v < -bound-tol ? Status::fail : bound && v < bound-tol ? Status::inconclusive : Status::pass;
+  // A small *assembled* matrix can be the difference of large terms.
+  // In that case a negative result beyond the eigensolver tolerance
+  // alone is insufficient evidence of a violation.
+  const auto status = v < -bound-formation-tol ? Status::fail : v < bound-tol ? Status::inconclusive : Status::pass;
   std::ostringstream note;
-  note << "Minimum eigenvalue; input perturbation bound " << bound << ", numerical tolerance " << tol;
+  note << "Minimum eigenvalue; input perturbation bound " << bound << ", formation roundoff " << formation
+       << ", numerical tolerance " << tol;
   return {std::move(name),status,v,0.,{},note.str()};
 }
 
@@ -101,10 +108,15 @@ Finding pick_test(std::span<const Complex> z, std::span<const V> g, std::span<co
   const auto d = check_data(g,errors,atol);
   require(g.size() == z.size(),"Frequency and sample counts differ");
   for (auto w : z) require(finite(w) && w.imag() > 0,"Pick points must be in the upper half-plane");
+  std::vector<double> scale;
+  for (const auto &v : g) scale.push_back(4*std::numeric_limits<double>::epsilon()*magnitude(v));
   return positivity("Pick matrix",g.size(),d,[&](size_t i, size_t j, size_t p, size_t q) {
     return (std::conj(entry(g[j],q,p))-entry(g[i],p,q))/(z[i]-std::conj(z[j]));
   },[&](size_t i, size_t j) {
-    return errors.empty() ? 0. : (errors[i]+errors[j])/std::abs(z[i]-std::conj(z[j]));
+    const double gap = std::abs(z[i]-std::conj(z[j]));
+    // On a scalar diagonal the real part cancels identically.
+    const double formation = i == j && d == 1 ? 0. : (scale[i]+scale[j])/gap;
+    return std::pair{errors.empty() ? 0. : (errors[i]+errors[j])/gap,formation};
   },atol);
 }
 
@@ -113,7 +125,9 @@ Report moment_tests(std::span<const V> m, std::optional<Interval> support, std::
   const auto d = check_data(m,errors,atol), n = m.size();
   auto err = [&](size_t i) { return errors.empty() ? 0. : errors[i]; };
   Report out;
+  std::vector<double> scale;
   for (size_t i = 0; i < n; ++i) {
+    scale.push_back(4*std::numeric_limits<double>::epsilon()*magnitude(m[i]));
     double defect = 0.;
     for (size_t p = 0; p < d; ++p) for (size_t q = 0; q < d; ++q)
       defect = std::max(defect,std::abs(entry(m[i],p,q)-std::conj(entry(m[i],q,p)))/2);
@@ -130,9 +144,12 @@ Report moment_tests(std::span<const V> m, std::optional<Interval> support, std::
       }
       return v.value();
     },[&](size_t i, size_t j) {
-      double v = 0.;
-      for (size_t k = 0; k < poly.size(); ++k) v += std::abs(poly[k])*err(i+j+k);
-      return v;
+      double v = 0., formation = 0.;
+      for (size_t k = 0; k < poly.size(); ++k) {
+        v += std::abs(poly[k])*err(i+j+k);
+        formation += std::abs(poly[k])*scale[i+j+k];
+      }
+      return std::pair{v,formation};
     },atol));
   };
   test("Hankel",{1.});

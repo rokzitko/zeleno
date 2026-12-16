@@ -81,25 +81,39 @@ inline Complex band_derivative(const Band &b, Complex z) {
   return checked(result.value()/q);
 }
 
-inline Complex spectral_difference(const Spectrum &s, Complex z, Complex w) {
+// On the same analytic branch integrate G' over the short segment.
+inline Complex short_difference(const Band &b, Complex z, Complex w) {
+  auto pair = [&](double t) {
+    return band_derivative(b,z+(w-z)*(.5-.5*t))+band_derivative(b,z+(w-z)*(.5+.5*t));
+  };
+  return .17392742256872693*pair(.8611363115940526)+.32607257743127307*pair(.3399810435848563);
+}
+
+// Weighted differences are needed only well outside the spectrum, for
+// the derivative of the centered remainder of an inverse.
+inline Complex spectral_difference(const Spectrum &s, Complex z, Complex w, unsigned order = 0, double center = 0.) {
   Sum sum;
   for (auto [e,v] : s.poles()) if (v != 0.) {
     require(z != e && w != e,"Divided difference at a pole");
+    for (unsigned k = 0; k < order; ++k) v *= e-center;
     sum += -v/(z-e)/(w-e);
   }
   for (const auto &b : s.bands()) {
+    if (std::ranges::all_of(b.density,[](Complex v) { return v == 0.; })) continue;
     const auto [l,r] = b.window;
     auto distance = [&](Complex x) { return std::abs(x-std::clamp(x.real(),l,r)); };
     const double gap = std::min(distance(z),distance(w));
-    if (gap > (r-l)/4) {
+    if (order || gap > (r-l)/4) {
       const auto d = slopes(b.grid,b.density,b.interpolation);
       b.panels([&](size_t j, double a, double c) {
+        if (b.density[j-1] == 0. && b.density[j] == 0.) return;
         const auto p = piece(b,d,j,a,c);
         auto part = [&](double lo, double hi) {
           if (hi <= lo) return;
           sum += band_integral(b,p.clip(lo,hi),[&](double u, double v) {
             const auto den = [&](Complex x) { return u < v ? (x-lo)-u : (x-hi)+v; };
-            return -1./den(z)/den(w);
+            const double x = u < v ? (lo-center)+u : (hi-center)-v;
+            return -(order == 0 ? 1. : order == 1 ? x : x*x)/den(z)/den(w);
           });
         };
         // Put a narrow off-axis peak at a quadrature endpoint.
@@ -111,19 +125,40 @@ inline Complex spectral_difference(const Spectrum &s, Complex z, Complex w) {
       });
     } else if (z == w) sum += band_derivative(b,z);
     else {
-      // On the same analytic branch integrate G' over the short segment.
-      // Crossing the cut or approaching a corner calls for the full jump.
+      // Crossing the cut calls for the full jump.
       double radius = std::min(std::abs(z-l),std::abs(z-r));
-      for (double e : b.grid) radius = std::min(radius,std::abs(z-e));
+      size_t knot = 0;
+      for (size_t j = 1; j+1 < b.grid.size(); ++j) {
+        const double e = b.grid[j], d = std::abs(z-e);
+        if (l < e && e < r && d < radius) {
+          radius = d;
+          knot = j;
+        }
+      }
       const bool same = (z.imag() < 0) == (w.imag() < 0) ||
                         std::max(z.real(),w.real()) < l || std::min(z.real(),w.real()) > r;
       if (same && std::abs(w-z) < .02*radius) {
-        auto pair = [&](double t) {
-          return band_derivative(b,z+(w-z)*(.5-.5*t))+band_derivative(b,z+(w-z)*(.5+.5*t));
-        };
-        sum += .17392742256872693*pair(.8611363115940526)+.32607257743127307*pair(.3399810435848563);
+        sum += short_difference(b,z,w);
       } else {
         const std::span<const Band> one(&b,1);
+        if (same && knot && b.density[knot] != 0.) {
+          const double e = b.grid[knot];
+          const double width = std::min(e-std::max(l,b.grid[knot-1]),std::min(r,b.grid[knot+1])-e);
+          if (std::max(radius,std::abs(w-e)) < .005*width) {
+            // Separate the smooth background without altering the Steffen
+            // slopes. The remaining prefactor vanishes at the knot, so
+            // even a true slope change can be integrated by division.
+            const auto v = b.density[knot];
+            const Band background({b.grid.front(),b.grid.back()},{v,v},b.left_power,b.right_power,
+                                  Interpolation::linear,b.window,b.left_log,b.right_log);
+            sum += short_difference(background,z,w);
+            auto variation = [&](Complex x) {
+              return x == e ? Complex{} : (x-e)*deflated(one,{},e,x,v);
+            };
+            sum += (variation(z)-variation(w))/(z-w);
+            continue;
+          }
+        }
         const auto a = nearby_node(one,{},z), c = nearby_node(one,{},w);
         if (a && w == *a) sum += deflated(one,{},*a,z);
         else if (c && z == *c) sum += deflated(one,{},*c,w);

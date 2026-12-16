@@ -111,6 +111,49 @@ inline MatrixStar matrix_star(const MatrixSpectrum &s) {
   return MatrixStar(std::move(e),std::move(w));
 }
 
+namespace detail {
+// A dense tridiagonal reduction can mix the last Wilson shells with
+// roundoff from the first. On a graded chain eliminate large couplings
+// first, rotating the impurity amplitudes along with the Hamiltonian.
+inline void graded_jacobi(Matrix &h, Matrix &v) {
+  const double eps = std::numeric_limits<double>::epsilon();
+  double cutoff = h.cwiseAbs().maxCoeff()/2;
+  for (int sweep = 0; sweep < 2200; ++sweep) {
+    double largest = 0.;
+    for (Eigen::Index p = 0; p < h.rows(); ++p) for (Eigen::Index q = p+1; q < h.rows(); ++q) {
+      const auto z = h(p,q);
+      if (z == 0.) continue;
+      const double r = std::abs(z), a = h(p,p).real(), b = h(q,q).real();
+      if (r <= eps*std::sqrt(std::abs(a))*std::sqrt(std::abs(b))) continue;
+      largest = std::max(largest,r);
+      if (r < cutoff) continue;
+      const double d = .5*b-.5*a;
+      const double scale = std::max(std::abs(d),r), x = d/scale, y = r/scale;
+      const double t = y/(x+std::copysign(std::hypot(x,y),x)), c = 1/std::hypot(1.,t);
+      const Complex s = (c*t)*(z/r);
+      for (Eigen::Index k = 0; k < h.rows(); ++k) if (k != p && k != q) {
+        const auto x = h(k,p), y = h(k,q);
+        h(k,p) = c*x-std::conj(s)*y;
+        h(k,q) = s*x+c*y;
+        h(p,k) = std::conj(h(k,p));
+        h(q,k) = std::conj(h(k,q));
+      }
+      h(p,p) = a-t*r;
+      h(q,q) = b+t*r;
+      h(p,q) = h(q,p) = 0.;
+      for (Eigen::Index k = 0; k < v.cols(); ++k) {
+        const auto x = v(p,k), y = v(q,k);
+        v(p,k) = c*x-s*y;
+        v(q,k) = std::conj(s)*x+c*y;
+      }
+    }
+    if (!largest) return;
+    cutoff = std::min(cutoff,largest)/2;
+  }
+  throw std::runtime_error("Graded block chain eigensystem failed to converge");
+}
+} // namespace detail
+
 class BlockChain {
   Matrix coupling_;
   std::vector<Matrix> onsite_, hopping_;
@@ -178,6 +221,14 @@ public:
     Matrix h = hamiltonian();
     const double center = detail::jacobi_origin(h.diagonal().real().minCoeff(),h.diagonal().real().maxCoeff());
     h.diagonal().array() -= center;
+    const auto scales = h.cwiseAbs().rowwise().maxCoeff().eval();
+    if (scales.minCoeff() < 1e-4*scales.maxCoeff()) {
+      Matrix v = Matrix::Zero(h.rows(),coupling_.cols());
+      v.topRows(coupling_.rows()) = coupling_;
+      detail::graded_jacobi(h,v);
+      const Eigen::VectorXd e = h.diagonal().real().array()+center;
+      return MatrixStar({e.data(),e.data()+e.size()},std::move(v)).spectrum();
+    }
     const auto eig = detail::gap_eigen(h);
     const Matrix v = eig.eigenvectors().topRows(coupling_.rows()).adjoint()*coupling_;
     const Eigen::VectorXd e = eig.eigenvalues().array()+center;
@@ -198,25 +249,47 @@ inline BlockChain matrix_to_chain(const MatrixStar &star, size_t sites = 0, doub
   while (used < x.size() && (!sites || a.size() < sites)) {
     // Factor the residual directly: diagonalizing r^H r would square its
     // condition number. A rank loss shrinks the next hopping block.
-    Eigen::JacobiSVD<Matrix> svd(r,Eigen::ComputeThinU | Eigen::ComputeThinV);
+    Eigen::JacobiSVD<Matrix> svd(r,Eigen::ComputeThinV);
     if (svd.info() != Eigen::Success) throw std::runtime_error("Block Lanczos SVD failed");
     svd.setThreshold(rank_tol);
     const Eigen::Index k = std::min(svd.rank(),x.size()-used);
     if (!k) break;
-    Matrix q = svd.matrixU().leftCols(k);
-    Matrix h = svd.singularValues().head(k).asDiagonal()*svd.matrixV().leftCols(k).adjoint();
+    // Applying the right rotations row by row preserves small amplitudes.
+    // Forming U through a tall Householder factor can put O(epsilon)
+    // components back on the highest-energy levels at every iteration.
+    Matrix q = r*svd.matrixV().leftCols(k);
+    for (Eigen::Index j = 0; j < k; ++j) {
+      for (int pass = 0; pass < 2; ++pass)
+        for (Eigen::Index i = 0; i < j; ++i) q.col(j) -= q.col(i).dot(q.col(j))*q.col(i);
+      const double length = q.col(j).stableNorm();
+      if (!length) throw std::runtime_error("Unresolved block Lanczos direction");
+      q.col(j) /= length;
+    }
+    Matrix h = q.adjoint()*r;
     if (a.empty()) initial = h;
     else b.push_back(scale*h);
     used += k;
     r = x.asDiagonal()*q;
-    Matrix onsite = detail::hermitian_part(q.adjoint()*r)*scale;
+    Matrix onsite = detail::hermitian_part(q.adjoint()*r);
+    // Measure H Q in its three local blocks. On a Wilson chain roundoff
+    // on remote, already projected levels can dominate the raw norm.
+    const double local = std::hypot(onsite.stableNorm(),a.empty() ? 0. : h.stableNorm());
+    onsite *= scale;
     onsite.diagonal().array() += c;
     a.push_back(std::move(onsite));
     basis.push_back(std::move(q));
-    const double norm = r.stableNorm();
-    for (int pass = 0; pass < 2; ++pass)
+    auto orthogonalize = [&] {
       for (const auto &u : basis) r -= u*(u.adjoint()*r).eval();
-    if (r.stableNorm() <= rank_tol*norm) break;
+    };
+    orthogonalize();
+    orthogonalize();
+    // A residual component on an outer shell is amplified by the
+    // bandwidth / hopping ratio in the next Hamiltonian application.
+    const double beta = r.stableNorm();
+    if (!beta) break;
+    for (double floor = detail::resolution; beta < floor; floor *= detail::resolution) orthogonalize();
+    const double next = r.stableNorm();
+    if (next <= rank_tol*std::hypot(local,next)) break;
   }
   detail::require(!a.empty() && (!sites || a.size() == sites),"Insufficient active blocks for requested chain");
   return {std::move(initial),std::move(a),std::move(b)};

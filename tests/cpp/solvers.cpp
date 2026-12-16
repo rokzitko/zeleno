@@ -90,6 +90,21 @@ TEST_CASE("Threshold atom, marginal continuum and derivative at a removable zero
   CHECK(g.inverse().derivative(0.) == 2.);
 }
 
+TEST_CASE("A rounded threshold integral is not evidence of an atom") {
+  // The exact inverse moment is 1/12, not representable in binary64.
+  const auto beta = Spectrum::from_bands({{{0.,1.},{1.,1.},2.,2.}});
+  CHECK_THROWS_AS(embedded_zeros(beta,-beta(0.).real()),std::runtime_error);
+  // The squared width can also lose the detuning before integration.
+  const auto edge = Spectrum::from_bands({{{0.,.9},{1.,1.},2.}});
+  const double level = .5*(.9*.9);
+  CHECK_THROWS_AS(embedded_zeros(edge,level),std::runtime_error);
+  CHECK((GF::frequency()-level-GF(edge))(0.) == .5*std::fma(.9,.9,-.9*.9));
+  // A nonunit line has a removable inverse zero, even in a sum.
+  const auto inv = GF(Spectrum::from_poles({{.1,.7}})).inverse();
+  const Complex z(.1,1e-25);
+  CHECK(std::abs((inv+0.)(z)-Complex(0.,z.imag()/.7)) < 1e-39);
+}
+
 TEST_CASE("Consistency constraints and observable errors for a mixed bath") {
   const std::vector<Complex> z{{0.,1.},{0.,3.}}, y{{0.,-.5},{0.,-.1}};
   CHECK(check_causality(z,y).status == Status::fail);

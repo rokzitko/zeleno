@@ -40,3 +40,16 @@ TEST_CASE("Complex vertex and a singular tail of a matrix continued fraction") {
   CHECK((g.project(unit)(i)-g(i)).norm() < 1e-14);
   CHECK_THROWS(g.schur_complement(std::vector<int>{1,1}));
 }
+
+TEST_CASE("Deep logarithmic bath retains the innermost matrix shell") {
+  Matrix a(2,2), b(2,2);
+  a << .4, Complex(0,.15), Complex(0,-.15), .6;
+  b << .55, .12, .12, .45;
+  // A large Lambda probes 208 binary orders with a small Hamiltonian.
+  const auto s = matrix_discretize(MatrixSpectrum({-1.,1.},{a,b}),logarithmic_grid(1.,256.,26));
+  const auto chain = matrix_to_chain(s);
+  const Complex z(0.,0x1p-209);
+  const Matrix ref = s(z);
+  CHECK((chain(z)-ref).norm() < 2e-12*ref.norm());
+  CHECK((chain.spectrum()(z)-ref).norm() < 2e-12*ref.norm());
+}

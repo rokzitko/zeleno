@@ -65,6 +65,40 @@ def test_marginal_knot_and_edge(tmp_path):
         assert z.read_spectrum(path).moment(0) == inv.spectrum.moment(0)
 
 
+def test_rounded_threshold_detuning():
+    # D(0) = -1 + 1/2 + 2w. The last bit of the pole weight decides
+    # whether the threshold carries a third of the spectral mass.
+    edge = z.Spectrum.from_bands([z.Band([0,1],[1,1],2.)])
+    exact = edge+line(.5,.25)
+    assert z.embedded_zeros(exact,1.)[0].weight == pytest.approx(1/3)
+    refined = z.Spectrum.from_bands([z.Band([0,.5,1],[1,1,1],2.)])
+    assert z.embedded_zeros(refined,.5)[0].weight == pytest.approx(.5)
+    shifted = edge+line(.5,.25-2**-55)
+    with pytest.raises(RuntimeError,match="detuning"):
+        z.embedded_zeros(shifted,1.)
+    den = z.GF.frequency()-1-z.GF(shifted)
+    with pytest.raises(RuntimeError,match="detuning"):
+        den.inverse().decompose_adaptive()
+    lazy = z.GF.frequency()-1-(z.GF(edge)+z.GF(line(.5,.25-2**-55)))
+    for d in (den,den.decompose(),lazy):
+        assert d(0) == -2**-54
+        assert d(1e-20j) == pytest.approx(-2**-54+3e-20j,abs=1e-31)
+    # The binary64 level nearest 1/3 is below the exact inverse moment.
+    cubic = z.Spectrum.from_bands([z.Band([0,1],[1,1],3.)])
+    with pytest.raises(RuntimeError,match="detuning"):
+        z.embedded_zeros(cubic,1/3)
+    with mp.workdps(50):
+        assert (z.GF.frequency()-1/3-z.GF(cubic))(0) == float(mp.mpf(1)/3-1/3)
+    # The slope of the prefactor rounds to -3, but the far endpoint
+    # contributes b/3 to the inverse moment on either side of the node.
+    b = 2**-55
+    ramp = z.Spectrum.from_bands([z.Band([0,1],[3,b],2.)])
+    for s, sign in ((ramp,1),(ramp.reflected(),-1)):
+        assert (z.GF.frequency()-sign*.5-z.GF(s))(0) == sign*b/3
+        with pytest.raises(RuntimeError,match="detuning"):
+            z.embedded_zeros(s,sign*.5)
+
+
 @pytest.mark.parametrize("r",[.99,1.01])
 def test_slow_inverse_crossover(r):
     s = pseudogap(r)
@@ -202,6 +236,76 @@ def test_pick_and_support():
         z.check_causality([0.],[1.])
 
 
+def test_consistency_matrix_formation():
+    # A line at the upper endpoint saturates the support inequality.
+    f = z.check_moments([1,1,1],(.2,1))[-1]
+    assert f.status == z.Status.inconclusive
+    assert z.check_moments([1,1,1+1e-10],(.2,1))[-1].status == z.Status.failed
+    # The exact Pick matrix of a single line has rank one. Computing its
+    # off-diagonal entry amplifies input roundoff by about 10^6.
+    pts = [1e-6j,1e-6+1e-6j]
+    g = [1/(w-1) for w in pts]
+    assert z.check_causality(pts,g).status != z.Status.failed
+    assert z.check_causality(pts,[g[0],g[1]-1e-10]).status == z.Status.failed
+
+
+@pytest.mark.parametrize("c,d", [(1.e8,1.),(-1.,2**-28)])
+def test_displaced_laurent_coefficients(c,d):
+    s = line(c-d,.5)+line(c+d,.5)
+    bath = z.GF.frequency()-c-z.GF(s).inverse()
+    # Delta = d^2/(z-c), including for a width below sqrt(eps)*|c|.
+    np.testing.assert_allclose(bath.high_frequency(4)[2:],
+                               [d*d*c**j for j in range(4)],rtol=3e-15,atol=0.)
+    for w in (0.,.1j,10j*abs(c)):
+        assert abs(bath(w)*(w-c)/d**2-1) < 2e-14
+        assert abs(bath.derivative(w)*(w-c)**2/d**2+1) < 2e-14
+
+
+def test_nonunit_displaced_inverse():
+    c, mass = 1.e8, 1.3
+    # Empty panels and zero-weight poles do not extend the support.
+    empty = z.Spectrum([-1,0],[0.,0.],[z.Pole(0,0)])
+    g = z.GF(line(c-1,mass/2)+line(c+1,mass/2)+empty)
+    bath = (z.GF.frequency()-c)/mass-g.inverse()
+    np.testing.assert_allclose(bath.high_frequency(2),[0,0,1/mass,c/mass],rtol=3e-15,atol=0.)
+    for w in (0.,.1j,1e9j):
+        assert abs(bath(w)*(w-c)*mass-1) < 2e-14
+        assert abs(bath.derivative(w)*(w-c)**2*mass+1) < 2e-14
+
+
+def test_divided_difference_at_a_smooth_knot():
+    g = z.GF(z.Spectrum([-1,0,1],[.5]*3))
+    for eta in [1e-8,1e-12,1e-17,-1e-17]:
+        h = 1j*eta
+        assert abs(g.divided_difference(h,2*h)-1.) < 2e-15
+        if eta > 0:
+            assert abs(g.divided_difference(0,h)-1.) < 2e-15
+        # A segment crossing the cut still contains the full jump.
+        assert abs(eta*g.divided_difference(h,-h)+np.arctan(1/eta)) < 2e-15
+    # Linear density A=1+E: G=(1+z)log((z+1)/(z-1))-2.
+    ramp = z.GF(z.Spectrum([-1,0,1],[0.,1.,2.]))
+    assert abs(ramp.divided_difference(0,1e-18j)-(2-1j*np.pi)) < 2e-14
+    # A true change of slope gives a logarithm, not a finite derivative.
+    corner = z.GF(z.Spectrum([-1,0,1],[1.,1.,1.+1j]))
+    with mp.workdps(60):
+        def exact(x):
+            return mp.log(x+1)-mp.log(x-1)+1j*(x*(mp.log(x)-mp.log(x-1))-1)
+        h = mp.mpc(0,1e-20)
+        ref = complex((exact(2*h)-exact(h))/h)
+    assert abs(corner.divided_difference(1e-20j,2e-20j)-ref) < 3e-14
+
+
+def test_derivative_of_inverse_difference():
+    x = z.GF.frequency()
+    g = z.GF(line(-1,.5)+line(1,.5))
+    for q in (x,x-.125/x):
+        bath = q-g(q).inverse() if q is not x else x-g.inverse()
+        # Delta(q)=1/q, even when both inverse slopes round to one.
+        for w in (3j,2**30*1j):
+            assert abs(bath.derivative(w)*q(w)**2+q.derivative(w)) < 1e-14
+            assert abs(bath.divided_difference(w,2*w)*q(w)*q(2*w)+q.divided_difference(w,2*w)) < 1e-14
+
+
 def test_analytic_operations():
     x = z.GF.frequency()
     g = z.GF(line(.5,1+2j),.2j)
@@ -259,7 +363,84 @@ def test_compression_bounds():
         z.compress(line(1,-1),points,.1)
 
 
+@pytest.mark.parametrize("scale", [1.,1e-110,1e110])
+def test_compression_extreme_scales(scale):
+    # Rescaling E and all line weights together leaves G(i*eta) invariant.
+    s = z.Spectrum([-scale,scale],[.25,.25],
+                   [z.Pole(sign*.5*scale,.25*scale) for sign in (-1,1)])
+    eta = 1e-12 if scale == 1 else .5
+    w = 1j*(eta*scale)
+    ref = -.5j*(np.arctan(1/eta)+eta/(.25+eta**2))
+    c = z.compress(s,[w],.01,preserve_poles=False)
+    assert abs(c.spectrum(w)-ref) <= c.bounds[0] <= .01
+
+
 matrix = pytest.mark.skipif(not z.build_info["eigen"],reason="requires Eigen")
+
+
+@matrix
+def test_displaced_matrix_tail():
+    c = 1.e8
+    eye = np.eye(2,dtype=complex)
+    # Two equal residues per pair. The variance has complex off-diagonal elements.
+    a = np.array([[.25,.125j],[-.125j,.25]])
+    b = .5*eye-a
+    poles = [z.MatrixPole(c+sign*d,m) for d,m in [(1,a),(2,b)] for sign in (-1,1)]
+    g = z.MatrixGF(z.MatrixSpectrum(poles=poles))
+    bath = z.MatrixGF.frequency(2)-c*eye-g.inverse()
+    var = 2*a+8*b
+    np.testing.assert_allclose(bath.high_frequency(1)[2],var,rtol=2e-15,atol=0.)
+    w = 10j*c
+    # The next term is O((w-c)^-3), below roundoff here.
+    np.testing.assert_allclose((w-c)*bath(w),var,rtol=2e-14,atol=0.)
+    np.testing.assert_allclose(-(w-c)**2*bath.derivative(w),var,rtol=2e-14,atol=0.)
+    assert z.matrix_check_moments([eye]*3,(.2,1))[-1].status != z.Status.failed
+
+
+@matrix
+def test_noncommuting_inverse_difference():
+    # Independent high-precision inversion; the factors in the derivative
+    # cannot be permuted. Even z near zero is far from this narrow band.
+    c = 1.e8
+    eye = np.eye(2,dtype=complex)
+    a = np.array([[.25,.125j],[-.125j,.25]])
+    b = np.array([[.5,.0625],[.0625,.25]])
+    poles = [(c-2,a),(c+.5,b),(c+1,eye-a-b)]
+    m = sum(e*v for e,v in poles)
+    g = z.MatrixGF(z.MatrixSpectrum(poles=[z.MatrixPole(e,v) for e,v in poles]))
+    bath = z.MatrixGF.frequency(2)-m-g.inverse()
+    with mp.workdps(70):
+        def exact(w):
+            w = mp.mpc(w)
+            g, dg = mp.zeros(2), mp.zeros(2)
+            for e,v in poles:
+                g += mp.matrix(v.tolist())/(w-e)
+                dg -= mp.matrix(v.tolist())/(w-e)**2
+            inv = g**-1
+            return w*mp.eye(2)-mp.matrix(m.tolist())-inv, mp.eye(2)+inv*dg*inv
+        for w in (3+5j,1e9j):
+            ref, slope = exact(w)
+            dd = (ref-exact(2*w)[0])/(-w)
+            for actual, expected in [(bath(w),ref),(bath.derivative(w),slope),(bath.divided_difference(w,2*w),dd)]:
+                np.testing.assert_allclose(actual,np.array(expected.tolist(),complex),rtol=3e-14,atol=0.)
+
+
+@matrix
+@pytest.mark.parametrize("shells", [65,100])
+@pytest.mark.parametrize("mixed", [False,True])
+def test_block_chain_lowest_scale(shells,mixed):
+    a = b = .5*np.eye(2,dtype=complex)
+    if mixed:
+        a = np.array([[.4,.15j],[-.15j,.6]])
+        b = np.array([[.55,.12],[.12,.45]])
+    s = z.matrix_discretize(z.MatrixSpectrum([-1,1],[a,b]),z.logarithmic_grid(1,2,shells))
+    chain = z.matrix_to_chain(s)
+    reconstructed = chain.spectrum()
+    for w in (1j*2.**(-shells-1),.2j):
+        ref = s(w)
+        # Only the response is invariant under rotations of degenerate orbitals.
+        for value in (chain(w),reconstructed(w)):
+            assert np.linalg.norm(value-ref) < 2e-12*np.linalg.norm(ref)
 
 
 @matrix

@@ -73,6 +73,88 @@ inline const InverseZero *zero_at(std::span<const InverseZero> roots, double e) 
   for (const auto &q : roots) if (q.energy == e) return &q;
   return nullptr;
 }
+
+// Add G(e) to the same accumulator as the level and frequency. Rounding
+// even one subtotal can turn a detuned resonance into a threshold atom.
+inline double add_node_value(Sum &sum, const Spectrum &s, double e, Complex factor, Sum *numerical = nullptr) {
+  double scale = 0.;
+  auto residual = [](double x, double y, double v) {
+    return std::abs(x) >= std::abs(y) ? (x-v)+y : (y-v)+x;
+  };
+  auto quotient = [&](Complex v, double d, double low, Complex multiplier, Complex correction = 0.) {
+    const Complex q = v/d;
+    const Complex rem(std::fma(-q.real(),d,v.real()),std::fma(-q.imag(),d,v.imag()));
+    subtract_product(sum,-multiplier,q);
+    sum += multiplier*((rem-low*q)/d)+correction*q;
+    scale += std::abs(multiplier*q);
+  };
+  for (auto [x,v] : s.poles()) if (v != 0.) quotient(v,e-x,residual(e,-x,e-x),factor);
+  for (const auto &b : s.bands()) {
+    auto add = [&](const Piece &p) {
+      const double l = p.a, u = p.b;
+      // Retain the division residual also for the elementary inverse
+      // moments of a one-sided power law, e.g. integral E^2 dE = 1/3.
+      const bool left = e == l;
+      if ((b.regular() && ((left && p.l == 0.) || (e == u && p.r == 0.))) ||
+          (!b.left_log && !b.right_log &&
+           ((left && e == b.grid.front() && !b.right_power && b.left_power > 0) ||
+            (e == u && e == b.grid.back() && !b.left_power && b.right_power > 0)))) {
+        const double power = left ? b.left_power : b.right_power;
+        const double h = u-l, low = residual(u,-l,h);
+        double high = 1., error = 0.;
+        const bool integral = power <= 32 && power == std::floor(power);
+        if (integral) {
+          for (int k = 0; k < int(power); ++k) {
+            const double next = high*h;
+            error = std::fma(high,h,-next)+high*low+error*h;
+            high = next;
+          }
+        } else high = std::pow(h,power);
+        const auto sign = left ? -factor : factor;
+        auto term = [&](Complex v, unsigned k) {
+          if (v == 0.) return;
+          const double den = power+k;
+          quotient(v,den,residual(power,k,den),sign*high,sign*error);
+          if (numerical && !integral && (h != 1. || low != 0.)) *numerical += sign*high*(v/den);
+        };
+        // Integrate the interpolation terms separately: forming the
+        // coefficient end-start first can lose the entire far endpoint.
+        const auto start = left ? p.l : p.r, end = left ? p.r : p.l;
+        term(start,0);
+        if (start != end) {
+          term(-start,1);
+          term(end,1);
+        }
+        if (p.s.l != 0. || p.s.r != 0.) {
+          // t(1-t)[(1-t)a+tb], with t measured from the node.
+          const auto a = left ? p.s.l : p.s.r, b = left ? p.s.r : p.s.l;
+          term(a,1);
+          term(-2.*a,2);
+          term(b,2);
+          term(a,3);
+          term(-b,3);
+        }
+      } else {
+        const auto value = band_transform(b,p,e,0,0.);
+        if (numerical) *numerical += factor*value;
+        subtract_product(sum,-factor,value);
+        scale += std::abs(factor*value);
+      }
+    };
+    // Redundant knots must not turn an elementary inverse moment into
+    // a sum of quadratures with independent rounding errors.
+    const auto v = b.density.front();
+    if (std::ranges::all_of(b.density,[&](auto y) { return y == v; })) {
+      if (v != 0.) add({b.window.first,b.window.second,v,v,{}});
+    } else {
+      const auto d = slopes(b.grid,b.density,b.interpolation);
+      b.panels([&](size_t j, double l, double u) {
+        if (b.density[j-1] != 0. || b.density[j] != 0.) add(piece(b,d,j,l,u));
+      });
+    }
+  }
+  return scale;
+}
 } // namespace detail
 
 // No level: zeros of G and residues of -1/G. With a level: zeros of
@@ -94,24 +176,18 @@ inline std::vector<InverseZero> embedded_zeros(const Spectrum &s, std::optional<
     if (std::ranges::any_of(s.poles(),[&](auto p) { return p.energy == e && p.weight != 0.; })) continue;
     try { if (s.continuum(e) != 0.) continue; }
     catch (const std::domain_error &) { continue; }
-    const double target = level ? e-*level : 0.;
-    const auto value = s(e);
-    if (value != target) {
-      // Do not turn an unresolved sign into a pole by rounding the
-      // detuning to zero. A displaced resonance can have the same weight.
-      double scale = std::abs(target);
-      for (auto line : s.poles()) if (line.weight != 0.) scale += std::abs(line.weight/(e-line.energy));
-      for (const auto &band : s.bands()) {
-        const auto d = detail::slopes(band.grid,band.density,band.interpolation);
-        band.panels([&](size_t j, double l, double u) {
-          if (band.density[j-1] != 0. || band.density[j] != 0.)
-            scale += std::abs(detail::band_transform(band,detail::piece(band,d,j,l,u),e,0,0.));
-        });
-      }
-      if (std::abs(value-target) <= 32*std::numeric_limits<double>::epsilon()*scale)
-        throw std::runtime_error("Unresolved detuning at a soft spectral zero");
-      continue;
+    detail::Sum detuning, numerical;
+    if (level) {
+      detuning += *level;
+      detuning += -e;
     }
+    const double scale = detail::add_node_value(detuning,s,e,1.,&numerical)+(level ? std::abs(*level-e) : 0.);
+    const auto value = detuning.value();
+    if (std::abs(value) > 32*std::numeric_limits<double>::epsilon()*scale) continue;
+    // A rounded quadrature result cannot certify equality with a level.
+    // Reflected panels can still cancel each other independently.
+    if (value != 0. || numerical.value() != 0.)
+      throw std::runtime_error("Unresolved detuning at a soft spectral zero");
     detail::ZeroSide left, right;
     for (const auto &b : s.bands()) {
       const auto d = detail::slopes(b.grid,b.density,b.interpolation);

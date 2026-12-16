@@ -28,13 +28,12 @@ template<> struct GFOperations<Spectrum> {
     return inverse(v);
   }
   static Complex difference(Complex a, Complex b) { return self_energy(a,b).value; }
-  static Complex tail(const Spectrum &s, Complex z, Complex a, Complex first) {
-    // A narrow band may be far from zero. Center *before* integration.
-    const double center = (a*first).real();
-    const auto f = s.weighted_about(z,1,center), q = s.weighted_about(z,2,center);
-    const auto g = s(z);
+  static Complex weighted(const Spectrum &s, Complex z, unsigned k, double center) {
+    return s.weighted_about(z,k,center);
+  }
+  static Complex solve_left(Complex g, Complex f) {
     if (g == 0.) throw std::domain_error("Cannot invert a zero Green function");
-    return -a*(q-f*(f/g))*a;
+    return f/g;
   }
 
   // The bath search normally returns residues of -M0/G. Here keep the
@@ -310,15 +309,21 @@ class GreenFunction {
     return {};
   }
 
+  Value spectral_difference(Complex z, Complex w, unsigned order = 0, double center = 0.) const {
+    const auto &s = rep_->spectrum;
+    if constexpr (scalar) return detail::spectral_difference(s,z,w,order,center);
+    else {
+      Value v(dim_,dim_);
+      for (int i = 0; i < dim_; ++i) for (int j = 0; j < dim_; ++j)
+        v(i,j) = detail::spectral_difference(s.element(i,j),z,w,order,center);
+      return v;
+    }
+  }
   Value divided(Complex z, Complex w) const {
-    if (rep_) {
-      if constexpr (scalar) return rep_->linear+detail::spectral_difference(rep_->spectrum,z,w);
-      else {
-        Value v = rep_->linear;
-        for (int i = 0; i < dim_; ++i) for (int j = 0; j < dim_; ++j)
-          v(i,j) += detail::spectral_difference(rep_->spectrum.element(i,j),z,w);
-        return v;
-      }
+    if (rep_) return rep_->linear+spectral_difference(z,w);
+    if ((op_ == Op::sum || op_ == Op::difference) && far(z) && far(w)) {
+      const auto v = split(z,w);
+      return v.linear+v.rest;
     }
     if constexpr (scalar) if (op_ == Op::compose)
       return left_->divided((*right_)(z),(*right_)(w))*right_->divided(z,w);
@@ -338,82 +343,141 @@ class GreenFunction {
     return a+(op_ == Op::sum ? 1. : -1.)*b;
   }
 
-  // Keep the affine terms out of sums at large frequency. With F=zG-M0
-  // and Q=zF-M1, G^-1 = zA - A M1 A - A (Q - F G^-1 F) A, A=M0^-1.
-  // Integrate F and Q directly: even zG-M0 may have rounded to zero.
+  // Integrate F and Q with weights (E-c) and (E-c)^2. For any real c,
+  // G^-1 = zA - A M1 A - A (Q - F G^-1 F) A, A=M0^-1. Differentiate
+  // the remainder itself: subtracting the two affine slopes loses it.
+  Value inverse_tail(Complex z, std::optional<Complex> w, const Value &a, const Value &first, double origin) const {
+    const auto &s = rep_->spectrum;
+    const Value mean = a*first;
+    double c;
+    if constexpr (scalar) c = origin+mean.real();
+    else c = origin+mean.trace().real()/dim_;
+    const Value f = Ops::weighted(s,z,1,c);
+    if (!w) {
+      const Value q = Ops::weighted(s,z,2,c);
+      return -a*(q-f*Ops::solve_left(s(z),f))*a;
+    }
+    const Value x = f*Ops::invert(s(z)), y = Ops::solve_left(s(*w),Ops::weighted(s,*w,1,c));
+    const Value dg = spectral_difference(z,*w), df = spectral_difference(z,*w,1,c);
+    const Value dq = spectral_difference(z,*w,2,c);
+    return -a*(dq-df*y-x*(df-dg*y))*a;
+  }
+
+  // With two arguments, rest is the divided difference of the proper
+  // part and linear is its separately accumulated affine slope.
   struct Split { Value linear, constant, rest; };
-  Split split(Complex z) const {
-    if (rep_) return {rep_->linear,rep_->constant,rep_->spectrum(z)};
+  Split split(Complex z, std::optional<Complex> other = {}) const {
+    if (rep_) return {rep_->linear,rep_->constant,other ? spectral_difference(z,*other) : rep_->spectrum(z)};
     if (op_ == Op::sum || op_ == Op::difference) {
-      const auto a = left_->split(z), b = right_->split(z);
+      const auto a = left_->split(z,other), b = right_->split(z,other);
       const double sign = op_ == Op::sum ? 1. : -1.;
       return {a.linear+sign*b.linear,a.constant+sign*b.constant,a.rest+sign*b.rest};
     }
     if (op_ == Op::scale) {
-      const auto a = left_->split(z);
+      const auto a = left_->split(z,other);
       return {factor_*a.linear,factor_*a.constant,factor_*a.rest};
+    }
+    if (op_ == Op::projection) {
+      const auto a = left_->split(z,other);
+      return {projected(a.linear),projected(a.constant),projected(a.rest)};
     }
     if constexpr (scalar) {
       if (op_ == Op::inverse && left_->op_ == Op::compose && left_->left_->proper()) {
         // G(q(z))^-1: split the argument too, so both q and the static
         // shift can cancel before rounding away the bath tail.
-        const auto q = left_->right_->split(z);
-        const auto w = q.linear*z+q.constant+q.rest;
-        if (left_->left_->far(w)) {
-          const auto v = left_->left_->inverse().split(w);
+        const auto q = left_->right_->split(z,other);
+        const auto w = other ? (*left_->right_)(z) : q.linear*z+q.constant+q.rest;
+        const auto u = other ? (*left_->right_)(*other) : w;
+        if (left_->left_->far(w) && left_->left_->far(u)) {
+          const auto v = left_->left_->inverse().split(w,other ? std::optional{u} : std::nullopt);
+          if (other) return {v.linear*q.linear,0.,v.linear*q.rest+v.rest*(q.linear+q.rest)};
           return {v.linear*q.linear,v.linear*q.constant+v.constant,v.linear*q.rest+v.rest};
         }
       }
     }
+    auto unsplit = [&]() -> Split { return {zero(),zero(),other ? divided(z,*other) : evaluate(z)}; };
     if (op_ == Op::inverse && left_->proper()) {
       const auto &s = left_->rep_->spectrum;
       const auto m = s.moment(0);
       if constexpr (!scalar) {
-        if (!m.fullPivLu().isInvertible()) return {zero(),zero(),evaluate(z)};
+        if (!m.fullPivLu().isInvertible()) return unsplit();
       }
       if (!detail::zero(m)) {
-        const Value a = Ops::invert(m), first = s.moment(1);
-        return {a,-a*first*a,Ops::tail(s,z,a,first)};
+        const double c = left_->expansion_center();
+        const Value a = Ops::invert(m), first = s.moment_about(1,c);
+        return {a,-a*first*a-c*a,left_->inverse_tail(z,other,a,first,c)};
       }
     }
-    return {zero(),zero(),evaluate(z)};
+    return unsplit();
+  }
+  // Use the same origin for a displaced spectrum in the Laurent
+  // recurrence and in the test for the high-frequency representation.
+  std::pair<double,double> spectral_range() const {
+    double l = std::numeric_limits<double>::infinity(), r = -l;
+    for (const auto &p : rep_->spectrum.poles()) if (!detail::zero(p.weight)) {
+      l = std::min(l,p.energy);
+      r = std::max(r,p.energy);
+    }
+    for (const auto &b : rep_->spectrum.bands()) b.panels([&](size_t j, double a, double u) {
+      if (detail::zero(b.density[j-1]) && detail::zero(b.density[j])) return;
+      l = std::min(l,a);
+      r = std::max(r,u);
+    });
+    return {l,r};
+  }
+  double expansion_center() const {
+    const auto [l,r] = spectral_range();
+    return l <= r ? detail::jacobi_origin(l,r) : 0.;
   }
   bool far(Complex z) const {
     if (rep_) {
-      const auto &s = rep_->spectrum;
-      const double limit = std::abs(z)/2;
-      for (const auto &p : s.poles()) if (std::abs(p.energy) >= limit) return false;
-      for (const auto &b : s.bands())
-        if (std::max(std::abs(b.window.first),std::abs(b.window.second)) >= limit) return false;
-      return true;
+      const auto [l,r] = spectral_range();
+      if (l > r || std::abs(z)/2 > std::max(std::abs(l),std::abs(r))) return true;
+      const double c = detail::jacobi_origin(l,r);
+      // Near a displaced pole the affine terms of the inverse itself
+      // nearly cancel; keep the local inverse there, even for zero width.
+      return c && std::abs(z-c)/2 > std::max({c-l,r-c,std::abs(c)/4});
     }
     return left_->far(z) && (!right_ || right_->far(z));
   }
   // At a threshold the constant parts of z-level and Delta can cancel
   // exactly. Keep the two small variations separate until after summing
   // those constants, even for a lazy linear combination of spectra.
-  bool local_sum(Complex z, Complex scale, detail::Sum &sum) const requires scalar {
+  bool common_node(Complex z, std::optional<double> &node) const requires scalar {
+    if (rep_) {
+      const auto &s = rep_->spectrum;
+      if (s.bands().empty()) return true;
+      const auto e = detail::nearby_node(s.bands(),s.poles(),z,true);
+      if (!e || (node && node != e)) return false;
+      node = e;
+      return true;
+    }
+    if (op_ == Op::scale) return left_->common_node(z,node);
+    return (op_ == Op::sum || op_ == Op::difference) && left_->common_node(z,node) && right_->common_node(z,node);
+  }
+  bool local_sum(Complex z, std::optional<double> e, Complex scale, detail::Sum &sum) const requires scalar {
     if (rep_) {
       const auto &s = rep_->spectrum;
       if (!s.bands().empty() || !s.poles().empty()) {
-        const auto e = detail::nearby_node(s.bands(),s.poles(),z);
         if (!e) return false;
-        sum += scale*s(*e);
-        sum += scale*(z-*e)*detail::deflated(s.bands(),s.poles(),*e,z);
+        if (s.bands().empty()) for (auto p : s.poles())
+          if (p.weight != 0. && std::abs(p.energy-*e) <= 4*std::abs(z-*e)) return false;
+        detail::add_node_value(sum,s,*e,scale);
+        if (z != *e) sum += scale*(z-*e)*detail::deflated(s.bands(),s.poles(),*e,z);
       }
       sum += scale*rep_->constant;
       sum += scale*rep_->linear*z;
       return true;
     }
-    if (op_ == Op::scale) return left_->local_sum(z,scale*factor_,sum);
-    if (op_ != Op::sum && op_ != Op::difference) return false;
-    return left_->local_sum(z,scale,sum) && right_->local_sum(z,op_ == Op::sum ? scale : -scale,sum);
+    if (op_ == Op::scale) return left_->local_sum(z,e,scale*factor_,sum);
+    return left_->local_sum(z,e,scale,sum) && right_->local_sum(z,e,op_ == Op::sum ? scale : -scale,sum);
   }
   Value evaluate(Complex z) const {
     if constexpr (scalar) {
       if ((rep_ && !proper()) || op_ == Op::sum || op_ == Op::difference) {
         detail::Sum sum;
-        if (local_sum(z,1.,sum)) return sum.value();
+        std::optional<double> e;
+        if (common_node(z,e) && local_sum(z,e,1.,sum)) return sum.value();
       }
     }
     if (rep_) return rep_->linear*z+rep_->constant+rep_->spectrum(z);
@@ -427,7 +491,7 @@ class GreenFunction {
     if constexpr (scalar) {
       if (op_ == Op::compose) return (*left_)((*right_)(z));
     }
-    if (z != 0. && far(z)) {
+    if (far(z)) {
       const auto v = split(z);
       return v.linear*z+v.constant+v.rest;
     }
@@ -438,20 +502,25 @@ class GreenFunction {
     return left_->evaluate(z)-right_->evaluate(z);
   }
 
+  std::vector<Value> spectral_series(unsigned count, double center) const {
+    std::vector<Value> r{rep_->linear,rep_->constant};
+    const auto &s = rep_->spectrum;
+    if (s.bands().empty() && s.poles().empty()) r.resize(count,zero());
+    else for (unsigned j = 2; j < count; ++j) r.push_back(s.moment_about(j-2,center));
+    return r;
+  }
+
   // Laurent coefficients in descending powers z, 1, 1/z, ... . The
   // recurrence multiplies on the left; matrix coefficients need not commute.
   std::vector<Value> series(unsigned count) const {
-    if (rep_) {
-      std::vector<Value> r{rep_->linear,rep_->constant};
-      if (rep_->spectrum.bands().empty() && rep_->spectrum.poles().empty()) {
-        r.resize(count,zero());
-        return r;
-      }
-      for (unsigned j = 2; j < count; ++j) r.push_back(rep_->spectrum.moment(j-2));
-      return r;
-    }
+    if (rep_) return spectral_series(count,0.);
     if (op_ == Op::inverse) {
-      const auto a = left_->series(count+2);
+      if constexpr (scalar) if (left_->op_ == Op::compose && left_->left_->proper())
+        return left_->left_->inverse()(*left_->right_).series(count);
+      // Invert a displaced spectrum in powers of 1/(z-c), where powers
+      // of the bandwidth are resolved even when c^2 dwarfs the variance.
+      const double center = left_->proper() ? left_->expansion_center() : 0.;
+      const auto a = center ? left_->spectral_series(count+2,center) : left_->series(count+2);
       unsigned k = 0;
       while (k < 3 && detail::zero(a[k])) ++k;
       if (k == 3) throw std::domain_error("Inverse grows faster than a linear polynomial");
@@ -463,6 +532,13 @@ class GreenFunction {
         Value sum = zero();
         for (unsigned i = 1; i <= j-lead; ++i) sum += a[k+i]*r[j-i];
         r[j] = -r[lead]*sum;
+      }
+      if (center) {
+        r[1] -= center*r[0];
+        // Pascal translation of only the proper part, in descending
+        // index order to keep the previous row intact.
+        for (unsigned i = 2; i+1 < count; ++i)
+          for (unsigned j = count-1; j > i; --j) r[j] += center*r[j-1];
       }
       return r;
     }
@@ -672,7 +748,8 @@ private:
     const bool dyson = detail::zero(Value(a.linear()-Ops::identity(dim_)));
     detail::require(a.proper() || dyson,"Expected a pure spectral input or a Dyson denominator");
     const Value slope = dyson ? zero() : Ops::invert(s.moment(0));
-    const Value offset = dyson ? zero() : Value(-slope*s.moment(1)*slope);
+    const double origin = dyson ? 0. : a.expansion_center();
+    const Value offset = dyson ? zero() : Value(-slope*s.moment_about(1,origin)*slope-origin*slope);
     std::vector<InverseZero> roots;
     auto poles = [&] {
       if constexpr (scalar) {

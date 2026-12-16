@@ -30,16 +30,13 @@ template<> struct GFOperations<MatrixSpectrum> {
     return r.value;
   }
   static Matrix difference(const Matrix &a, const Matrix &b) { return matrix_self_energy(a,b).value; }
-  static Matrix weighted(const MatrixSpectrum &s, Complex z, unsigned k) {
+  static Matrix weighted(const MatrixSpectrum &s, Complex z, unsigned k, double center) {
     Matrix v(s.dimension(),s.dimension());
     for (Eigen::Index j = 0; j < v.cols(); ++j)
-      for (Eigen::Index i = 0; i < v.rows(); ++i) v(i,j) = s.element(i,j).weighted(z,k);
+      for (Eigen::Index i = 0; i < v.rows(); ++i) v(i,j) = s.element(i,j).weighted_about(z,k,center);
     return v;
   }
-  static Matrix tail(const MatrixSpectrum &s, Complex z, const Matrix &a, const Matrix &) {
-    const Matrix f = weighted(s,z,1), q = weighted(s,z,2);
-    return -a*(q-f*solve(s(z),f).value)*a;
-  }
+  static Matrix solve_left(const Matrix &g, const Matrix &f) { return solve(g,f).value; }
   static std::vector<MatrixPole> poles(const MatrixSpectrum &s) {
     auto result = matrix_roots(s,{},0.,nullptr,false);
     for (auto &p : result) p.weight = -p.weight;
