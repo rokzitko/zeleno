@@ -56,7 +56,7 @@ $$
 U^2\left[\bar f_E\bar f_F f_H+f_E f_F\bar f_H\right]\thinspace dA(E)dB(F)dC(H).
 $$
 
-For a spin-diagonal local Hubbard interaction and external spin $\sigma$, take $A=G_\sigma$ and $B=C=G_{-\sigma}$ in spectral notation. This is the order-$U^2$ dynamic diagram. A bare calculation uses bare lines; a skeleton calculation uses dressed lines. The function neither iterates Dyson's equation nor adds the static Hartree contribution $U n_{-\sigma}$.
+For a spin-diagonal local Hubbard interaction and external spin $\sigma$, take $A=G_\sigma$ and $B=C=G_{-\sigma}$ in spectral notation. The dynamic diagram is of order $U^2$. A bare calculation uses bare lines; a skeleton calculation uses dressed lines. The function neither iterates Dyson's equation nor adds the static Hartree contribution $U n_{-\sigma}$.
 
 For normalized inputs and $B=C$, integrating the two terms gives an independent high-frequency check:
 

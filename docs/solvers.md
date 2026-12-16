@@ -7,7 +7,7 @@ These operations use energies relative to the chemical potential and $k_{\rm B}=
 For discrete lines $(E_j,w_j)$ and continuum bands $A_b$, `Spectrum.integrate` evaluates
 
 $$
-I[K]=\sum_j w_j K(E_j)+\sum_b\int_{l_b}^{r_b} A_b(E)K(E)\,dE .
+I[K]=\sum_j w_j K(E_j)+\sum_b\int_{l_b}^{r_b} A_b(E)K(E)\thinspace dE .
 $$
 
 The kernel takes a real energy and returns a finite real or complex number. `MatrixSpectrum.integrate` uses the same scalar kernel on each matrix element. **Each pole contributes its integrated weight times the kernel evaluated at the pole.** No width or mesh spacing enters this term. A pole lying exactly at a discontinuity uses the value specified by the caller.
@@ -41,14 +41,14 @@ Specify known singularities in `Band` rather than tabulating large finite values
 
 ## Thermal weights and convolution
 
-`s.reweight(kernel)` returns the measure $K(E)\,d\mu(E)$ for a continuous kernel. It multiplies each line exactly and interpolates the product of the smooth band prefactor and $K$, retaining the original edge factors. Use `integrate` directly for a single number to avoid this extra interpolation.
+`s.reweight(kernel)` returns the measure $K(E)\thinspace d\mu(E)$ for a continuous kernel. It multiplies each line exactly and interpolates the product of the smooth band prefactor and $K$, retaining the original edge factors. Use `integrate` directly for a single number to avoid this extra interpolation.
 
 `occupied, empty = s.thermal_split(T)` uses $f_T(E)$ and $f_T(-E)$, respectively. Computing both factors directly retains exponentially small weights. At $T=0$ the two windows divide at zero and each receives half of a zero-energy pole. At positive $T$ the two interpolations are independent; check the sum of their masses at the desired resolution.
 
 `convolve(a,b)` adds energies and multiplies weights without complex conjugation. Two lines give a line at the sum energy. A line and a band give a translated, scaled band. A pair of continua contributes
 
 $$
-C(\omega)=\int A(E)B(\omega-E)\,dE .
+C(\omega)=\int A(E)B(\omega-E)\thinspace dE .
 $$
 
 The integration follows the overlap of the two sets of panels. A four-point Gaussian rule integrates the product of two regular cubics exactly up to roundoff. Factored bands use double-exponential quadrature. A shrinking overlap of two power-law edges with exponents $p,q$ gives a threshold proportional to $|\omega-\omega_0|^{1+p+q}$. Opposite edges meeting inside the support can produce a logarithm when $p+q=-1$. The output treats divergent powers and these logarithms explicitly and interpolates the remaining prefactor. A nonvanishing or divergent threshold with additional logarithms in its input factors can exceed this representation and is rejected.

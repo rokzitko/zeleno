@@ -4,7 +4,7 @@ Two independent spinless modes $d,f$ have energies $a,b$ relative to the chemica
 
 ## Complex rotation
 
-Use the operators $c_0=(d+f)/\sqrt{2}$ and $c_1=i(d-f)/\sqrt{2}$. The Lehmann calculation combines amplitudes as $(c_i)_{mn}(c_j)_{mn}^\ast$. Each transition energy occurs with the other mode both empty and full. Adding the two contributions gives a rank-one projector independent of temperature. In particular,
+Use the operators $c_0=(d+f)/\sqrt{2}$ and $c_1=i(d-f)/\sqrt{2}$. The Lehmann calculation combines amplitudes as $\langle m|c_i|n\rangle\langle m|c_j|n\rangle^\ast$. Each transition energy occurs with the other mode both empty and full. Adding the two contributions gives a rank-one projector independent of temperature. In particular,
 
 $$
 A_{01}(E)=\frac{i}{2}[\delta(E-b)-\delta(E-a)].
