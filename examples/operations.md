@@ -32,6 +32,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in the sourc
 | `check_joint` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
 | `check_moments` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
 | `check_samples` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
+| `check_stieltjes` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
 | `compare_self_energy` | [estimator-comparison](estimator-comparison/) | [estimator-comparison](estimator-comparison/) |
 | `completed_boson_time` | [matrix-thermal](matrix-thermal/) | [matrix-thermal](matrix-thermal/) |
 | `completed_imaginary_time` | [spectral-tail](spectral-tail/) | [spectral-tail](spectral-tail/) |

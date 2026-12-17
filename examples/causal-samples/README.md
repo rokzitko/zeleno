@@ -9,6 +9,8 @@ $$
 
 Its smaller eigenvalue is $(\mathrm{tr}\thinspace P-\sqrt{(\mathrm{tr}\thinspace P)^2-4\det P})/2$. For $y=-0.1$ the determinant is $-7/1200$. Each sample separately has the causal sign, but they cannot both be exact. Allowing an absolute error of $0.03$ at each point makes the eigenvalue test inconclusive.
 
+The [vertical-line test](../../docs/diagnostics.md#dense-samples-on-a-vertical-line) `check_stieltjes` resolves this case even with those errors. The product $-\eta\,\mathrm{Im}\thinspace G(i\eta)$ must be nondecreasing. Its change from $\eta=1$ to 3 is $-3y-0.5=-0.2$. Dividing by $3+1$ gives the reported margin $-0.05$. Even if both errors act in the favorable direction, 0.03 per sample is insufficient.
+
 As an independent reference, two lines of equal weight at $\pm1$ give $G(z)=z/(z^2-1)$. Check $G^R(0)=0$ along with both imaginary-axis samples. The second row passes the Pick test but disagrees with this particular reference. The moments $(1,0,1)$ saturate $M_2\le D^2 M_0$ for support $[-D,D]$ at $D=1$ and violate it for $D=0.9$.
 
 Suppose instead that only the three moments are independently known. Since $3/(9+x)$ is convex for $x\ge0$, Jensen's inequality applied to $x=E^2$ gives $-\mathrm{Im}\thinspace G(3i)\ge3/(9+M_2)=0.3$. Thus **no** normalized positive measure with these moments can give $y=-0.25$. Even the error interval in the last row excludes $-0.3$ and all more negative values.

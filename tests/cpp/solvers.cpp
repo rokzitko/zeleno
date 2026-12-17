@@ -4,6 +4,23 @@
 
 using namespace zeleno;
 
+TEST_CASE("Vertical-line positivity detects curvature missed by adjacent pairs") {
+  // eta (-Im G) = .5, .6, .84 increases, but its slopes in eta^2
+  // increase as well: 1/30 followed by .048, violating concavity.
+  const std::vector<double> h{1.,2.,3.};
+  const std::vector<Complex> g{{1.,-.5},{0.,-.3},{-1.,-.28}};
+  const auto tests = check_stieltjes(h,g);
+  REQUIRE(tests.size() == 5);
+  for (size_t j = 0; j < 4; ++j) CHECK(tests[j].status == Status::pass);
+  CHECK(tests[4].status == Status::fail);
+  CHECK(*tests[4].frequency == 1.);
+  CHECK(std::abs(*tests[4].value+.22/30) < 1e-16);
+  CHECK(check_stieltjes(h,g,2,std::vector{0.,.02,0.}).back().status == Status::inconclusive);
+  CHECK(check_stieltjes(h,g,2,{},.01).back().status == Status::pass);
+  CHECK_THROWS(check_stieltjes(h,g,2,std::vector{0.,1.}));
+  CHECK_THROWS(check_stieltjes(std::vector{1.,1.,2.},g));
+}
+
 TEST_CASE("Joint moments and samples restrict a single positive measure") {
   const std::vector<Complex> w{{0,1},{0,3}}, g{{0,-.5},{0,-.25}}, m{1.,0.,1.};
   CHECK(check_causality(w,g).status == Status::pass);

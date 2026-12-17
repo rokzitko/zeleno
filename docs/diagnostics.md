@@ -90,6 +90,36 @@ print(z.check_causality(points,values,[.03,.03]).status)  # inconclusive
 
 In this [two-sample test](../examples/causal-samples/) the determinant is $-7/1200$. A failed test rules out an exact positive-measure representation within the stated tolerances. A pass alone does not impose the mass, high-frequency behavior, support or agreement with independent data. In particular a real constant passes. Remove growing polynomial terms before testing a decaying propagator. Do not apply this positivity criterion to a generic signed commutator or to an individual off-diagonal matrix element.
 
+### Dense samples on a vertical line
+
+For scalar samples at $c+i\eta$, with $c$ fixed and $\eta>0$, set $Y=-\mathrm{Im}\thinspace G(c+i\eta)$ and $x=\eta^2$. The quotient $F(x)=Y/\eta$ is a Stieltjes transform:
+
+$$
+F(x)=\int\frac{d\mu(E)}{x+t},\qquad H(x)=\eta Y=xF(x),\qquad t=(E-c)^2 .
+$$
+
+A positive measure makes $F$ decreasing and convex, $H$ increasing and concave, with equality allowed. Particle-hole symmetry is unnecessary. For distinct $x_0,\ldots,x_k$ let $[x_0,\ldots,x_k]$ denote the divided difference. For $k\ge1$ the alternating signs follow by differencing the kernel and using $x/(x+t)=1-t/(x+t)$:
+
+$$
+(-1)^k[x_0,\ldots,x_k]F=\int\frac{d\mu(E)}{\prod_{j=0}^k(x_j+t)},\qquad
+(-1)^{k+1}[x_0,\ldots,x_k]H=\int\frac{t\,d\mu(E)}{\prod_{j=0}^k(x_j+t)} .
+$$
+
+`check_stieltjes` takes increasing heights and complex values. It checks $Y\ge0$, then both inequalities on every consecutive window of $k+1$ points through `max_order` (default 4, range 0 to 64) or the last available order. For $n$ samples and fixed maximum order the work and storage grow linearly in $n$. The real parts of the samples are untested. Use the Pick and joint tests on selected points for additional constraints.
+
+```python
+import zeleno as z
+
+report = z.check_stieltjes([1,2,3],[-.5j,-.3j,-.28j])
+print(z.format_report(report))
+assert all(f.status == z.Status.passed for f in report[:-1])
+assert report[-1].status == z.Status.failed
+```
+
+Here $H$ rises from 0.5 to 0.6 to 0.84, but its slopes in $x$ increase from $1/30$ to 0.048. The last finding reports $(-5Y_0+16Y_1-9Y_2)/30=-0.00733\ldots$. The weights on $Y$ have unit sum of absolute values. Thus at least one sample must move by 0.00733 or more to restore concavity. A negative margin bounds the required change from below, up to numerical precision; it does not prescribe a repair.
+
+For each order the findings are in quotient, product order. `frequency` gives the first height of the window with the smallest margin among failures, otherwise among inconclusive results or finally passes. For normalized weights $w_j$, the input bound is $B=\sum_j |w_j|e_j$ from `errors`. The numerical tolerance is `atol` plus a roundoff estimate $16k\epsilon\sum_j |w_j|(|Y_j|+e_j)$ and a subnormal allowance. A margin below $-B$ by more than this tolerance fails; one at least $B$ within tolerance passes. Other results are inconclusive. The recurrence tracks the weight norm with a separate binary exponent, factoring differences of squares before use. This avoids overflow of unnormalized high differences but cannot resolve arbitrarily small margins in noisy data.
+
 ### Moments and support
 
 Pass $M_0,M_1,\ldots,M_m$ in ascending order to `check_moments`. The code checks Hermiticity and tests the largest Hankel matrix $H_{ij}=M_{i+j}$, $0\le i,j\le\lfloor m/2\rfloor$. For any polynomial $p(E)$ of admissible degree, the associated quadratic form is $\int p^\dagger d\mu\thinspace p\ge0$. For scalar data this includes $M_0M_2\ge M_1^2$.

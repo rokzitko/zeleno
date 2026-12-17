@@ -22,7 +22,7 @@ from ._core import (
     LehmannResult, lehmann, matsubara_sum, matsubara_sum_product, bubble, convolve,
     gf_distance, moment_distance, wasserstein_distance, discretize, logarithmic_grid,
     JacobiChain, to_chain, gauss_quadrature,
-    Compression, compress, check_causality, check_moments, check_samples, InverseZero, embedded_zeros,
+    Compression, compress, check_causality, check_stieltjes, check_moments, check_samples, InverseZero, embedded_zeros,
     audit_impurity, check_friedel, check_joint, SpectralBounds, spectral_bounds, occupation_bounds,
     particle_hole, particle_pair, second_order, fermion_boson,
 )

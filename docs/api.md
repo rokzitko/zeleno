@@ -2531,6 +2531,18 @@ Report check_samples(const GF &g, std::span<const Complex> points, std::span<con
 
 [Pick and moment tests](../examples/causal-samples/): `z.check_samples(z.GF(s), [0, *points], [0, *values])`.
 
+### check_stieltjes
+
+Check scalar samples at fixed real part and increasing positive eta. Report the spectral sign, then consecutive divided differences of -Im G / eta and -eta Im G in eta squared through max_order (0 to 64) or the last available order. Each finding gives a signed margin in sample units and the starting eta of the worst window. Errors are absolute bounds per sample.
+
+```text
+check_stieltjes(eta: Seq[float], values: Seq[complex], max_order: int = 4, errors: Seq[float] = [], atol: float = 0.0) -> list[Finding]
+<zeleno/causality.hpp>
+Report check_stieltjes(std::span<const double> eta, std::span<const Complex> values, size_t max_order = 4, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.check_stieltjes([1, 3], values, 1, [error, error])`.
+
 ### compare_self_energy
 
 Compare ratio and symmetric estimators from aligned propagator and composite samples. Report the largest disagreement before damping correction.

@@ -66,6 +66,57 @@ Complex entry(const V &v, size_t i, size_t j) {
   else return v(i,j);
 }
 
+// A signed divided difference divided by the 1-norm of its weights on
+// -Im G, together with the corresponding weighted magnitudes and errors.
+// Only the norm needs an extended exponent range.
+struct StieltjesRow {
+  double value, scale, error, norm;
+  int exponent;
+};
+
+inline StieltjesRow stieltjes_step(StieltjesRow a, StieltjesRow b, double lo, double hi) {
+  // Left minus right: the shared coefficients reinforce one another.
+  // The new norm is (norm_left + norm_right)/(hi^2-lo^2).
+  const int e = std::max(a.exponent,b.exponent);
+  const double sum = std::ldexp(a.norm,a.exponent-e)+std::ldexp(b.norm,b.exponent-e);
+  auto mean = [&](double x, double y) {
+    // Apply the exponents last: a tiny relative weight can multiply a
+    // large sample. The exact weighted mean lies between the inputs.
+    int i, j;
+    const double u = std::frexp(x,&i)*(a.norm/sum), v = std::frexp(y,&j)*(b.norm/sum);
+    const double r = std::ldexp(u,i+a.exponent-e)+std::ldexp(v,j+b.exponent-e);
+    return std::clamp(r,std::min(x,y),std::max(x,y));
+  };
+  int i, j, k;
+  const double gap = std::frexp(hi-lo,&i)*std::frexp(hi,&j)*(1+lo/hi);
+  const double norm = std::frexp(sum/gap,&k);
+  return {mean(a.value,-b.value),mean(a.scale,b.scale),mean(a.error,b.error),norm,e-i-j+k};
+}
+
+inline Finding stieltjes_test(std::span<const double> eta, std::span<const StieltjesRow> row,
+                              size_t order, bool product, double atol) {
+  size_t worst = 0;
+  int severity = -1;
+  double tolerance = 0.;
+  for (size_t i = 0; i < row.size(); ++i) {
+    const auto &r = row[i];
+    const double eps = 16.*order*std::numeric_limits<double>::epsilon();
+    const double tol = atol+eps*r.scale+eps*r.error+4.*order*std::numeric_limits<double>::denorm_min();
+    const int level = r.value < -r.error-tol ? 2 : r.value < r.error-tol ? 1 : 0;
+    if (level > severity || (level == severity && r.value < row[worst].value)) {
+      worst = i;
+      severity = level;
+      tolerance = tol;
+    }
+  }
+  const auto status = severity == 2 ? Status::fail : severity == 1 ? Status::inconclusive : Status::pass;
+  std::ostringstream note;
+  note << "Normalized margin on indices " << worst << " to " << worst+order
+       << "; input bound " << row[worst].error << ", numerical tolerance " << tolerance;
+  const std::string name = !order ? "Spectral sign" : (product ? "Product " : "Quotient ")+std::to_string(order);
+  return {name,status,row[worst].value,0.,eta[worst],note.str()};
+}
+
 // A row-sum perturbation bound on the matrix of block norms bounds the
 // spectral norm of the entire perturbation, including correlated errors.
 template<class F, class E>
@@ -259,6 +310,34 @@ Report sample_tests(const G &g, std::span<const Complex> z, std::span<const V> v
 inline Finding check_causality(std::span<const Complex> points, std::span<const Complex> values,
                                std::span<const double> errors = {}, double atol = 0.) {
   return detail::pick_test(points,values,errors,atol);
+}
+// Scalar samples on one vertical line. In x = eta^2, -Im G/eta is a
+// Stieltjes transform; -eta Im G has alternating differences starting
+// with a nonnegative first difference. No particle-hole symmetry needed.
+inline Report check_stieltjes(std::span<const double> eta, std::span<const Complex> values,
+                              size_t max_order = 4, std::span<const double> errors = {}, double atol = 0.) {
+  detail::check_data(values,errors,atol);
+  detail::require(eta.size() == values.size() && max_order <= 64,
+                  "Expected one height per sample and a difference order from 0 to 64");
+  const size_t last = std::min(max_order,eta.size()-1);
+  Report out(2*last+1);
+  std::vector<detail::StieltjesRow> row(eta.size());
+  for (bool product : {false,true}) {
+    for (size_t i = 0; i < eta.size(); ++i) {
+      detail::require(std::isfinite(eta[i]) && eta[i] > (i ? eta[i-1] : 0.),
+                      "Expected strictly increasing positive imaginary offsets");
+      int e;
+      const double m = std::frexp(eta[i],&e), v = -values[i].imag();
+      row[i] = {product ? -v : v,std::abs(v),errors.empty() ? 0. : errors[i],product ? m : 1/m,product ? e : -e};
+    }
+    if (!product) out[0] = detail::stieltjes_test(eta,row,0,false,atol);
+    for (size_t k = 1; k <= last; ++k) {
+      for (size_t i = 0; i < eta.size()-k; ++i)
+        row[i] = detail::stieltjes_step(row[i],row[i+1],eta[i],eta[i+k]);
+      out[2*k-1+product] = detail::stieltjes_test(eta,std::span(row).first(eta.size()-k),k,product,atol);
+    }
+  }
+  return out;
 }
 inline Report check_moments(std::span<const Complex> moments, std::optional<Interval> support = {},
                             std::span<const double> errors = {}, double atol = 0.) {

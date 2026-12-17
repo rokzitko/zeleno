@@ -236,6 +236,54 @@ def test_pick_and_support():
         z.check_causality([0.],[1.])
 
 
+def test_stieltjes_margins():
+    # A shifted vertical line through a positive, asymmetric spectrum.
+    h = np.array([.01,.15,.25,.5,1.3,1.7,2.4,6.])
+    g = .6/(.4+1j*h)+.4/(-1.1+1j*h)
+    findings = z.check_stieltjes(h,g,7)
+    assert len(findings) == 15
+    assert all(f.status == z.Status.passed for f in findings)
+    # The kth signed difference of 1/(x+t) is 1/prod(x_i+t);
+    # for x/(x+t) the positive numerator is t at every k >= 1.
+    x = h*h
+    t = np.array([.4**2,1.1**2])
+    for j in (0,1):
+        norm = sum(y**(2*j-1)/np.prod(abs(x[x != v]-v)) for y,v in zip(h,x))
+        value = np.array([.6,.4])@(t**j/np.prod(x[:,None]+t,axis=0))/norm
+        assert findings[-2+j].value == pytest.approx(value,abs=3e-16)
+    # The Pick eigenvalue error estimate is inconclusive at .03.
+    # A decrease by .2 in the product requires at least .2/4 = .05.
+    samples = [-.5j,-.1j]
+    for bound,status in [(.03,z.Status.failed),(.05,z.Status.inconclusive)]:
+        f = z.check_stieltjes([1,3],samples,errors=[bound]*2)[-1]
+        assert f.status == status and f.value == pytest.approx(-.05)
+    assert z.check_stieltjes([1],[.1j])[0].status == z.Status.failed
+    assert len(z.check_stieltjes(h,g,0)) == 1
+    # An uncertain window must not hide a distinct, definite failure.
+    f = z.check_stieltjes([1,2,3,4],[-3j,-.1j,-.5j,-.1j],1,[4,0,0,0])[-1]
+    assert f.status == z.Status.failed and f.frequency == 3.
+    for a,b in [([],[]),([0],[1j]),([np.inf],[1j]),([1],[np.nan]),([1,2],[1j]),([2,1],samples)]:
+        with pytest.raises(ValueError):
+            z.check_stieltjes(a,b)
+    for kw in [dict(atol=-1),dict(errors=[0,-1]),dict(max_order=65)]:
+        with pytest.raises(ValueError):
+            z.check_stieltjes([1,2],samples,**kw)
+
+
+def test_stieltjes_scales():
+    # Squaring the heights directly would overflow or underflow.
+    for scale in [1e-280,1e280]:
+        h = scale*np.arange(1.,9.)
+        g = -1j/np.arange(1.,9.)
+        assert all(f.status == z.Status.passed for f in z.check_stieltjes(h,g,7))
+        f = z.check_stieltjes(h[:3],[-.5j,-.3j,-.28j])[-1]
+        assert f.value == pytest.approx(-.22/30,abs=2e-16)
+    # The relative weight underflows, but its contribution does not.
+    f = z.check_stieltjes([1e-210,1e210],[-1e300j,0j])[-1]
+    assert f.status == z.Status.failed
+    assert f.value == pytest.approx(-1e-120,rel=1e-15,abs=0.)
+
+
 def test_consistency_matrix_formation():
     # A line at the upper endpoint saturates the support inequality.
     f = z.check_moments([1,1,1],(.2,1))[-1]

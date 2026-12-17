@@ -8,6 +8,8 @@ assert z.check_moments(moments,(-.9,.9))[-1].status == z.Status.failed
 for y, error in np.loadtxt("input.dat"):
     points, values = [1j,3j], [-.5j,1j*y]
     p = z.check_causality(points,values,[error,error])
+    h = z.check_stieltjes([1,3],values,1,[error,error])[-1]
+    assert abs(h.value-(-3*y-.5)/4) < 1e-15 and (h.status == z.Status.failed) == (y == -.1)
     joint = z.check_joint(points,values,moments,errors=[error,error])[-1]
     obs = z.check_samples(z.GF(s),[0,*points],[0,*values])
     print(y,p.value,obs[-1].value,int(p.status == z.Status.failed),

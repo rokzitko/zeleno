@@ -52,6 +52,13 @@ void checks(nb::module_ &m, const char *pick, const char *moments, const char *s
 void bind_spectral(nb::module_ &m) {
   const nb::call_guard<nb::gil_scoped_release> release;
   checks<Complex,GF>(m,"check_causality","check_moments","check_samples","check_joint");
+  m.def("check_stieltjes",[](const Grid &h, const Data &g, size_t k, const Grid &err, Real atol) {
+    return check_stieltjes(h,g,k,err,atol);
+  },"eta"_a,"values"_a,"max_order"_a=4,"errors"_a=Grid{},"atol"_a=0.,release,
+    "Check scalar samples at fixed real part and increasing positive eta. Report the spectral sign, "
+    "then consecutive divided differences of -Im G / eta and -eta Im G in eta squared through "
+    "max_order (0 to 64) or the last available order. Each finding gives a signed margin in sample "
+    "units and the starting eta of the worst window. Errors are absolute bounds per sample.");
   nb::class_<SpectralBounds>(m,"SpectralBounds",
     "Bounds on the central pole, closed window mass, exterior mass and empty half-gap (None if unbounded).")
     .def_ro("pole",&SpectralBounds::pole)
