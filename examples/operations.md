@@ -109,6 +109,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in the sourc
 | `matsubara_values` | [hubbard-atom](hubbard-atom/), [iw-roundtrip](iw-roundtrip/) | [hubbard-atom](hubbard-atom/), [iw-roundtrip](iw-roundtrip/) |
 | `moment_distance` | [bath-chain](bath-chain/) | [bath-chain](bath-chain/) |
 | `nambu_rotate` | [matrix-nambu](matrix-nambu/) | [matrix-nambu](matrix-nambu/) |
+| `negative_weight` | [gap-test](gap-test/) | [gap-test](gap-test/) |
 | `nrg_broaden` | [nrg-crossover](nrg-crossover/), [nrg-observables](nrg-observables/) | [nrg-crossover](nrg-crossover/), [nrg-files](nrg-files/), [nrg-observables](nrg-observables/) |
 | `nrg_broaden_file` | [nrg-files](nrg-files/) | [nrg-files](nrg-files/) |
 | `nrg_convolve` | [thermal-mesh](thermal-mesh/) | [thermal-mesh](thermal-mesh/) |

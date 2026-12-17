@@ -37,6 +37,22 @@ def test_crossings_and_resolution():
     assert z.spectral_distance([-1.,1.],[1.,0.],[0.,1.]) == 1.
 
 
+def test_negative_weight():
+    # Triangles of area 2 and 1/4 and a trapezoid of area 3 on unequal panels.
+    x = [-3.,0.,1.,3.]
+    y = [-2.,1.,-1.,-2.]
+    assert z.negative_weight(x,y) == 5.25
+    assert z.negative_weight([0.,1.,2.],[0.,-1.,0.]) == 1.
+    assert z.negative_weight([0.,1.],[0.,2.]) == 0.
+    # A tiny lobe would disappear in half the difference of two total masses.
+    assert z.negative_weight([0.,1.],[-1e-12,1.]) == pytest.approx(5e-25/(1+1e-12),rel=2e-15,abs=0)
+    assert z.negative_weight([0.,1e-308],[1e308,-1e308]) == pytest.approx(.25)
+    assert z.negative_weight([0.,1e300],[-1e-100,1e250]) == pytest.approx(5e-151,rel=2e-15,abs=0)
+    for grid,values in (([],[]),([1.,1.],y[:2]),(x,y[:-1]),([0.,1.],[1.,np.nan])):
+        with pytest.raises(ValueError):
+            z.negative_weight(grid,values)
+
+
 def test_central_peak():
     # Ignore a larger satellite, include a plateau at half-height.
     x = [-5.,-3.,-2.,-1.,0.,.5,1.,2.]

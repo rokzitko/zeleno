@@ -589,6 +589,10 @@ NB_MODULE(_core, m) {
         "energy"_a,"a"_a,"b"_a,
         "Integrate the absolute difference of real linear interpolants on the same grid, splitting "
         "segments at sign changes.");
+  m.def("negative_weight",[](const Grid &x, const Grid &a) { return negative_weight(x,a); },
+        "energy"_a,"density"_a,
+        "Integrate max(-A, 0) for the real piecewise linear density A on the supplied mesh. "
+        "Split panels at zero crossings. The returned weight is nonnegative; no tails are added.");
   nb::class_<Suppression>(m,"Suppression",
     "Whether the central density is below threshold and optional crossing energies on either side.")
     .def_ro("suppressed",&Suppression::suppressed).def_ro("left",&Suppression::left)

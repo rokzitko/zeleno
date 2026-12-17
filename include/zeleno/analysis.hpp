@@ -175,6 +175,36 @@ inline double spectral_distance(std::span<const double> x, std::span<const doubl
   return sum.value().real();
 }
 
+// Integral of max(-A,0) for a signed linear interpolant. Accumulate the
+// negative pieces directly: subtracting the signed from the absolute
+// mass can lose a small negative lobe entirely.
+inline double negative_weight(std::span<const double> x, std::span<const double> a) {
+  detail::check_grid(x);
+  detail::require(a.size() == x.size(), "Mesh and data lengths differ");
+  for (double y : a) detail::require(std::isfinite(y), "Nonfinite spectral density");
+  detail::Sum sum;
+  for (size_t j = 1; j < x.size(); ++j) {
+    const double n = -std::min(a[j-1],a[j]), b = std::max(a[j-1],a[j]);
+    if (n <= 0.) continue;
+    // At a crossing the negative triangle spans n/(n+b) of the panel.
+    // Combine exponents last: the fraction may underflow or n+b overflow
+    // even when the area is representable.
+    int ew, en;
+    const double w = std::frexp(x[j]-x[j-1],&ew), h = std::frexp(n,&en);
+    double area = w*h/2;
+    int exponent = ew+en;
+    if (b <= 0.) area *= 1-b/n;
+    else {
+      int e;
+      const double scale = std::max(n,b);
+      area *= h/(std::frexp(scale,&e)*(1+std::min(n,b)/scale));
+      exponent += en-e;
+    }
+    sum += std::ldexp(area,exponent);
+  }
+  return sum.value().real();
+}
+
 // Connected interval containing zero with A <= cutoff. Missing crossings
 // and a resolved center are distinct: neither implies a hard spectral gap.
 struct Suppression {
@@ -252,6 +282,10 @@ inline PeakInterval central_peak(std::span<const double> x, std::span<const Comp
 
 inline double spectral_distance(std::span<const double> x, std::span<const Complex> a, std::span<const Complex> b) {
   return spectral_distance(x,detail::real_density(a),detail::real_density(b));
+}
+
+inline double negative_weight(std::span<const double> x, std::span<const Complex> a) {
+  return negative_weight(x,detail::real_density(a));
 }
 
 } // namespace zeleno

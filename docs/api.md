@@ -3457,6 +3457,19 @@ Matrix nambu_rotate(const Matrix &f, double phase)
 
 [Singlet projectors](../examples/matrix-nambu/): `z.nambu_rotate(r.spectrum.poles[1].weight, np.pi / 2)`.
 
+### negative_weight
+
+Integrate max(-A, 0) for the real piecewise linear density A on the supplied mesh. Split panels at zero crossings. The returned weight is nonnegative; no tails are added.
+
+```text
+negative_weight(energy: Seq[float], density: Seq[float]) -> float
+<zeleno/analysis.hpp>
+double negative_weight(std::span<const double> x, std::span<const double> a)
+double negative_weight(std::span<const double> x, std::span<const Complex> a)
+```
+
+[Threshold scan](../examples/gap-test/): `z.negative_weight(x, hard - soft)`.
+
 ### nrg_broaden
 
 Return the NRG crossover density at omega using dimensionless alpha and a positive energy scale omega0. Choose peak or output crossover explicitly.

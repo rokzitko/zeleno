@@ -11,6 +11,9 @@ int main() {
     soft.push_back(b);
   }
   std::cout << "# integrated distance: " << zeleno::spectral_distance(x,hard,soft) << '\n';
+  std::vector<double> change;
+  for (size_t i = 0; i < x.size(); ++i) change.push_back(hard[i]-soft[i]);
+  std::cout << "# weight lost near zero: " << zeleno::negative_weight(x,change) << '\n';
   for (double level : {.2,.05,0.}) {
     const auto a = zeleno::suppression(x,hard,level);
     const auto b = zeleno::suppression(x,soft,level);

@@ -121,6 +121,9 @@ TEST_CASE("Real densities compose with diagnostics and grid transforms") {
   CHECK(s(0.) == hilbert(e,a,0.));
   CHECK(s(e)[1] == Complex(0.,-pi));
   CHECK(spectral_distance(e,s.density(),s.density()) == 0.);
+  CHECK(negative_weight(e,s.density()) == 0.);
+  CHECK(negative_weight(e,std::vector<Complex>{1.,-3.,1.}) == 2.25);
+  CHECK_THROWS(negative_weight(e,std::vector<Complex>{0.,Complex(1.,.1),0.}));
   CHECK_FALSE(suppression(e,s.density(),.1).suppressed);
   CHECK_THROWS(suppression(e,std::vector<Complex>{0.,Complex(1.,.1),0.},.1));
   const auto p = central_peak(e,s.density(),.25);

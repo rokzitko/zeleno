@@ -3,6 +3,9 @@ import zeleno as z
 
 x, hard, soft = np.loadtxt("input.dat").T
 print("# integrated distance:", z.spectral_distance(x, hard, soft))
+lost = z.negative_weight(x, hard-soft)
+print("# weight lost near zero:", lost)
+np.testing.assert_allclose(lost, 1/3, rtol=2e-15)
 for level in [.2, .05, 0.]:
     a = z.suppression(x, hard, level)
     b = z.suppression(x, soft, level)

@@ -40,6 +40,7 @@ sections = [r"\part{Practical introduction}"+"\n\n"+heading+"\n\n## "+first, cha
 
 for _, name in calculations():
     text = (examples/name/"README.md").read_text().replace("../../docs/figures/", "figures/")
+    text = re.sub(r"\]\(\.\./\.\./docs/[\w-]+\.md#", "](#", text)
     text = text.replace("\n", f" {{#ex-{name}}}\n", 1)
     # Keep the contents focused on calculation titles rather than repeated subheads.
     text = re.sub(r"^## (.+)$", r"\\Needspace{7\\baselineskip}\n\n### \1 {-}", text, flags=re.M)

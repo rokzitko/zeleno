@@ -14,6 +14,8 @@ $$
 
 Both densities have unit weight, vanishing first moment and half filling. Their difference changes sign at $|E|=2/3$, between mesh points. `spectral_distance` integrates the absolute difference by splitting the intervals at the crossings. The result is $2/3$, twice the spectral weight redistributed between the center and the edges. The signed difference integrates to zero.
 
+`negative_weight` applied to $A-B$ measures the loss near zero when the hard gap opens. The two sides give $2\int_0^{2/3}(B-A)\,dE=1/3$. Either spectrum alone has zero negative weight.
+
 ## Expected results
 
 `suppression` returns the connected interval containing zero with density at most $c$. The positive edges are $1/2+c/4$ and $c$:
