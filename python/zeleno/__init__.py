@@ -12,7 +12,7 @@ from ._core import (
     PoleStatus, BathSeparation, separate_bath_poles,
     CompletedTransform, completed_transform,
     completed_occupation, completed_imaginary_time, completed_boson_time, iw_to_tau_moments, diagnose_jump, PowerBand,
-    Reconstruction, reconstruct_spectrum, TransformPlan, nrg_broaden_file,
+    Reconstruction, reconstruct_spectrum, SpectralFit, fit_spectral_weights, TransformPlan, nrg_broaden_file,
     KKEndpoint, KramersKronigPlan, kramers_kronig, matsubara, self_energy, semicircle, tau_to_iw,
     LowEnergy, Suppression, diagnose_low_energy, low_energy, spectral_distance, suppression,
     PeakInterval, central_peak, negative_weight,

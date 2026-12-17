@@ -19,6 +19,23 @@ def reconstruction():
     save(fig,"reconstruction")
 
 
+def spectral_fit():
+    fig,(a,b) = panels("Fixed transition energies", "Imaginary-axis damping")
+    y,_,im,sd = inputs("spectral-fit")
+    x = np.array([-1,0,1])
+    a.axhline(0,color=ink,lw=.8)
+    a.bar(x-.16,[.3,-.05,.75],.32,color=blue,label="Unconstrained")
+    a.bar(x+.16,[.275,0,.725],.32,color=green,label="Positive")
+    a.set(xlabel="$E$",ylabel="Residue",xticks=x,ylim=(-.1,.85))
+    a.legend(loc="upper left")
+    t = np.linspace(.25,2.25,250)
+    curve(b,t,t/(1+t*t),green,"Positive fit")
+    b.errorbar(y,-im,yerr=sd,fmt="o",capsize=4,color=blue,label="Data")
+    b.set(xlabel="$y$",ylabel=r"$-\mathrm{Im}\,G(iy)$")
+    b.legend(loc="lower right")
+    save(fig,"spectral-fit")
+
+
 def batch():
     fig,(a,b) = panels("Dispersive part", "Absorptive part",height=3.1)
     x = np.linspace(-2,2,501)
@@ -143,6 +160,7 @@ def resolution():
 
 if __name__ == "__main__":
     reconstruction()
+    spectral_fit()
     batch()
     tail()
     weighted()

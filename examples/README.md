@@ -47,6 +47,7 @@ The numerical output follows the column order of `reference.dat`. Lines beginnin
 | Where does the zero-transfer weight go? | [Diagrams for a single level](local-diagrams/) |
 | Which orbital indices refer to holes? | [Interference at a complex vertex](matrix-vertex/) (Eigen) |
 | Can two causal samples belong to one spectrum? | [Pick and moment tests](causal-samples/) |
+| Which residues fit complex data at fixed total weight? | [Fit to frequency samples](spectral-fit/) |
 | What do imaginary frequencies imply about a line and an occupation? | [Observable bounds](spectral-bounds/) |
 | How does eliminating an orbital affect a derivative? | [Downfolding a dimer](matrix-downfold/) (Eigen) |
 | How many lines give a prescribed accuracy? | [Controlled bath compression](controlled-bath/) |

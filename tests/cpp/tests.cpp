@@ -172,6 +172,19 @@ TEST_CASE("A causal reconstruction fixes both normalization and dispersion") {
   CHECK(std::abs(result[1]-Complex(0.,std::log(2.)-pi/2)) < 1e-15);
 }
 
+TEST_CASE("A positive mixture describes all complex frequencies with the same residues") {
+  const std::vector<std::vector<Complex>> k{{{.5,-.5},{.2,-.4}},{{-.5,-.5},{-.2,-.4}}};
+  const std::array<Complex,2> g{{{.25,-1.},{.1,-.8}}};
+  const auto fit = fit_spectral_weights(k,g,2.);
+  CHECK(fit.weights[0] == doctest::Approx(1.25));
+  CHECK(fit.weights[1] == doctest::Approx(.75));
+  CHECK(fit.max_pull < 1e-15);
+  CHECK(fit.gap < 1e-14);
+  CHECK_THROWS_AS(fit_spectral_weights(k,g,2.,{},0.,1e-10,1),std::runtime_error);
+  CHECK_THROWS_AS(fit_spectral_weights(k,g,2.,std::array{1.,0.}),std::invalid_argument);
+  CHECK_THROWS_AS(fit_spectral_weights(k,g,-1.),std::invalid_argument);
+}
+
 TEST_CASE("Thermal endpoints count the exterior mass, but not static Bose fluctuations") {
   const Spectrum s({-1.,0.,1.},{0.,0.,0.});
   const std::array<Complex,3> c{0.,0.,.5};

@@ -261,6 +261,20 @@ NB_MODULE(_core, m) {
     },"omega"_a,"constant"_a=0.,"workers"_a=1,"endpoint"_a=KKEndpoint::physical,nb::call_guard<nb::gil_scoped_release>(),
          "Recover the real part from signed imaginary samples with an additive static constant. The "
          "endpoint convention matches kramers_kronig.");
+  nb::class_<SpectralFit>(m,"SpectralFit",
+    "Nonnegative component weights, iteration count, data chi-square and largest complex residual "
+    "in error units. The gap bounds the excess half-objective including the ridge in exact arithmetic.")
+    .def_ro("weights",&SpectralFit::weights).def_ro("iterations",&SpectralFit::iterations)
+    .def_ro("chi_square",&SpectralFit::chi_square).def_ro("max_pull",&SpectralFit::max_pull)
+    .def_ro("gap",&SpectralFit::gap);
+  m.def("fit_spectral_weights",[](const std::vector<Data> &basis, const Data &values, Real mass,
+                                  const Grid &errors, Real ridge, Real tol, size_t limit) {
+    return fit_spectral_weights(basis,values,mass,errors,ridge,tol,limit);
+  },"basis"_a,"values"_a,"mass"_a=1.,"errors"_a=Grid{},"ridge"_a=0.,"atol"_a=1e-10,"limit"_a=1000,
+    nb::call_guard<nb::gil_scoped_release>(),
+    "Fit complex observations with real nonnegative weights summing to mass. Each basis row gives "
+    "all responses of one unit-mass component. Errors weight the complex residuals; ridge multiplies "
+    "the weights before squaring. The directional stopping tolerance is in weighted residual units.");
   using Repair = Reconstruction<Spectrum>;
   nb::class_<Repair>(m,"Reconstruction",
     "Positive fitted spectrum, iteration count, weighted deviations and moment errors for fixed "

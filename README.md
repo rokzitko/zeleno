@@ -209,5 +209,7 @@ Run `python -m zeleno.validate` after installing the Python package. The [scient
 
 [SIAM-PT](https://github.com/rokzitko/SIAM-PT) uses the C++ library to compute real-frequency impurity spectra through fourth order in a finite flat band and through [twelfth order in the wide band](https://github.com/rokzitko/SIAM-PT/blob/main/docs/twelfth.md) using tensor cross interpolation. Its [benchmarks](https://github.com/rokzitko/SIAM-PT/tree/main/benchmarks) measure negative spectral weight in strong-coupling partial sums and test the finite-band results against NRG and CT-HYB. The [resummation study](https://github.com/rokzitko/SIAM-PT/blob/main/docs/resum.md) uses `check_causality` and `check_joint` to detect a Padé reconstruction that is positive on the real grid but incompatible with a positive spectral measure. On a dense imaginary grid, [`check_stieltjes`](docs/diagnostics.md#dense-samples-on-a-vertical-line) locates violations and bounds the sample changes needed to restore the inequalities.
 
+Its [causal reconstruction](https://github.com/rokzitko/SIAM-PT/blob/main/docs/causal.md) uses [`fit_spectral_weights`](docs/diagnostics.md#fitting-complex-frequency-samples) to fit both components of the dynamical self-energy at many frequencies with one nonnegative spectral measure of prescribed mass.
+
 The initial 0.1 series is under development. See the [coverage inventory](ROADMAP.md) and [diagnostic guide](docs/diagnostics.md).
 Licensed under [GPL-3.0-or-later](LICENSE).

@@ -5,6 +5,77 @@ import pytest
 import zeleno as z
 
 
+@pytest.mark.parametrize("ridge",[0.,.75])
+def test_complex_data_against_all_faces(ridge):
+    rng = np.random.default_rng(591)
+    points = np.array([-.3+.1j,.5j,1j,3j,.8+.25j])
+    k = 1/(points[:,None]-np.array([-2.,-.6,-.34,0.,.3,.8,1.3]))
+    sd = np.array([.15,.22,.07,.03,.13])
+    mass = 1.7
+    for _ in range(6):
+        data = k@rng.normal(.2,.3,k.shape[1])+sd*(rng.normal(size=5)+1j*rng.normal(size=5))
+        a = np.vstack([k.real/sd[:,None],k.imag/sd[:,None],ridge*np.eye(k.shape[1])])
+        b = np.r_[data.real/sd,data.imag/sd,np.zeros(k.shape[1])]
+        # Enumerate supports; the small saddle-point solves enforce mass
+        # with a Lagrange multiplier independently of the QR elimination.
+        candidates = []
+        for mask in itertools.product([False,True],repeat=k.shape[1]):
+            if not any(mask):
+                continue
+            c = a[:,mask]
+            row = np.ones((1,c.shape[1]))
+            system = np.block([[c.T@c,row.T],[row,np.zeros((1,1))]])
+            w = np.zeros(k.shape[1])
+            w[list(mask)] = np.linalg.solve(system,np.r_[c.T@b,mass])[:-1]
+            if min(w) >= 0:
+                candidates.append(w)
+        best = min(candidates,key=lambda v: np.linalg.norm(a@v-b))
+        fit = z.fit_spectral_weights(k.T,data,mass,sd,ridge)
+        w = np.array(fit.weights)
+        np.testing.assert_allclose(w,best,atol=5e-12,rtol=0.)
+        assert min(w) >= 0 and abs(sum(w)-mass) < 1e-15
+        residual = abs(k@w-data)/sd
+        assert fit.chi_square == pytest.approx(residual@residual,rel=1e-12)
+        assert fit.max_pull == pytest.approx(max(residual),rel=1e-12)
+        gradient = a.T@(a@w-b)
+        assert fit.gap == pytest.approx(w@gradient-mass*min(gradient),abs=2e-11)
+        assert 0 <= fit.gap < 2e-10
+
+
+def test_spectral_mixture_nearly_parallel_directions():
+    # The first edge gives (0,-1). An almost parallel edge halves the
+    # damping after the other two weights can readjust.
+    a = 1e8
+    k = [[a-1j],[-a-1j],[a+1]]
+    fit = z.fit_spectral_weights(k,[0j])
+    d = 2*a+1
+    p = (a*d+1)/(1+d*d)
+    np.testing.assert_allclose(fit.weights,[0.,1-p,p],atol=2e-15,rtol=0.)
+    assert fit.chi_square == pytest.approx((1-p)**2+(p*d-a)**2,abs=1e-14)
+
+
+def test_spectral_mixture_degeneracy_and_validation():
+    k = [[-1j],[-1j],[-2j]]
+    for ridge in (0.,.2):
+        fit = z.fit_spectral_weights(k,[-.5j],ridge=ridge)
+        assert sum(fit.weights) == pytest.approx(1.)
+        assert fit.weights[-1] == 0.
+        if ridge:
+            np.testing.assert_allclose(fit.weights,[.5,.5,0.],atol=1e-15)
+    zero = z.fit_spectral_weights(k,[.5j],mass=0.)
+    assert zero.weights == [0.]*3 and zero.chi_square == .25
+    assert z.fit_spectral_weights([[.5j]],[.5j]).gap == 0.
+    for basis,data in [([],[-1j]),(k,[]),([[1],[]],[1]),([[np.inf]],[1]),(k,[np.nan])]:
+        with pytest.raises(ValueError):
+            z.fit_spectral_weights(basis,data)
+    for kw in [dict(errors=[1,2]),dict(errors=[np.nan]),dict(errors=[-1]),dict(ridge=-1),
+               dict(mass=np.inf),dict(atol=0.),dict(limit=0)]:
+        with pytest.raises(ValueError):
+            z.fit_spectral_weights(k,[-1j],**kw)
+    with pytest.raises(RuntimeError,match="converge"):
+        z.fit_spectral_weights(k,[-1.4j],limit=1)
+
+
 def test_weighted_projection_with_pole_and_irregular_continuum():
     x = np.array([-2.,-.3,.2,1.])
     raw = np.array([-.2,.8,.4,-.05,.35])

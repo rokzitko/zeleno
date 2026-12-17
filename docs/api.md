@@ -1698,6 +1698,16 @@ Bounds on the central pole, closed window mass, exterior mass and empty half-gap
 <zeleno/bounds.hpp>
 ```
 
+### SpectralFit
+
+Nonnegative component weights, iteration count, data chi-square and largest complex residual in error units. The gap bounds the excess half-objective including the ridge in exact arithmetic.
+
+`weights`, `iterations`, `chi_square`, `max_pull`, `gap`.
+
+```text
+<zeleno/spectral_fit.hpp>
+```
+
 ### Spectrum
 
 Spectral representation of a scalar Green's function. The constructor from_bands admits independent meshes, algebraic thresholds and logarithmic singularities. Discrete poles enter the spectral integral with their residues, without broadening. A real argument selects the retarded boundary value.
@@ -2848,6 +2858,18 @@ Spectrum fermion_boson(const Spectrum &a, const Spectrum &b, double temperature,
 ```
 
 [Diagrams for a single level](../examples/local-diagrams/): `z.fermion_boson(a, b, t)`.
+
+### fit_spectral_weights
+
+Fit complex observations with real nonnegative weights summing to mass. Each basis row gives all responses of one unit-mass component. Errors weight the complex residuals; ridge multiplies the weights before squaring. The directional stopping tolerance is in weighted residual units.
+
+```text
+fit_spectral_weights(basis: Seq[Seq[complex]], values: Seq[complex], mass: float = 1.0, errors: Seq[float] = [], ridge: float = 0.0, atol: float = 1e-10, limit: int = 1000) -> SpectralFit
+<zeleno/spectral_fit.hpp>
+SpectralFit fit_spectral_weights(std::span<const std::vector<Complex>> basis, std::span<const Complex> values, double mass = 1., std::span<const double> errors = {}, double ridge = 0., double atol = 1e-10, size_t limit = 1000)
+```
+
+[Fit to frequency samples](../examples/spectral-fit/): `z.fit_spectral_weights(basis, g, errors=sd)`.
 
 ### fit_tail
 

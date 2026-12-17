@@ -27,6 +27,7 @@
 #include "power_band.hpp"
 #include "reconstruction.hpp"
 #include "samples.hpp"
+#include "spectral_fit.hpp"
 #include "spectrum.hpp"
 #include "spectrum_io.hpp"
 #include "sums.hpp"

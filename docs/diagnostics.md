@@ -392,6 +392,34 @@ The omitted lines must have nonpositive unconstrained predictions with the same 
 
 The central weight changes by three standard deviations and reaches the positivity boundary at zero. This constrained value does not establish an empty spectral interval at a significance of three standard deviations. In the [singlet reconstruction](../examples/matrix-nambu/) positivity constrains the eigenvalues. The restored anomalous entries are $-0.4$ and $+0.4$; replacing the negative entry by zero would violate the matrix sum rule.
 
+## Fitting complex frequency samples
+
+When the measured quantities are values of $G$ or of a dynamical self-energy, fit the *transforms* of positive unit-mass components. For the [three-line example](../examples/spectral-fit/), `basis[j][i]` is $K_{ij}=1/(z_i-E_j)$. More generally a row can contain the samples of a normalized continuum or a symmetry-related group of lines. Supply the responses in the same order as the observations, removing any known static term first.
+
+`fit_spectral_weights` minimizes
+
+$$
+\frac12\left(\chi^2+\rho^2\sum_j w_j^2\right),\qquad
+\chi^2=\sum_i\frac{|\sum_j K_{ij}w_j-f_i|^2}{\sigma_i^2},
+\qquad w_j\ge0,\quad\sum_j w_j=M .
+$$
+
+Here `values` gives $f_i$, `errors` gives positive scales $\sigma_i$ (default one), `mass` sets $M\ge0$ (default one) and `ridge` sets $\rho\ge0$ (default zero). Both parts of a complex residual use the same scale. Covariances do not enter. A positive ridge selects a unique solution, favoring a spread over component indices; changing the mesh changes this preference. The fit checks numerical inputs, not whether the supplied basis represents normalized positive measures. Only with such a basis do the same weights give a causal transform of mass $M$ everywhere.
+
+The `SpectralFit` result gives `weights` in component order, `chi_square` without the penalty, `max_pull` (the largest $|\sum_j K_{ij}w_j-f_i|/\sigma_i$), `iterations` and `gap`. To interpret the last number, stack real and imaginary parts, and let $c_j$ be the weighted residual for all mass on component $j$, including the extra entries $\rho M e_j$ for the penalty. The residual $r$ is a convex combination of these vectors. By convexity the objective exceeds its minimum by at most
+
+$$
+\mathrm{gap}=\max_j r\cdot(r-c_j)
+$$
+
+in exact arithmetic. This measures optimization error for the specified basis and observations. It gives no bound on a spectrum inferred from incomplete or inaccurate data.
+
+The [minimum-norm algorithm](https://doi.org/10.1007/BF01580381) starts with the closest vertex. A Householder QR solve minimizes the residual on the affine span of the active vertices. If a weight would go negative, the algorithm moves to the first zero weight, removes it and solves again.
+
+To add a component, project $c_j-r$ perpendicular to the current affine span, obtaining $d_j$. The active weights can readjust along this span. A nearly parallel edge can therefore produce a substantial improvement even if its direction alone gives a small derivative. Since $r$ is perpendicular to all active differences, $-r\cdot d_j=r\cdot(r-c_j)$. The code evaluates these products in the trailing QR coordinates; active vertices contribute zero to `gap`. Among resolved inactive directions it selects the largest positive $-r\cdot d_j/\lVert d_j\rVert$, stopping below `atol` (default $10^{-10}$ in weighted residual units) plus a roundoff allowance. `limit` bounds the outer iterations. A singular solve or failure to converge raises an exception. Large response norms can amplify rounding; even a zero reported gap does not certify the accuracy of rounded weights.
+
+The [SIAM-PT application](https://github.com/rokzitko/SIAM-PT/blob/main/docs/causal.md) uses real and imaginary frequencies in a single fit. Particle-hole symmetry is built into the components. The mass of the dynamical self-energy is $U^2/4$, whereas the resulting impurity propagator has unit mass.
+
 ## Extracting moments
 
 With Eigen, `fit_tail(z, values, count, constant=0)` determines complex coefficients in
