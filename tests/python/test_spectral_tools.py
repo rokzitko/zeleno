@@ -236,6 +236,50 @@ def test_pick_and_support():
         z.check_causality([0.],[1.])
 
 
+def test_pick_witness():
+    # Complex points and unequal uncertainties. Check the direction by
+    # an independent Hermitian solve, and attain the bound by changing G.
+    w = np.array([-.7+.3j, .5j, .4+.2j, 2+1j])
+    g = np.array([.3-.1j, -.4j, .8-.2j, .6-.4j])
+    e = np.array([.02,.04,.01,.03])
+    def pick(f):
+        return (f.conj()[None,:]-f[:,None])/(w[:,None]-w.conj()[None,:])
+    p = z.pick_witness(w,g,e)
+    assert p.status == z.Status.failed
+    h, b = np.array(p.direction), np.array(p.coefficients)
+    assert np.linalg.norm(h) == pytest.approx(1.,abs=2e-15)
+    assert p.value == pytest.approx(np.linalg.eigvalsh(pick(g))[0],abs=5e-15)
+    np.testing.assert_allclose(pick(g)@h,p.value*h,atol=5e-15,rtol=0.)
+    for sign in (-1,1):
+        f = g+sign*e*b.conj()/abs(b)
+        q = np.vdot(h,pick(f)@h)
+        assert q == pytest.approx(p.value+sign*p.bound,abs=5e-15)
+        assert q == pytest.approx((b@f).real,abs=5e-15)
+    # A two-line spectrum lies inside these disks.
+    f = .3/(w+.7)+.7/(w-2)
+    assert z.pick_witness(w,g,abs(f-g)).status != z.Status.failed
+    zero = z.pick_witness(w,np.zeros_like(w))
+    assert zero.value == zero.bound == 0 and np.linalg.norm(zero.direction) == 1
+    assert z.pick_witness([2j],[2+1j],[.1]).value == -.5
+    assert z.pick_witness([1j,1j],[-1j,-1j]).status != z.Status.failed
+    for scale in [1e-280,1e280]:
+        r = z.pick_witness(scale*w,g,e)
+        assert r.value*scale == pytest.approx(p.value,rel=1e-14)
+        assert r.bound*scale == pytest.approx(p.bound,rel=1e-14)
+    for args in [([],[]),([0.],[1j]),(w,g[:-1]),(w,g,[-1]*4),(w,g,[],np.inf)]:
+        with pytest.raises(ValueError):
+            z.pick_witness(*args)
+
+
+def test_pick_witness_underflow():
+    # One line of mass 156*t at zero. The exact form has a null direction,
+    # but rounding the individual products can give a negative subnormal.
+    t = np.nextafter(0.,1.)
+    assert z.pick_witness([1j,3j],[-156j*t,-52j*t]).status != z.Status.failed
+    # The disk includes the zero measure, even after division by 0.3.
+    assert z.pick_witness([.3j],[4j*t],[4*t]).status != z.Status.failed
+
+
 def test_stieltjes_margins():
     # A shifted vertical line through a positive, asymmetric spectrum.
     h = np.array([.01,.15,.25,.5,1.3,1.7,2.4,6.])
@@ -295,6 +339,8 @@ def test_consistency_matrix_formation():
     g = [1/(w-1) for w in pts]
     assert z.check_causality(pts,g).status != z.Status.failed
     assert z.check_causality(pts,[g[0],g[1]-1e-10]).status == z.Status.failed
+    assert z.pick_witness(pts,g).status == z.Status.inconclusive
+    assert z.pick_witness(pts,[g[0],g[1]-1e-10]).status == z.Status.failed
 
 
 @pytest.mark.parametrize("c,d", [(1.e8,1.),(-1.,2**-28)])

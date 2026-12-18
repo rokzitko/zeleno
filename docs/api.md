@@ -1395,6 +1395,16 @@ Density at zero and optional left and right crossing energies of its central pea
 <zeleno/analysis.hpp>
 ```
 
+### PickWitness
+
+Unit direction, complex coefficients, quadratic form, input bound, numerical tolerance and status for one scalar Pick inequality. The form is the real part of the coefficient dot product with the samples, without conjugation.
+
+`direction`, `coefficients`, `value`, `bound`, `tolerance`, `status`.
+
+```text
+<zeleno/causality.hpp>
+```
+
 ### Pole
 
 Discrete transition at a real energy. Its residue is the integrated spectral weight, which may be complex.
@@ -3575,6 +3585,18 @@ LehmannResult particle_pair(const Spectrum &a, const Spectrum &b, double tempera
 ```
 
 [Diagrams for a single level](../examples/local-diagrams/): `z.particle_pair(a, a, t)`.
+
+### pick_witness
+
+Test the scalar Pick inequality along a minimum eigenvector of the supplied samples. Absolute error bounds apply to each complex sample. Failure excludes every allowed correction. A pass applies only to this direction. The absolute tolerance is in quadratic-form units.
+
+```text
+pick_witness(points: Seq[complex], values: Seq[complex], errors: Seq[float] = [], atol: float = 0.0) -> PickWitness
+<zeleno/causality.hpp>
+PickWitness pick_witness(std::span<const Complex> points, std::span<const Complex> values, std::span<const double> errors = {}, double atol = 0.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.pick_witness(points, values, [error, error])`.
 
 ### project_damping
 

@@ -52,6 +52,22 @@ void checks(nb::module_ &m, const char *pick, const char *moments, const char *s
 void bind_spectral(nb::module_ &m) {
   const nb::call_guard<nb::gil_scoped_release> release;
   checks<Complex,GF>(m,"check_causality","check_moments","check_samples","check_joint");
+  nb::class_<PickWitness>(m,"PickWitness",
+    "Unit direction, complex coefficients, quadratic form, input bound, numerical tolerance and status "
+    "for one scalar Pick inequality. The form is the real part of the coefficient dot product with "
+    "the samples, without conjugation.")
+    .def_ro("direction",&PickWitness::direction)
+    .def_ro("coefficients",&PickWitness::coefficients)
+    .def_ro("value",&PickWitness::value)
+    .def_ro("bound",&PickWitness::bound)
+    .def_ro("tolerance",&PickWitness::tolerance)
+    .def_ro("status",&PickWitness::status);
+  m.def("pick_witness",[](const Data &z, const Data &g, const Grid &err, Real atol) {
+    return pick_witness(z,g,err,atol);
+  },"points"_a,"values"_a,"errors"_a=Grid{},"atol"_a=0.,release,
+    "Test the scalar Pick inequality along a minimum eigenvector of the supplied samples. Absolute "
+    "error bounds apply to each complex sample. Failure excludes every allowed correction. A pass "
+    "applies only to this direction. The absolute tolerance is in quadratic-form units.");
   m.def("check_stieltjes",[](const Grid &h, const Data &g, size_t k, const Grid &err, Real atol) {
     return check_stieltjes(h,g,k,err,atol);
   },"eta"_a,"values"_a,"max_order"_a=4,"errors"_a=Grid{},"atol"_a=0.,release,

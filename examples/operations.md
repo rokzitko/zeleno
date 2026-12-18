@@ -118,6 +118,7 @@ explicit C++ calls on named, typed objects and optional TRIQS calls in the sourc
 | `occupation_bounds` | [spectral-bounds](spectral-bounds/) | [spectral-bounds](spectral-bounds/) |
 | `particle_hole` | [local-diagrams](local-diagrams/) | [local-diagrams](local-diagrams/) |
 | `particle_pair` | [local-diagrams](local-diagrams/) | [local-diagrams](local-diagrams/) |
+| `pick_witness` | [causal-samples](causal-samples/) | [causal-samples](causal-samples/) |
 | `project_damping` | [matrix](matrix/) | [matrix](matrix/) |
 | `propagate` | — | [fit-errors](fit-errors/) |
 | `propagate_dyson` | — | [fit-errors](fit-errors/) |

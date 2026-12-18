@@ -9,6 +9,8 @@ $$
 
 Its smaller eigenvalue is $(\mathrm{tr}\thinspace P-\sqrt{(\mathrm{tr}\thinspace P)^2-4\det P})/2$. For $y=-0.1$ the determinant is $-7/1200$. Each sample separately has the causal sign, but they cannot both be exact. Allowing an absolute error of $0.03$ at each point makes the eigenvalue test inconclusive.
 
+For the same errors, `pick_witness` tests just the direction of the minimum eigenvector. At $y=-0.1$ this is proportional to $(9,-14-\sqrt{277})$. After normalization the quadratic form is $-0.010722$ and can increase by at most 0.006824. It therefore stays negative even if both samples change.
+
 The [vertical-line test](../../docs/diagnostics.md#dense-samples-on-a-vertical-line) `check_stieltjes` resolves this case even with those errors. The product $-\eta\,\mathrm{Im}\thinspace G(i\eta)$ must be nondecreasing. Its change from $\eta=1$ to 3 is $-3y-0.5=-0.2$. Dividing by $3+1$ gives the reported margin $-0.05$. Even if both errors act in the favorable direction, 0.03 per sample is insufficient.
 
 As an independent reference, two lines of equal weight at $\pm1$ give $G(z)=z/(z^2-1)$. Check $G^R(0)=0$ along with both imaginary-axis samples. The second row passes the Pick test but disagrees with this particular reference. The moments $(1,0,1)$ saturate $M_2\le D^2 M_0$ for support $[-D,D]$ at $D=1$ and violate it for $D=0.9$.

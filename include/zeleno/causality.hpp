@@ -9,11 +9,23 @@ namespace detail {
 
 // Cyclic Hermitian Jacobi for the small dense consistency tests. Phase
 // the first column of each pair before applying a real plane rotation.
-inline double minimum_eigenvalue(std::vector<Complex> a, size_t n) {
+inline double minimum_eigenvalue(std::vector<Complex> a, size_t n, std::span<Complex> direction = {}) {
   double scale = 0.;
   for (auto v : a) scale = std::max(scale,magnitude(v));
-  if (!scale) return 0.;
+  if (!scale) {
+    if (!direction.empty()) {
+      std::fill(direction.begin(),direction.end(),0.);
+      direction[0] = 1.;
+    }
+    return 0.;
+  }
   for (auto &v : a) v /= scale;
+  // Store eigenvectors in rows only when a direction is requested.
+  std::vector<Complex> vectors;
+  if (!direction.empty()) {
+    vectors.resize(n*n);
+    for (size_t i = 0; i < n; ++i) vectors[i*n+i] = 1.;
+  }
   for (int sweep = 0; sweep < 64; ++sweep) {
     bool done = true;
     for (size_t p = 0; p < n; ++p) for (size_t q = p+1; q < n; ++q) {
@@ -32,14 +44,25 @@ inline double minimum_eigenvalue(std::vector<Complex> a, size_t n) {
         a[p*n+k] = std::conj(a[k*n+p]);
         a[q*n+k] = std::conj(a[k*n+q]);
       }
+      if (!direction.empty()) for (size_t k = 0; k < n; ++k) {
+        const auto x = vectors[p*n+k]*phase, y = vectors[q*n+k];
+        vectors[p*n+k] = c*x-s*y;
+        vectors[q*n+k] = s*x+c*y;
+      }
       a[p*n+p] -= t*r;
       a[q*n+q] += t*r;
       a[p*n+q] = a[q*n+p] = 0.;
     }
     if (done) {
-      double v = a[0].real();
-      for (size_t k = 1; k < n; ++k) v = std::min(v,a[k*n+k].real());
-      return checked(v*scale).real();
+      size_t i = 0;
+      for (size_t k = 1; k < n; ++k) if (a[k*n+k].real() < a[i*n+i].real()) i = k;
+      if (!direction.empty()) {
+        double norm = 0.;
+        for (size_t k = 0; k < n; ++k) norm += std::norm(vectors[i*n+k]);
+        const double inv = 1./std::sqrt(norm);
+        for (size_t k = 0; k < n; ++k) direction[k] = vectors[i*n+k]*inv;
+      }
+      return checked(a[i*n+i].real()*scale).real();
     }
   }
   throw std::runtime_error("Causality eigensystem did not converge");
@@ -155,10 +178,16 @@ Finding positivity(std::string name, size_t count, size_t d, F value, E error, d
 }
 
 template<class V>
-Finding pick_test(std::span<const Complex> z, std::span<const V> g, std::span<const double> errors, double atol) {
+size_t check_pick_data(std::span<const Complex> z, std::span<const V> g, std::span<const double> errors, double atol) {
   const auto d = check_data(g,errors,atol);
   require(g.size() == z.size(),"Frequency and sample counts differ");
   for (auto w : z) require(finite(w) && w.imag() > 0,"Pick points must be in the upper half-plane");
+  return d;
+}
+
+template<class V>
+Finding pick_test(std::span<const Complex> z, std::span<const V> g, std::span<const double> errors, double atol) {
+  const auto d = check_pick_data(z,g,errors,atol);
   std::vector<double> scale;
   for (const auto &v : g) scale.push_back(4*std::numeric_limits<double>::epsilon()*magnitude(v));
   return positivity("Pick matrix",g.size(),d,[&](size_t i, size_t j, size_t p, size_t q) {
@@ -311,6 +340,57 @@ inline Finding check_causality(std::span<const Complex> points, std::span<const 
                                std::span<const double> errors = {}, double atol = 0.) {
   return detail::pick_test(points,values,errors,atol);
 }
+
+struct PickWitness {
+  std::vector<Complex> direction, coefficients;
+  double value, bound, tolerance;
+  Status status;
+};
+
+// For fixed unit h, h^* P h = Re sum_i coefficients[i] G_i. Bound
+// this one quadratic form, not the movement of all eigenvalues.
+inline PickWitness pick_witness(std::span<const Complex> points, std::span<const Complex> values,
+                                std::span<const double> errors = {}, double atol = 0.) {
+  detail::check_pick_data(points,values,errors,atol);
+  const size_t n = points.size();
+  detail::require(n <= std::vector<Complex>().max_size()/n,"Pick matrix too large");
+  auto gap = [&](size_t i, size_t j) { return detail::checked(points[i]-std::conj(points[j])); };
+  auto entry = [&](size_t i, size_t j) { return (std::conj(values[j])-values[i])/gap(i,j); };
+  std::vector<Complex> a(n*n), h(n), b(n);
+  for (size_t i = 0; i < n; ++i) for (size_t j = 0; j < n; ++j) a[i*n+j] = entry(i,j);
+  detail::minimum_eigenvalue(std::move(a),n,h);
+
+  // Evaluate the form again at the actual direction, retaining the
+  // differences in P to cancel any common real constant. In the error
+  // bound collect all occurrences of the same sample before taking abs.
+  detail::Sum form;
+  double bound = 0., scale = 0., formation = 0.;
+  const double eps = std::numeric_limits<double>::epsilon();
+  const double tiny = 8*std::numeric_limits<double>::denorm_min();
+  for (size_t i = 0; i < n; ++i) {
+    const double e = errors.empty() ? 0. : errors[i];
+    // At underflow each of the n terms can lose an absolute ulp,
+    // both in the form and in the coefficient multiplied by e.
+    formation += n*tiny*(1.+e);
+    detail::Sum coefficient;
+    for (size_t j = 0; j < n; ++j) {
+      const auto term = std::conj(h[i])*(entry(i,j)*h[j]);
+      const auto r = std::conj(h[i])*(h[j]/gap(i,j));
+      form += term;
+      coefficient += r;
+      scale += std::abs(term)+2*std::abs(r)*e;
+      if (i != j) formation += (8*eps*std::abs(values[i])+tiny)*std::abs(r);
+    }
+    b[i] = detail::checked(-2.*coefficient.value());
+    bound += std::abs(b[i])*e;
+  }
+  const double v = form.value().real();
+  const double rounding = 32*n*eps*scale+formation;
+  const double tol = detail::checked(atol+rounding).real();
+  const auto status = v < -bound-tol ? Status::fail : v+atol >= bound+rounding ? Status::pass : Status::inconclusive;
+  return {std::move(h),std::move(b),v,detail::checked(bound).real(),tol,status};
+}
+
 // Scalar samples on one vertical line. In x = eta^2, -Im G/eta is a
 // Stieltjes transform; -eta Im G has alternating differences starting
 // with a nonnegative first difference. No particle-hole symmetry needed.

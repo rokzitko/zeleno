@@ -13,6 +13,8 @@ int main() {
   for (auto [y,error] : zeleno::read_table<double,double>("input.dat")) {
     std::vector<zeleno::Complex> z{{0,1},{0,3}}, g{{0,-.5},{0,y}};
     const auto p = zeleno::check_causality(z,g,std::vector<double>{error,error});
+    const auto w = zeleno::pick_witness(z,g,std::vector{error,error});
+    if (std::abs(w.value-*p.value) > 1e-15 || (w.status == Status::fail) != (y == -.1)) return 1;
     const auto h = zeleno::check_stieltjes(std::vector{1.,3.},g,1,std::vector{error,error}).back();
     if (std::abs(*h.value-(-3*y-.5)/4) > 1e-15 || (h.status == Status::fail) != (y == -.1)) return 1;
     const auto joint = zeleno::check_joint(z,g,m,{},std::vector<double>{error,error}).back();

@@ -4,6 +4,21 @@
 
 using namespace zeleno;
 
+TEST_CASE("A fixed Pick direction excludes uncertain samples") {
+  const std::vector<Complex> w{{0.,1.},{0.,3.}}, g{{0.,-.5},{0.,-.1}};
+  const auto p = pick_witness(w,g,std::vector{.03,.03});
+  // P = [[30,9],[9,2]]/60. Its determinant stays negative even
+  // with errors .03: the product 3*(-Im G(3i)) cannot reach -Im G(i).
+  CHECK(std::abs(p.value-(16-std::sqrt(277.))/60) < 1e-15);
+  CHECK(p.status == Status::fail);
+  CHECK(pick_witness(w,g,std::vector{.05,.05}).status == Status::inconclusive);
+  CHECK(pick_witness(w,g,{},.02).status == Status::pass);
+  CHECK(std::abs(std::norm(p.direction[0])+std::norm(p.direction[1])-1.) < 1e-15);
+  CHECK(std::abs((p.coefficients[0]*g[0]+p.coefficients[1]*g[1]).real()-p.value) < 1e-15);
+  CHECK(std::abs(p.bound-.03*(std::abs(p.coefficients[0])+std::abs(p.coefficients[1]))) < 1e-16);
+  CHECK_THROWS(pick_witness(w,g,std::vector{.03}));
+}
+
 TEST_CASE("Vertical-line positivity detects curvature missed by adjacent pairs") {
   // eta (-Im G) = .5, .6, .84 increases, but its slopes in eta^2
   // increase as well: 1/30 followed by .048, violating concavity.

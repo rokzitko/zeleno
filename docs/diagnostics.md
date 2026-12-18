@@ -66,7 +66,7 @@ $$
 
 ## Can the data come from one positive measure?
 
-One can test off-axis samples, moments, their joint consistency or agreement with a specified function. The tests return a `Finding` or a list of findings (`Report` in C++). The scalar functions are in `<zeleno/causality.hpp>`. The `matrix_check_causality`, `matrix_check_moments`, `matrix_check_joint` and `matrix_check_samples` counterparts use `<zeleno/matrix_causality.hpp>` and the same orbital basis at every frequency.
+One can test off-axis samples, moments, their joint consistency or agreement with a specified function. The `check_` routines return a `Finding` or a list of findings (`Report` in C++). The scalar functions are in `<zeleno/causality.hpp>`. The `matrix_check_causality`, `matrix_check_moments`, `matrix_check_joint` and `matrix_check_samples` counterparts use `<zeleno/matrix_causality.hpp>` and the same orbital basis at every frequency.
 
 ### Causality at several frequencies
 
@@ -89,6 +89,30 @@ print(z.check_causality(points,values,[.03,.03]).status)  # inconclusive
 ```
 
 In this [two-sample test](../examples/causal-samples/) the determinant is $-7/1200$. A failed test rules out an exact positive-measure representation within the stated tolerances. A pass alone does not impose the mass, high-frequency behavior, support or agreement with independent data. In particular a real constant passes. Remove growing polynomial terms before testing a decaying propagator. Do not apply this positivity criterion to a generic signed commutator or to an individual off-diagonal matrix element.
+
+### A direction that excludes uncertain samples
+
+The row-sum estimate in `check_causality` bounds changes of **every** eigenvalue. To disprove positivity it suffices to find **one** direction whose quadratic form stays negative. For scalar data, `pick_witness` chooses a unit eigenvector $h$ for the smallest eigenvalue of the observed Pick matrix. Hold $h$ fixed as the samples vary. With $R_{ij}=1/(z_i-\bar z_j)$, the identity $R^\dagger=-R$ gives
+
+$$
+q=h^\dagger P h=\mathrm{Re}\sum_i b_i G_i,\qquad
+b_i=-2\bar h_i(Rh)_i,\qquad
+|\delta q|\le B_h=\sum_i |b_i|e_i
+$$
+
+for $|\delta G_i|\le e_i$. This is an exact linear relation in the samples. In particular it collects all occurrences of $G_i$ **before** taking the absolute value. Independent complex disks attain the upper shift by choosing $\delta G_i=e_i\bar b_i/|b_i|$ for each nonzero coefficient. Correlations can only reduce the set of allowed shifts.
+
+```python
+import zeleno as z
+
+p = z.pick_witness([1j,3j],[-.5j,-.1j],[.03,.03])
+print(p.value, p.bound, p.status)  # -0.010722, 0.006824, failed
+print(-p.value/sum(map(abs,p.coefficients)))  # 0.047139
+```
+
+The `PickWitness` record gives $h,b,q,B_h$ as `direction`, `coefficients`, `value`, `bound`. When $q<0$, at least one sample must move by $-q/\sum_i|b_i|$ or more to restore positivity. This lower bound need not be optimal. Degenerate eigenvalues admit different directions. In the example the vertical-line test below gives the stronger bound 0.05. The [SIAM-PT application](https://github.com/rokzitko/SIAM-PT/blob/main/docs/satellites.md) needs points on several lines: each of two sample sets passes separately, but their union fails.
+
+The code evaluates $q$ again from the sample differences at the computed $h$. Its sign test uses `atol` in units of $q$ and an estimate $r$ of roundoff in the form and bound, including the formation of off-diagonal differences. `tolerance` is `atol` plus $r$. A value below $-B_h-\mathrm{atol}-r$ fails; one at least $B_h-\mathrm{atol}+r$ passes. Intermediate results are inconclusive. A pass concerns only this direction. Use `check_causality` for the whole matrix. Storing the eigenvectors adds one dense complex matrix.
 
 ### Dense samples on a vertical line
 
