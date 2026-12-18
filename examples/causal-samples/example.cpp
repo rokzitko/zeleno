@@ -10,6 +10,10 @@ int main() {
     if (p.status != Status::pass) return 1;
   if (zeleno::check_moments(m,zeleno::Interval{-.9,.9}).back().status != Status::fail)
     return 1;
+  const auto d = zeleno::pick_disk(std::vector<zeleno::Complex>{{0,1}},
+                                  std::vector<zeleno::Complex>{{0,-.5}},{0,3});
+  if (std::abs(d.center+zeleno::Complex(0,7./30)) > 1e-15 || std::abs(d.radius-1./15) > 1e-15)
+    return 1;
   for (auto [y,error] : zeleno::read_table<double,double>("input.dat")) {
     std::vector<zeleno::Complex> z{{0,1},{0,3}}, g{{0,-.5},{0,y}};
     const auto p = zeleno::check_causality(z,g,std::vector<double>{error,error});

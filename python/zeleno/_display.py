@@ -19,7 +19,7 @@ def _record(result):
 
 def install_reprs(core):
     for name in (
-        "Pole Transition Finding PickWitness TailEstimate DysonResult DysonSeries SelfEnergyScan EstimatorComparison "
+        "Pole Transition Finding PickDisk PickWitness TailEstimate DysonResult DysonSeries SelfEnergyScan EstimatorComparison "
         "LowEnergy LowEnergyScan LowEnergySecant Suppression CompletedTransform Reconstruction BathSeparation "
         "AdaptiveResult AdaptivePole Projection MatrixPole MatrixEstimate MatrixDysonResult MatrixBathSeparation "
         "MatrixCompletedTransform MatrixReconstruction TailFit Band MatrixBand Spectrum MatrixSpectrum "

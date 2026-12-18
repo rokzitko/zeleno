@@ -1395,6 +1395,16 @@ Density at zero and optional left and right crossing energies of its central pea
 <zeleno/analysis.hpp>
 ```
 
+### PickDisk
+
+Center and radius in complex sample units of the disk from the joint mass and frequency test.
+
+`center`, `radius`.
+
+```text
+<zeleno/causality.hpp>
+```
+
 ### PickWitness
 
 Unit direction, complex coefficients, quadratic form, input bound, numerical tolerance and status for one scalar Pick inequality. The form is the real part of the coefficient dot product with the samples, without conjugation.
@@ -3585,6 +3595,18 @@ LehmannResult particle_pair(const Spectrum &a, const Spectrum &b, double tempera
 ```
 
 [Diagrams for a single level](../examples/local-diagrams/): `z.particle_pair(a, a, t)`.
+
+### pick_disk
+
+Constrain one new scalar upper-half-plane value given exact samples and positive spectral mass. Remove static terms. Empty samples give the mass-only disk. The known joint Gram matrix must be numerically positive definite; singular or unresolved inputs raise ValueError. The radius does not include sample uncertainty or roundoff.
+
+```text
+pick_disk(points: Seq[complex], values: Seq[complex], target: complex, mass: float = 1.0) -> PickDisk
+<zeleno/causality.hpp>
+PickDisk pick_disk(std::span<const Complex> points, std::span<const Complex> values, Complex target, double mass = 1.)
+```
+
+[Pick and moment tests](../examples/causal-samples/): `z.pick_disk([1j], [-0.5j], 3j)`.
 
 ### pick_witness
 

@@ -211,5 +211,7 @@ Run `python -m zeleno.validate` after installing the Python package. The [scient
 
 Its [causal reconstruction](https://github.com/rokzitko/SIAM-PT/blob/main/docs/causal.md) uses [`fit_spectral_weights`](docs/diagnostics.md#fitting-complex-frequency-samples) to fit both components of the dynamical self-energy at many frequencies with one nonnegative spectral measure of prescribed mass. In the [Hubbard satellite calculation](https://github.com/rokzitko/SIAM-PT/blob/main/docs/satellites.md), [`pick_witness`](docs/diagnostics.md#a-direction-that-excludes-uncertain-samples) bounds the changes necessary to make two sets of complex samples consistent with each other.
 
+The [sixteenth-order study](https://github.com/rokzitko/SIAM-PT/blob/main/docs/sixteenth.md) uses an independent open-line integrator. Its [resolution tests](https://github.com/rokzitko/SIAM-PT/blob/main/docs/resolution.md) use [`pick_disk`](docs/diagnostics.md#one-unknown-frequency) to bound the broadened spectrum at an unsampled frequency given the spectral mass and exact complex samples.
+
 The initial 0.1 series is under development. See the [coverage inventory](ROADMAP.md) and [diagnostic guide](docs/diagnostics.md).
 Licensed under [GPL-3.0-or-later](LICENSE).

@@ -52,6 +52,17 @@ void checks(nb::module_ &m, const char *pick, const char *moments, const char *s
 void bind_spectral(nb::module_ &m) {
   const nb::call_guard<nb::gil_scoped_release> release;
   checks<Complex,GF>(m,"check_causality","check_moments","check_samples","check_joint");
+  nb::class_<PickDisk>(m,"PickDisk",
+    "Center and radius in complex sample units of the disk from the joint mass and frequency test.")
+    .def_ro("center",&PickDisk::center)
+    .def_ro("radius",&PickDisk::radius);
+  m.def("pick_disk",[](const Data &z, const Data &g, Complex target, Real mass) {
+    return pick_disk(z,g,target,mass);
+  },"points"_a,"values"_a,"target"_a,"mass"_a=1.,release,
+    "Constrain one new scalar upper-half-plane value given exact samples and positive spectral mass. "
+    "Remove static terms. Empty samples give the mass-only disk. The known joint Gram matrix must be "
+    "numerically positive definite; singular or unresolved inputs raise ValueError. The radius does "
+    "not include sample uncertainty or roundoff.");
   nb::class_<PickWitness>(m,"PickWitness",
     "Unit direction, complex coefficients, quadratic form, input bound, numerical tolerance and status "
     "for one scalar Pick inequality. The form is the real part of the coefficient dot product with "

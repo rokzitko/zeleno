@@ -4,6 +4,23 @@
 
 using namespace zeleno;
 
+TEST_CASE("One exact sample and the mass constrain a second frequency") {
+  // X=1/(1+E^2) has mean 1/2. For Y=3X/(1+8X), the chord and
+  // Jensen's inequality give 1/6 <= mean Y <= 3/10.
+  const std::vector<Complex> w{{0.,1.}}, g{{0.,-.5}};
+  const auto d = pick_disk(w,g,{0.,3.});
+  CHECK(std::abs(d.center-Complex(0.,-7./30)) < 2e-16);
+  CHECK(std::abs(d.radius-1./15) < 1e-16);
+  const auto same = pick_disk(w,g,w.front());
+  CHECK(same.center == g.front());
+  CHECK(same.radius == 0.);
+  const auto mass = pick_disk({},{},{-1.,2.},3.);
+  CHECK(mass.center == Complex(0.,-.75));
+  CHECK(mass.radius == .75);
+  CHECK_THROWS(pick_disk(w,g,w.front(),.5)); // singular even at a known point
+  CHECK_THROWS(pick_disk(w,g,{1.,0.}));
+}
+
 TEST_CASE("A fixed Pick direction excludes uncertain samples") {
   const std::vector<Complex> w{{0.,1.},{0.,3.}}, g{{0.,-.5},{0.,-.1}};
   const auto p = pick_witness(w,g,std::vector{.03,.03});

@@ -5,6 +5,8 @@ s = z.Spectrum.from_poles([z.Pole(-1,.5),z.Pole(1,.5)])
 moments = [s.moment(k) for k in range(3)]
 assert all(p.status == z.Status.passed for p in z.check_moments(moments,(-1,1)))
 assert z.check_moments(moments,(-.9,.9))[-1].status == z.Status.failed
+d = z.pick_disk([1j],[-.5j],3j)
+assert abs(d.center+7j/30) < 1e-15 and abs(d.radius-1/15) < 1e-15
 for y, error in np.loadtxt("input.dat"):
     points, values = [1j,3j], [-.5j,1j*y]
     p = z.check_causality(points,values,[error,error])

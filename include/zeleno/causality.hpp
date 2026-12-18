@@ -341,6 +341,125 @@ inline Finding check_causality(std::span<const Complex> points, std::span<const 
   return detail::pick_test(points,values,errors,atol);
 }
 
+struct PickDisk {
+  Complex center;
+  double radius;
+};
+
+// Joint Gram test with one unknown scalar sample and a known spectral
+// mass. Scale each resolvent by its own height and the measure by 1/M.
+inline PickDisk pick_disk(std::span<const Complex> points, std::span<const Complex> values,
+                          Complex target, double mass = 1.) {
+  detail::require(detail::finite(target) && target.imag() > 0. && std::isfinite(mass) && mass > 0.,
+                  "Expected an upper-half-plane target and positive finite mass");
+  if (!points.empty() || !values.empty()) detail::check_pick_data(points,values,{},0.);
+  const size_t n = points.size()+1;
+  detail::require(n && n <= std::vector<Complex>().max_size()/n,"Joint Gram matrix too large");
+  const double y = target.imag();
+  auto scale = [](Complex x, double num, double den, int exponent = 0) {
+    int i, j;
+    const double r = std::frexp(num,&i)/std::frexp(den,&j);
+    auto part = [&](double v) {
+      int k;
+      const double m = std::frexp(v,&k);
+      return std::ldexp(m*r,i-j+k+exponent);
+    };
+    return detail::checked({part(x.real()),part(x.imag())});
+  };
+  std::vector<Complex> s(n), l(n*n);
+  for (size_t i = 1; i < n; ++i) {
+    s[i] = scale(values[i-1],points[i-1].imag(),mass);
+    detail::require(std::norm(s[i]) < -s[i].imag(),"Unresolved or incompatible sample and mass");
+  }
+  // Form dimensionless gaps before complex division. The sum of the
+  // heights can overflow, or rounding products of subnormals can change
+  // a ratio of order unity. Subtract nearby coordinates before scaling.
+  struct Ratios { Complex left, right; double distance; };
+  auto ratios = [](Complex u, Complex v) {
+    double x = u.real()-v.real(), a = u.imag(), b = v.imag();
+    if (!std::isfinite(x)) {
+      x = .5*u.real()-.5*v.real();
+      a *= .5;
+      b *= .5;
+    }
+    const double r = std::max({std::abs(x),a,b});
+    const Complex gap(x/r,a/r+b/r);
+    return Ratios{(a/r)/gap,(b/r)/gap,std::abs(Complex(x/r,(a-b)/r)/gap)};
+  };
+  auto entry = [&](size_t i, size_t j) -> Complex {
+    if (!j) return i ? s[i] : 1.;
+    if (i == j) return -s[i].imag();
+    const auto gap = ratios(points[i-1],points[j-1]);
+    return gap.left*std::conj(s[j])-gap.right*s[i];
+  };
+  // Require a resolved positive matrix before solving the unshifted
+  // problem. A singular Gram matrix need not mean inconsistent data.
+  for (double shift : {32*n*std::numeric_limits<double>::epsilon(),0.}) {
+    for (size_t i = 0; i < n; ++i) for (size_t j = 0; j <= i; ++j) {
+      detail::Sum sum;
+      sum += entry(i,j);
+      for (size_t k = 0; k < j; ++k) sum += -l[i*n+k]*std::conj(l[j*n+k]);
+      if (i == j) {
+        const double pivot = sum.value().real()-shift;
+        detail::require(pivot > 0.,"Expected a resolved positive definite joint Gram matrix");
+        l[i*n+i] = std::sqrt(pivot);
+      } else l[i*n+j] = sum.value()/l[j*n+j].real();
+    }
+  }
+  // In units v=2y G(target)/M the last column above the diagonal
+  // is a + b conj(v). Solve with the Cholesky factor, never the inverse.
+  std::vector<Complex> a(n), b(n);
+  b[0] = 1.;
+  double product = 1.;
+  size_t anchor = 0;
+  double nearest = std::sqrt(std::numeric_limits<double>::epsilon());
+  for (size_t i = 1; i < n; ++i) {
+    const auto z = points[i-1];
+    if (z == target) return {values[i-1],0.};
+    const auto gap = ratios(z,target);
+    if (gap.distance < nearest) {
+      if (anchor) product *= nearest;
+      anchor = i;
+      nearest = gap.distance;
+    } else product *= gap.distance;
+    b[i] = gap.left;
+    a[i] = gap.right;
+  }
+  // Near z_k subtract the known Gram column before solving. For
+  // v_k=2y G(z_k)/M, a+b conj(v_k) equals (2y/Im z_k) A[:,k]
+  // plus conj((target-z_k)/Im z_k) times the new right-hand side.
+  const auto bk = b[anchor];
+  for (size_t i = 1; i < n; ++i) a[i] = 2.*(anchor ? entry(i,anchor) : -s[i])*a[i];
+  detail::Sum norm, cross;
+  for (size_t i = 0; i < n; ++i) {
+    for (size_t j = 0; j < i; ++j) {
+      a[i] -= l[i*n+j]*a[j];
+      b[i] -= l[i*n+j]*b[j];
+    }
+    a[i] /= l[i*n+i].real();
+    b[i] /= l[i*n+i].real();
+    norm += std::norm(b[i]);
+    cross += std::conj(b[i])*a[i];
+  }
+  // The discriminant equals the squared Blaschke product. Taking
+  // the difference of two quadratic forms loses it near a data point.
+  const double d = norm.value().real();
+  if (anchor) {
+    // Factor the displacement out of both the center correction and
+    // the remaining Blaschke factor. Its ratio to Im z_k can underflow.
+    const auto z = points[anchor-1], h = target-z;
+    int i, j;
+    std::frexp(std::max(std::abs(h.real()),std::abs(h.imag())),&i);
+    const auto step = Complex(std::ldexp(h.real(),-i),std::ldexp(h.imag(),-i))/std::frexp(z.imag(),&j);
+    const auto change = step*std::conj(Complex(0.,1.)*std::conj(bk)+cross.value());
+    const auto center = values[anchor-1]-scale(.5*change/d,mass,y,i-j);
+    const auto radius = .5*std::abs(step)*std::abs(bk)*product/d;
+    return {detail::checked(center),scale(radius,mass,y,i-j).real()};
+  }
+  const auto center = std::conj(Complex(0.,1.)-cross.value())/d;
+  return {scale(.5*center,mass,y),scale(.5*product/d,mass,y).real()};
+}
+
 struct PickWitness {
   std::vector<Complex> direction, coefficients;
   double value, bound, tolerance;

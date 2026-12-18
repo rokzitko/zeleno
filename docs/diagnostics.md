@@ -182,6 +182,39 @@ The upper right block is $R^\dagger$. Positivity follows by integrating the squa
 
 Use all polynomial rows with $2s+\deg p\le m$; if none fit, the weighted Pick block can still be tested. Without a support constraint, a final odd order adds no row to the Gram matrix. A pass of these finite tests neither proves existence nor selects a unique measure. Use energies of order unity: for $x=(E-c)/D$ the probe becomes $(z-c)/D$, the sample $DG(z)$, and moments are taken in $x$.
 
+### One unknown frequency
+
+How much can a broadened spectrum vary if its mass and several complex values are fixed? For a scalar Cauchy transform of a positive measure, `pick_disk` gives a disk of possible values at $w=\omega+iy$, $y>0$. This is a one-point [Pick interpolation](https://doi.org/10.1007/BF01456817) problem with a mass constraint. The `PickDisk` fields `center` and `radius` are in units of $G$. Project onto the imaginary axis to bound the Lorentzian average $-\mathrm{Im}\thinspace G(w)/\pi$:
+
+```python
+import zeleno as z
+
+d = z.pick_disk([1j],[-.5j],3j,mass=1.)
+print(-d.center.imag-d.radius,-d.center.imag+d.radius)  # 1/6, 3/10 before division by pi
+```
+
+Let $A$ be the joint Gram matrix above with just $M_0=M>0$ and $n$ samples. To add $v=G(w)$, append the column $a+b\bar v$ and diagonal $-\mathrm{Im}\thinspace v/y$, where
+
+$$
+a_0=0,\quad b_0=1,\quad b_j=\frac{1}{z_j-\bar w},\quad a_j=-G_j b_j
+\qquad (1\le j\le n).
+$$
+
+For $A>0$ the Schur complement must be nonnegative. Put $D=b^\dagger A^{-1}b$, $F=b^\dagger A^{-1}a$. Completing the square gives $|v-C|\le R$ with
+
+$$
+C=\frac{\overline{i/(2y)-F}}{D},\qquad
+R=\frac{1}{2yD}\prod_{j=1}^n\left|\frac{z_j-w}{z_j-\bar w}\right|.
+$$
+
+The product avoids cancellation near any sample. To see the identity, set $T=\mathrm{diag}(1,(z_j-w)/(z_j-\bar w))$. Direct substitution gives $TAT^\dagger=A+2iy(ab^\dagger-ba^\dagger)$. Taking the determinant relative to $A$ reduces the right side to a two-dimensional determinant, $4y^2(|i/(2y)-F|^2-Da^\dagger A^{-1}a)$.
+
+Very close to $z_k$, the solver also factors $w-z_k$ out of $C-G_k$ and its magnitude out of $R$. Keeping the exponent of the displacement separate until the final rescaling avoids a spurious zero radius when $|w-z_k|/\mathrm{Im}\thinspace z_k$ underflows.
+
+Every **interior** value is realizable. Choose vectors $\phi_0,\ldots,\phi_{n+1}$ with the augmented Gram matrix, using $z_{n+1}=w$. The prescription $H\phi_j=\bar z_j\phi_j-\phi_0$ for $j>0$ is Hermitian on their span by the Pick identity. Complete it to a Hermitian matrix by choosing the remaining diagonal element real in an orthonormal basis. The spectral measure of $\phi_0$ has mass $M$ and all the specified values. Some boundary values are only limits, as in the [two-sample calculation](../examples/causal-samples/). Separate disks at several targets need not be simultaneously attainable.
+
+Empty input gives $C=-iM/(2y)$, $R=M/(2y)$. A known target gives its sample and zero radius. The known matrix must be numerically positive definite even in that case. The code scales each resolvent by its height and the measure by $1/M$, checks Cholesky factorization after subtracting $32(n+1)\epsilon I$, then solves with the unshifted factor. A rejection may mean redundant samples, too few spectral lines or insufficient precision. Use `check_joint` to test for a violation. These disks assume **exact inputs** and do not account for measurement errors, roundoff or any imposed line shape. The [SIAM-PT calculation](https://github.com/rokzitko/SIAM-PT/blob/main/docs/resolution.md) applies them before and after the Dyson transformation.
+
 ### Measurement errors and cross-axis consistency
 
 The optional `errors` array contains a nonnegative **absolute bound** per sample or moment. For matrices a Frobenius bound suffices. For example, if $\lVert\delta G_i\rVert\le e_i$, the perturbation of a Pick block is bounded by $(e_i+e_j)/|z_i-\bar z_j|$. For moment blocks the code uses the sum of errors weighted by the absolute polynomial coefficients. The maximum row sum of these block bounds gives a bound $B$ on the perturbation of every eigenvalue. No independence assumption is needed. A standard deviation is not automatically such a bound.

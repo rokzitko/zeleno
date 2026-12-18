@@ -236,6 +236,75 @@ def test_pick_and_support():
         z.check_causality([0.],[1.])
 
 
+def test_pick_disk():
+    # For G=M/(z-e+i gamma), F=z-M/G takes the same value e-i gamma
+    # at every node. Its half-plane Cayley transform vanishes there;
+    # Schwarz's lemma gives the product of Blaschke factors. Map this
+    # disk back through G, independently of the Gram matrix calculation.
+    z0 = np.array([-.7+.3j, .5j, .4+.2j, 2+1j])
+    m, e, gamma = 2.5, -.8, .45
+    f = m/(z0-e+1j*gamma)
+    for w in [.65+.9j, -.15+.025j, z0[2]+2e-12, z0[0]+1e-9-3e-10j, z0[1]]:
+        r = abs((w-z0)/(w-z0.conj())).prod()
+        a, b = w-e+1j*gamma, w-e-1j*gamma
+        den = abs(a)**2-r*r*abs(b)**2
+        center = m*(a-r*r*b).conjugate()/den
+        radius = 2*m*gamma*r/den
+        for scale in [1., 1e-280, 1e280]:
+            d = z.pick_disk(scale*z0,f/scale,scale*w,mass=m)
+            assert d.center*scale == pytest.approx(center,rel=5e-14)
+            # At a nearly coincident point use the actual floating grid.
+            if scale == 1 or r > 1e-8:
+                assert d.radius*scale == pytest.approx(radius,rel=5e-14,abs=0.)
+            if r == 0:
+                assert d.center == f[1]/scale and d.radius == 0
+
+
+def test_pick_disk_extreme_gaps():
+    # Rescale both mass and frequencies, leaving G=1/(z+i) in the
+    # original units unchanged. The two-point Blaschke formula gives
+    # the same disk even if a raw coordinate difference overflows.
+    for scale in [np.ldexp(1.,-1073), 1., 1e308]:
+        p = [scale*1j, scale*(-1+1j)]
+        d = z.pick_disk(p,[-.5j,-.2-.4j],scale*(1+1j),mass=scale)
+        assert d.center == pytest.approx((9-20j)/49,rel=2e-14)
+        assert d.radius == pytest.approx(2*np.sqrt(10)/49,rel=2e-14)
+
+    # For G=M/(z+i y) sampled at i y and 2i y, take w=i y+x.
+    # Re C ~ M x/(4 y^2) and R ~ |Re C|/3. The normalized displacement
+    # x/y can underflow even though both results are representable.
+    for y, x in [(1., np.nextafter(0.,1.)), (1e160, -1e-218)]:
+        mass = 1e308
+        d = z.pick_disk([1j*y,2j*y],[-.5j*(mass/y),-1j*(mass/y/3)],complex(x,y),mass)
+        dx = mass*x/y/y/4
+        assert d.center.real == pytest.approx(dx,rel=2e-14,abs=0.)
+        assert d.radius == pytest.approx(abs(dx)/3,rel=2e-14,abs=0.)
+
+
+def test_pick_disk_boundary():
+    # A non-Lorentzian measure. Test positivity on both sides of the
+    # predicted circle by diagonalizing the *augmented* Gram matrix.
+    p = np.array([-.7+.3j, .5j, .4+.2j, 2+1j])
+    w = -.4+.7j
+    def gf(t):
+        return .25/(t+.55+.2j)+.75/(t-1+.5j)
+    d = z.pick_disk(p,gf(p),w)
+    assert abs(gf(w)-d.center) < d.radius
+    t = np.r_[p,w]
+    for unit in np.exp(.5j*np.arange(12)):
+        for sign in (-1,1):
+            g = np.r_[gf(p),d.center+unit*(1+sign*1e-5)*d.radius]
+            mat = (g.conj()[None,:]-g[:,None])/(t[:,None]-t.conj()[None,:])
+            joint = np.block([[np.ones((1,1)),g.conj()[None,:]],[g[:,None],mat]])
+            assert sign*np.linalg.eigvalsh(joint)[0] < -1e-11
+    for args in [([1j],[],w), ([1j],[0],w), ([1j],[1j],w), ([1j,3j],[-.5j,-.1j],w),
+                 ([1j,1j],[-.5j,-.5j],w), ([1j,3j],[-.5j,-.3j],w), ([1j],[-.5j],w,.4),
+                 ([0],[-1j],w), ([1j],[np.nan],w), ([],[],np.inf+1j), ([],[],w,0.),
+                 ([],[],w,np.inf), ([],[],-1j)]:
+        with pytest.raises(ValueError):
+            z.pick_disk(*args)
+
+
 def test_pick_witness():
     # Complex points and unequal uncertainties. Check the direction by
     # an independent Hermitian solve, and attain the bound by changing G.

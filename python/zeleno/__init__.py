@@ -23,7 +23,7 @@ from ._core import (
     gf_distance, moment_distance, wasserstein_distance, discretize, logarithmic_grid,
     JacobiChain, to_chain, gauss_quadrature,
     Compression, compress, check_causality, check_stieltjes, check_moments, check_samples, InverseZero, embedded_zeros,
-    PickWitness, pick_witness,
+    PickDisk, pick_disk, PickWitness, pick_witness,
     audit_impurity, check_friedel, check_joint, SpectralBounds, spectral_bounds, occupation_bounds,
     particle_hole, particle_pair, second_order, fermion_boson,
 )
