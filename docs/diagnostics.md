@@ -126,7 +126,7 @@ A positive measure makes $F$ decreasing and convex, $H$ increasing and concave, 
 
 $$
 (-1)^k[x_0,\ldots,x_k]F=\int\frac{d\mu(E)}{\prod_{j=0}^k(x_j+t)},\qquad
-(-1)^{k+1}[x_0,\ldots,x_k]H=\int\frac{t\,d\mu(E)}{\prod_{j=0}^k(x_j+t)} .
+(-1)^{k+1}[x_0,\ldots,x_k]H=\int\frac{t\thinspace d\mu(E)}{\prod_{j=0}^k(x_j+t)} .
 $$
 
 `check_stieltjes` takes increasing heights and complex values. It checks $Y\ge0$, then both inequalities on every consecutive window of $k+1$ points through `max_order` (default 4, range 0 to 64) or the last available order. For $n$ samples and fixed maximum order the work and storage grow linearly in $n$. The real parts of the samples are untested. Use the Pick and joint tests on selected points for additional constraints.
@@ -502,7 +502,7 @@ All sums are restricted to the fit interval. The resulting bias in $Z$ is positi
 
 `spectral_distance(energy, a, b)` integrates $|A-B|$ exactly for real linear interpolants on one common mesh, splitting panels at crossings. A physical comparison requires the same temperature, broadening, basis, normalization and energy origin.
 
-`negative_weight(energy, density)` measures $\int\max(-A,0)\,dE$ over the supplied interval. For a linear panel of width $h$ with endpoint densities $-n<0$ and $b>0$, only a triangle of area $hn^2/[2(n+b)]$ contributes. Integrating the negative pieces directly resolves small lobes that can disappear in the difference of two total weights. Clipping the knots before quadrature would overestimate the area. For a diagonal equilibrium fermion spectrum this weight measures a violation of positivity. For a [difference of two spectra](../examples/gap-test/) it measures the weight lost where the first is smaller.
+`negative_weight(energy, density)` measures $\int\max(-A,0)\thinspace dE$ over the supplied interval. For a linear panel of width $h$ with endpoint densities $-n<0$ and $b>0$, only a triangle of area $hn^2/[2(n+b)]$ contributes. Integrating the negative pieces directly resolves small lobes that can disappear in the difference of two total weights. Clipping the knots before quadrature would overestimate the area. For a diagonal equilibrium fermion spectrum this weight measures a violation of positivity. For a [difference of two spectra](../examples/gap-test/) it measures the weight lost where the first is smaller.
 
 ## Correlated statistical errors
 

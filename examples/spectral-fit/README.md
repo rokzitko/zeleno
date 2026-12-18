@@ -5,8 +5,8 @@ Suppose a local orbital has transitions only at $-1,0,1$. Can nonnegative residu
 Write $p$ for the central weight and $d$ for the difference between the negative- and positive-energy weights. Then
 
 $$
-\mathrm{Re}\,G(iy)=\frac{d}{1+y^2},\qquad
--\mathrm{Im}\,G(iy)=\frac{y}{1+y^2}+\frac{p}{y(1+y^2)}.
+\mathrm{Re}\thinspace G(iy)=\frac{d}{1+y^2},\qquad
+-\mathrm{Im}\thinspace G(iy)=\frac{y}{1+y^2}+\frac{p}{y(1+y^2)}.
 $$
 
 All three real parts give $d=-0.45$. The imaginary parts would require $p=-0.05$. Each residual is smallest on the feasible interval at $p=0$, compatible with the measured difference. The fitted weights are therefore $0.275,0,0.725$. The output gives $y$, the two fitted components and the residual magnitude divided by its error scale. The three pulls give $\chi^2=5.25$.
